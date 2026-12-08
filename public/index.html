@@ -931,11 +931,25 @@ function saldoConta(c,ate){ate=ate||today();return num(c.saldoIni)+sum(finMov().
 const saldoTotal=ate=>sum(S.data.contas.map(c=>saldoConta(c,ate)));
 const ymAdd=(ym,k)=>{let [y,m]=ym.split('-').map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')};
 const ymLabel=ym=>MESL[+ym.slice(5)-1]+' '+ym.slice(0,4);
+/* Todas as fazendas: junta o financeiro de cada fazenda em que a pessoa tem acesso */
+const FIN_COLS={receitas:['financeiro'],contas:['financeiro'],custos:['custos','financeiro'],estoque:['estoque','aplicacoes'],insumos:['estoque','aplicacoes'],diesel:['diesel']};
+const finFarms=()=>S.farms.filter(f=>{const r=ROLES[f.id];return r&&(r.papel==='admin'||(r.abas||[]).some(a=>a==='financeiro'||a==='custos'))});
+async function finLoadAll(){const {F,fs}=FBX;const D={};Object.keys(S.data).forEach(k=>D[k]=[]);
+ for(const f of finFarms()){const r=ROLES[f.id]||{};const ok=t=>r.papel==='admin'||(r.abas||[]).includes(t);
+  for(const [c,tabs] of Object.entries(FIN_COLS)){if(!tabs.some(ok))continue;
+   try{const sn=await F.getDocs(F.collection(fs,'fazendas',f.id,c));sn.docs.forEach(d=>D[c].push({...d.data(),id:d.id,_fid:f.id,_fnome:f.nome}))}catch(e){console.warn('fin todas',f.nome,c,e.code)}}}
+ vFin.D=D;vFin.Dn=finFarms().length;render()}
 function vFin(){
+ if(!vFin.all||finFarms().length<2)return vFinCore(false);
+ if(!vFin.D){if(!vFin.loading){vFin.loading=1;finLoadAll().catch(e=>toast('Não foi possível juntar as fazendas ('+errMsg(e)+')')).finally(()=>vFin.loading=0)}
+  return `<div class="head"><div><h1>Financeiro</h1><p>Juntando as fazendas…</p></div></div><div class="card"><p class="mut">Carregando os lançamentos de todas as fazendas.</p></div>`}
+ const keep=S.data;S.data={...keep,...vFin.D};try{return vFinCore(true)}finally{S.data=keep}
+}
+function vFinCore(ALL){
  const t=today(),ym=vFin.m||t.slice(0,7),tab=vFin.t||'mes';const mv=finMov();const cs=[...S.data.contas].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));
  const tb=(k,l,n)=>`<button class="btn sm${tab===k?' pri':''}" data-act="finTab" data-id="${k}">${l}${n?' ('+n+')':''}</button>`;
  const pag=mv.filter(m=>!m.ok&&m.valor<0).sort((a,b)=>a.venc.localeCompare(b.venc)),rec=mv.filter(m=>!m.ok&&m.valor>0).sort((a,b)=>a.venc.localeCompare(b.venc));
- const row=(m,acts)=>{const venc=!m.ok&&m.venc&&m.venc<t;const cn=conta(m.contaId);return `<tr class="clk" data-act="finOpen" data-id="${esc(m.col+':'+m.id)}"><td>${dt(m.ok?m.data:m.venc)}</td><td>${esc(m.cat||'')}</td><td>${esc(m.desc||'')}${m.quem&&!(m.desc||'').includes(m.quem)?' <span class="mut">· '+esc(m.quem)+'</span>':''}${m.x.grupo&&m.x.tipoRep==='parc'?'':''}</td><td>${esc(cn?cn.nome:'')}</td><td>${m.ok?'<span class="tag">'+(m.valor>0?'recebido':'pago')+'</span>':`<span class="tag plan">${venc?'vencido':m.valor>0?'a receber':'a pagar'}</span>`}</td><td class="num ${m.valor<0?'neg':'pos'}">${brl(m.valor)}</td>${acts?`<td>${m.ok||m.col==='diesel'?'':`<button class="btn sm" data-act="finBaixa" data-id="${esc(m.col+':'+m.id)}">${m.valor>0?'Recebi':'Paguei'}</button>`}</td>`:''}</tr>`};
+ const row=(m,acts)=>{const venc=!m.ok&&m.venc&&m.venc<t;const cn=conta(m.contaId);return `<tr${ALL?'':` class="clk" data-act="finOpen" data-id="${esc(m.col+':'+m.id)}"`}><td>${dt(m.ok?m.data:m.venc)}</td><td>${esc(m.cat||'')}</td><td>${ALL?`<span class="tag">${esc(m.x._fnome||'')}</span> `:''}${esc(m.desc||'')}${m.quem&&!(m.desc||'').includes(m.quem)?' <span class="mut">· '+esc(m.quem)+'</span>':''}${m.x.grupo&&m.x.tipoRep==='parc'?'':''}</td><td>${esc(cn?cn.nome:'')}</td><td>${m.ok?'<span class="tag">'+(m.valor>0?'recebido':'pago')+'</span>':`<span class="tag plan">${venc?'vencido':m.valor>0?'a receber':'a pagar'}</span>`}</td><td class="num ${m.valor<0?'neg':'pos'}">${brl(m.valor)}</td>${acts?`<td>${m.ok||m.col==='diesel'||ALL?'':`<button class="btn sm" data-act="finBaixa" data-id="${esc(m.col+':'+m.id)}">${m.valor>0?'Recebi':'Paguei'}</button>`}</td>`:''}</tr>`};
  const head=a=>`<thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Conta</th><th>Situação</th><th class="num">Valor</th>${a?'<th></th>':''}</tr></thead>`;
  let body='';
  if(tab==='mes'){
@@ -957,9 +971,10 @@ function vFin(){
   <div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Resultado</th><th class="num">Saldo previsto</th></tr></thead><tbody>${rows.map(r=>`<tr style="${r.m===c0?'background:var(--soft)':''}"><td>${MES[+r.m.slice(5)-1]}/${r.m.slice(2,4)}${r.m===c0?' <span class="tag">agora</span>':''}${r.E||r.S?`<div class="fbar">${r.E?`<i class="e" style="width:${(r.E/mx*100).toFixed(1)}%"></i>`:''}${r.S?`<i class="s" style="width:${(r.S/mx*100).toFixed(1)}%"></i>`:''}</div>`:''}</td><td class="num pos">${r.E?brl(r.E):'—'}</td><td class="num neg">${r.S?brl(-r.S):'—'}</td><td class="num ${r.R<0?'neg':'pos'}">${brl(r.R)}</td><td class="num ${r.prev!=null&&r.prev<0?'neg':''}">${r.prev==null?'':brl(r.prev)}</td></tr>`).join('')}</tbody></table></div>
   ${S.data.contas.length?'':'<p class="note">Cadastre as contas bancárias com o saldo de hoje para o saldo previsto ficar certo.</p>'}`;
  }
- return `<div class="head"><div><h1>Financeiro</h1><p>Receitas, despesas, contas a pagar e a receber</p></div><div class="row"><button class="btn" data-act="nfFotoF">Foto da nota fiscal</button><button class="btn" data-act="despesa">+ Despesa</button><button class="btn pri" data-act="receita">+ Receita</button></div></div>
- <div class="grid fin" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><h2>Contas bancárias</h2><button class="btn sm" data-act="contaB">+ Conta</button></div>
- <ul class="list">${cs.map(c=>{const v=saldoConta(c);return `<li class="clk" data-act="contaB" data-id="${esc(c.id)}"><span><b>${esc(c.nome)}</b>${c.banco?'<small class="mut" style="display:block">'+esc(c.banco)+'</small>':''}</span><span class="num ${v<0?'neg':''}">${brl(v)}</span></li>`}).join('')||'<li class="mut">Nenhuma conta ainda. Cadastre com o saldo de hoje.</li>'}</ul>
+ const nF=finFarms().length;const sw=nF>1?`<div class="row" style="margin:-4px 0 14px"><button class="btn sm${ALL?'':' pri'}" data-act="finAll" data-id="0">Só ${esc(farm().nome||'esta fazenda')}</button><button class="btn sm${ALL?' pri':''}" data-act="finAll" data-id="1">Todas as fazendas (${nF})</button>${ALL?'<button class="btn sm" data-act="finAll" data-id="2">Atualizar</button>':''}</div>`:'';
+ return `<div class="head"><div><h1>Financeiro${ALL?' · todas as fazendas':''}</h1><p>${ALL?'Soma de '+finFarms().map(f=>esc(f.nome)).join(' + ')+'. Para lançar ou dar baixa, volte para uma fazenda.':'Receitas, despesas, contas a pagar e a receber'}</p></div>${ALL?'':`<div class="row"><button class="btn" data-act="nfFotoF">Foto da nota fiscal</button><button class="btn" data-act="despesa">+ Despesa</button><button class="btn pri" data-act="receita">+ Receita</button></div>`}</div>${sw}
+ <div class="grid fin" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><h2>Contas bancárias</h2>${ALL?'':'<button class="btn sm" data-act="contaB">+ Conta</button>'}</div>
+ <ul class="list">${cs.map(c=>{const v=saldoConta(c);return `<li${ALL?'':` class="clk" data-act="contaB" data-id="${esc(c.id)}"`}><span><b>${esc(c.nome)}</b>${ALL?` <span class="tag">${esc(c._fnome||'')}</span>`:''}${c.banco?'<small class="mut" style="display:block">'+esc(c.banco)+'</small>':''}</span><span class="num ${v<0?'neg':''}">${brl(v)}</span></li>`}).join('')||'<li class="mut">Nenhuma conta ainda. Cadastre com o saldo de hoje.</li>'}</ul>
  ${cs.length?`<div class="total">Saldo total: ${brl(saldoTotal())}</div>`:''}
  <p class="note">O saldo soma o que foi recebido e pago em cada conta depois da data do saldo inicial. Para conferir com o banco, use a aba Banco.</p></div>
  <div class="card"><div class="row" style="margin-bottom:6px">${tb('mes','Lançamentos do mês')}${tb('pagar','A pagar',pag.length)}${tb('receber','A receber',rec.length)}${tb('fluxo','Fluxo de caixa')}</div>${body}</div></div>`;
@@ -1571,6 +1586,7 @@ document.addEventListener('click',async e=>{
  else if(a==='bartOk'){const c=S.data.custos.find(x=>x.id===id);if(c){await put('custos',{...c,pago:true,barter:{...c.barter,entregue:true,entregueEm:today()}});toast('Entrega registrada')}}
  else if(a==='receita')fReceita(id);else if(a==='contaB')fConta(id);else if(a==='finBaixa')fBaixa(id);
  else if(a==='finTab'){vFin.t=id;render()}
+ else if(a==='finAll'){if(id==='0'){vFin.all=false}else{vFin.all=true;vFin.D=null}render()}
  else if(a==='finMes'){const t=today().slice(0,7);vFin.m=+id?ymAdd(vFin.m||t,+id):t;render()}
  else if(a==='finOpen'){const [c,i]=id.split(':');if(c==='custos')fCusto(i);else if(c==='receitas')fReceita(i);else if(c==='estoque')fEntrada(i);else fDiesel(i)}
  else if(a==='delTal')fDelTal(id);
