@@ -143,7 +143,7 @@ audio,video{width:100%;margin-top:8px;border-radius:8px}
 .prod.ap{grid-template-columns:minmax(0,1fr) 96px 52px 40px}.prod.ap .ps{grid-column:1/-1;color:var(--mut);font-size:13px;margin-top:-2px}.prod.ap .un{font-size:13px;color:var(--mut)}
 @media (max-width:600px){.prod.ap{grid-template-columns:minmax(0,1fr) 84px 44px 36px}.prod.ap select{grid-column:auto}}
 
-.off-manejo [data-act=manejo],.off-custos [data-act=custo],.off-manejo .icard[data-id=cult],.off-manejo .icard[data-id=evol],.off-manejo .icard[data-id=caderno]{display:none!important}
+.off-manejo [data-act=manejo],.off-custos [data-act=custo],.off-manejo .icard[data-id=evol],.off-manejo .icard[data-id=caderno]{display:none!important}
 
 .ib{border:0;background:none;color:var(--mut);cursor:pointer;min-width:36px;min-height:36px;border-radius:8px;display:inline-grid;place-items:center;padding:0}.ib svg{width:18px;height:18px}.ib:hover{color:var(--hot);background:var(--soft)}.ib.conf{color:#fff;background:var(--hot);padding:0 10px;font:600 13px Inter,sans-serif}
 .selbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.selbar.on{background:var(--soft);padding:8px 10px;border-radius:10px}.selbar svg{width:15px;height:15px;vertical-align:-2px}
@@ -168,6 +168,7 @@ td.xc,th.xc{width:1%;white-space:nowrap;text-align:end}.xc input{width:20px;heig
 
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:10px;color:var(--mut)}
 .scroll{overflow-x:auto}
+.cvgrid{display:grid;gap:6px}.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:14px}.cvrow[hidden]{display:none}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
  html,body{overscroll-behavior-y:none}
@@ -574,7 +575,7 @@ function vMapa(){
  let det='';
  if(t){const ms=S.data.manejos.filter(m=>(m.talhoes||[]).includes(t.id)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const c=talhaoCost(t,S.sid);
   det=`<div class="card"><div class="head" style="margin:0 0 8px"><div><h2>${esc(t.nome)}</h2><p>${fn(t.area)} ha · ${esc(cultOf(t)||'sem safra')}</p></div><div class="row"><button class="btn sm" data-act="talhao" data-id="${esc(t.id)}">Editar</button><button class="btn sm del" data-act="delTal" data-id="${esc(t.id)}">Excluir</button></div></div>
-  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul></div>`}
+  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}${talHist(t)}${tabOff('manejo')&&!ms.length?'':`<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul>`}</div>`}
  return `<div class="head"><div><h1>Mapa dos talhões</h1><p>${ts.length} talhões · ${fn(sum(ts.map(x=>num(x.area))))} ha</p></div><div class="row"><button class="btn" data-act="import">Importar KMZ / KML</button><button class="btn pri" data-act="talhao">+ Talhão</button></div></div>
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}</div>
  <div class="card"><h2>Talhões</h2><ul class="list">${ts.map(x=>`<li class="clk" data-act="selT" data-id="${esc(x.id)}" style="${x.id===S.selT?'background:var(--soft)':''}"><span><i class="dot" style="background:${colOf(cultOf(x))}"></i> ${esc(x.nome)} ${x.poly?'':'<span class="mut">(sem contorno)</span>'}</span><span class="num">${fn(x.area)} ha</span></li>`).join('')||'<li class="mut">Nenhum talhão ainda.</li>'}</ul>
@@ -655,7 +656,7 @@ function lineShares(l){
 }
 function indData(s){
  const st=stats(s),preco=num(s.preco),meta=num(s.meta);
- const pl={};S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Plantio'&&m.status!=='planejado').sort((a,b)=>(a.data||'').localeCompare(b.data||'')).forEach(m=>(m.talhoes||[]).forEach(t=>{pl[t]={cv:String(m.cultivar||'').trim()||pl[t]?.cv||'',data:pl[t]?.data||m.data}}));
+ const pl={};S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Plantio'&&m.status!=='planejado').sort((a,b)=>(a.data||'').localeCompare(b.data||'')).forEach(m=>(m.talhoes||[]).forEach(t=>{pl[t]={cv:String(m.cultivar||'').trim()||pl[t]?.cv||'',data:pl[t]?.data||m.data}}));Object.entries(s.cultivares||{}).forEach(([t,v])=>{if(v)pl[t]={cv:v,data:pl[t]?.data||''}});
  const sc={};S.data.romaneios.filter(r=>r.safraId===s.id).forEach(r=>{const k=r.talhaoId||'';sc[k]=(sc[k]||0)+num(r.liquido)/60});
  S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Colheita'&&m.status!=='planejado'&&num(m.producao)).forEach(m=>{const ts=(m.talhoes||[]).map(T).filter(Boolean),a=sum(ts.map(t=>num(t.area)));if(!a){sc['']=(sc['']||0)+num(m.producao);return}ts.forEach(t=>sc[t.id]=(sc[t.id]||0)+num(m.producao)*num(t.area)/a)});
  const cu={},cat={};costLines(s.id).forEach(l=>{cat[l.categoria]=cat[l.categoria]||{};lineShares(l).forEach(([k,v])=>{cu[k]=(cu[k]||0)+v;cat[l.categoria][k]=(cat[l.categoria][k]||0)+v})});
@@ -697,7 +698,7 @@ function vInd(){
   body=`<div class="grid g2" style="align-items:start"><div class="card"><div class="dwrap">${D.rows.length?donut(parts):''}<ul class="dleg">${parts.map(p=>`<li><i class="dot" style="background:${p.c}"></i><span>${esc(p.n)}</span><b>${fn(st.area?p.v/st.area*100:0,0)}%</b></li>`).join('')}</ul></div></div>
   <div class="card">${tbl([['Cultivar'],['Talhões',1],['Área',1],['%',1]],g.map(o=>[esc(o.cv),o.n,fn(o.area)+' ha',fn(st.area?o.area/st.area*100:0,0)+'%']),['Total',D.rows.length,fn(st.area)+' ha','100%'])}
   <h3 style="margin-top:14px">Por talhão</h3>${tbl([['Talhão'],['Cultivar'],['Plantio'],['Área',1]],D.rows.map(r=>[esc(r.nome),esc(cvName(r)),dt(r.plantio),fn(r.area)+' ha']))}
-  ${g.some(o=>o.cv==='Não informada')?'<p class="note">Para aparecer aqui, informe a cultivar na operação de Plantio (Manejo > Plantio > Cultivar).</p>':''}</div></div>`}
+  ${g.some(o=>o.cv==='Não informada')?'<p class="note">Para aparecer aqui, informe a cultivar de cada talhão em Safras > editar safra.</p>':''}</div></div>`}
  else if(k==='evol'){const tp=vInd.tp||'Plantio';const tot=st.area||1;
   const ev=[];S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo===tp&&m.status!=='planejado'&&m.data).forEach(m=>ev.push({d:m.data,ts:m.talhoes||[]}));
   if(tp==='Colheita')S.data.romaneios.filter(r=>r.safraId===s.id&&r.talhaoId&&r.data).forEach(r=>ev.push({d:r.data,ts:[r.talhaoId]}));
@@ -1326,8 +1327,24 @@ function fSafra(id){const s=safra(id)||{talhoes:S.data.talhoes.map(t=>t.id)};
  open(`<h2>${id?'Editar safra':'Nova safra'}</h2><form class="form"><label>Nome<input name="nome" required value="${esc(s.nome)}" placeholder="Ex.: Soja 2026/27"></label>
  <div class="f2"><label>Cultura<select name="cultura">${Object.keys(CULT).map(c=>`<option${c===s.cultura?' selected':''}>${c}</option>`).join('')}</select></label></div>
  <div class="f2"><label>Meta de produtividade (sc/ha)<input name="meta" inputmode="decimal" value="${esc(s.meta)}"></label><label>Preço esperado (R$/saca)<input name="preco" inputmode="decimal" value="${esc(s.preco)}"></label></div>
- <div><b style="font-size:14px">Talhões desta safra</b>${talChecks(s.talhoes)}</div>${foot(id)}</form>`,
- sh=>wire(sh,async fd=>{const nid=await put('safras',{id,nome:fd.get('nome'),cultura:fd.get('cultura'),inicio:s.inicio||'',fim:s.fim||'',criado:s.criado||Date.now(),meta:num(fd.get('meta')),preco:num(fd.get('preco')),talhoes:fd.getAll('t')});if(!id){S.sid=nid;mem.set('lavoura-sid',nid)}},async()=>{await del('safras',id);S.sid=null;pickSafra()}))}
+ <div><b style="font-size:14px">Talhões desta safra</b>${talChecks(s.talhoes)}</div>${cvBox(s)}${foot(id)}</form>`,
+ sh=>{cvWire(sh);wire(sh,async fd=>{const tal=fd.getAll('t'),cv={};tal.forEach(t=>{const v=String(fd.get('cv_'+t)||'').trim();if(v)cv[t]=v});
+  const nid=await put('safras',{id,nome:fd.get('nome'),cultura:fd.get('cultura'),inicio:s.inicio||'',fim:s.fim||'',criado:s.criado||Date.now(),meta:num(fd.get('meta')),preco:num(fd.get('preco')),talhoes:tal,cultivares:cv});if(!id){S.sid=nid;mem.set('lavoura-sid',nid)}},async()=>{await del('safras',id);S.sid=null;pickSafra()})})}
+/* ---------- cultivar por talhão e histórico ---------- */
+function cvList(){const o=new Set();S.data.safras.forEach(x=>Object.values(x.cultivares||{}).forEach(v=>v&&o.add(v)));S.data.manejos.forEach(m=>m.cultivar&&o.add(String(m.cultivar).trim()));return [...o].sort((a,b)=>a.localeCompare(b,'pt'))}
+function cvOf(s,tid){const c=(s.cultivares||{})[tid];if(c)return c;let r='';S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Plantio'&&m.status!=='planejado'&&(m.talhoes||[]).includes(tid)).sort((a,b)=>(a.data||'').localeCompare(b.data||'')).forEach(m=>{const v=String(m.cultivar||'').trim();if(v)r=v});return r}
+function cvBox(s){const ts=[...S.data.talhoes].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));if(!ts.length)return '';const on=new Set(s.talhoes||[]);
+ return `<div class="cvbox"><b style="font-size:14px">Cultivar plantada em cada talhão</b><p class="note" style="margin:2px 0 8px">Fica guardada no histórico do talhão (Mapa > talhão).</p>
+ <div class="row" style="margin-bottom:8px"><input id="cvAll" list="cvDl" placeholder="Mesma cultivar para todos" style="flex:1 1 180px"><button type="button" class="btn sm" id="cvAllB">Aplicar a todos</button></div>
+ <div class="cvgrid">${ts.map(t=>`<label class="cvrow" data-t="${esc(t.id)}"${on.has(t.id)?'':' hidden'}><span>${esc(t.nome)} <span class="mut">${fn(t.area)} ha</span></span><input name="cv_${esc(t.id)}" list="cvDl" value="${esc(cvOf(s,t.id))}" placeholder="Cultivar"></label>`).join('')}</div>
+ <datalist id="cvDl">${cvList().map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>`}
+function cvWire(sh){const sync=()=>sh.querySelectorAll('.cvrow').forEach(r=>{const c=sh.querySelector(`input[name="t"][value="${CSS.escape(r.dataset.t)}"]`);r.hidden=!(c&&c.checked)});
+ sh.querySelectorAll('input[name="t"]').forEach(c=>c.addEventListener('change',sync));
+ const b=sh.querySelector('#cvAllB');if(b)b.onclick=()=>{const v=sh.querySelector('#cvAll').value.trim();if(!v)return;sh.querySelectorAll('.cvrow:not([hidden]) input').forEach(i=>i.value=v)}}
+function talHist(t){const ss=S.data.safras.filter(x=>(x.talhoes||[]).includes(t.id)).sort((a,b)=>(b.criado||0)-(a.criado||0));if(!ss.length)return '';
+ const a=num(t.area);const rows=ss.map(x=>{const rs=S.data.romaneios.filter(r=>r.safraId===x.id&&r.talhaoId===t.id);const sc=sum(rs.map(r=>num(r.liquido)))/60;
+  return `<tr><td data-l="Safra">${esc(x.nome)}</td><td data-l="Cultura"><i class="dot" style="background:${colOf(x.cultura)}"></i> ${esc(x.cultura)}</td><td data-l="Cultivar">${esc(cvOf(x,t.id))||'<span class="mut">não informada</span>'}</td><td data-l="Produtividade" class="num">${rs.length&&a?fn(sc/a)+' sc/ha':`<span class="mut">${num(x.meta)?'meta '+fn(num(x.meta))+' sc/ha':'—'}</span>`}</td></tr>`}).join('');
+ return `<h3>Histórico do talhão</h3><div class="scroll"><table class="stack"><thead><tr><th>Safra</th><th>Cultura</th><th>Cultivar</th><th class="num">Produtividade</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Para mudar a cultivar, edite a safra em Safras.</p>`}
 function fManejo(id){
  const m=S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id,produtos:[{}]};
  const prodRow=p=>`<div class="prod"><input placeholder="Produto" data-k="nome" value="${esc(p.nome)}"><input placeholder="Dose" inputmode="decimal" data-k="dose" value="${esc(p.dose)}"><select data-k="unid">${UNID.map(u=>`<option${u===p.unid?' selected':''}>${u}</option>`).join('')}</select><input placeholder="R$/unid." inputmode="decimal" data-k="preco" value="${esc(p.preco)}"><button type="button" class="btn sm" data-rm aria-label="Remover produto">×</button></div>`;
