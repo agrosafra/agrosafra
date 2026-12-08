@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AgroSafra · Gestão de Fazendas</title>
 <meta name="theme-color" content="#040a28">
 <link rel="icon" type="image/png" href="img/favicon.png">
@@ -170,10 +170,13 @@ td.xc,th.xc{width:1%;white-space:nowrap;text-align:end}.xc input{width:20px;heig
 .scroll{overflow-x:auto}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
- .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:10;padding:4px 4px calc(4px + env(safe-area-inset-bottom));flex-direction:row}
+ html,body{overscroll-behavior-y:none}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+ .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:10;padding:6px max(6px,env(safe-area-inset-left)) max(14px,calc(8px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));flex-direction:row;overscroll-behavior:contain;touch-action:pan-x}
  .brand,.status{display:none}
- .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(68px,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.nav .nfaz{display:none}
- .nav a{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 2px;text-align:center;white-space:nowrap}.nav svg{width:19px;height:19px}
+ .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.nav .nfaz{display:none}
+ .nav a{flex-direction:column;justify-content:center;gap:4px;font-size:12px;min-height:60px;padding:8px 2px;text-align:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}.nav svg{width:23px;height:23px}
  .g2{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:600px){
