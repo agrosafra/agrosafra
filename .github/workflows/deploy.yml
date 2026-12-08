@@ -1,0 +1,33 @@
+name: Publicar no Firebase
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: functions
+      - name: Gerar config.js com os dados do projeto
+        env:
+          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
+          ARCGIS_KEY: ${{ secrets.ARCGIS_KEY }}
+        run: |
+          if [ -n "$FIREBASE_WEB_CONFIG" ]; then
+            node -e 'const c=JSON.parse(process.env.FIREBASE_WEB_CONFIG);c.regiao=c.regiao||"southamerica-east1";c.iaRomaneio=c.iaRomaneio!==false;c.arcgisKey=process.env.ARCGIS_KEY||c.arcgisKey||"";require("fs").writeFileSync("public/config.js","window.FIREBASE_CONFIG="+JSON.stringify(c,null,2)+";\n")'
+          fi
+      - name: Publicar (site, regras e função)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage,functions' }}
+        run: |
+          echo "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@14 deploy --project "$PROJECT_ID" --only "$ONLY" --non-interactive --force
+          rm -f "$RUNNER_TEMP/sa.json"

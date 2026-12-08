@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /fazendas/{fid}/{all=**} {
+      function member() {
+        return request.auth != null && request.auth.token.email_verified == true
+          && firestore.exists(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid));
+      }
+      allow read, delete: if member();
+      allow create, update: if member() && request.resource.size < 50 * 1024 * 1024;
+    }
+  }
+}
