@@ -472,12 +472,22 @@ function cultOf(t){
 const colOf=c=>CULT[c]||'#c4ccc6';
 
 /* ---------- mapa ---------- */
+let MAPCV=null;
+function cvCols(sf){const m={};[...new Set((sf.talhoes||[]).map(t=>cvOf(sf,t)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')).forEach((c,i)=>m[c]=PAL[i%PAL.length]);return m}
+function talFill(t){if(MAPCV&&(MAPCV.talhoes||[]).includes(t.id)){const c=cvOf(MAPCV,t.id);return c?cvCols(MAPCV)[c]:'#b8c1bb'}return colOf(cultOf(t))}
+function mapLegend(ps){if(MAPCV){const m=cvCols(MAPCV);const it=Object.entries(m).map(([k,c])=>`<span><i class="dot" style="background:${c}"></i> ${esc(k)}</span>`);if((MAPCV.talhoes||[]).some(t=>!cvOf(MAPCV,t)))it.push('<span><i class="dot" style="background:#b8c1bb"></i> Cultivar não informada</span>');return it.join('')}
+ return [...new Set(ps.map(cultOf))].map(u=>`<span><i class="dot" style="background:${colOf(u)}"></i> ${esc(u||'Sem safra')}</span>`).join('')}
+function cvCard(sf){const ts=S.data.talhoes.filter(t=>(sf.talhoes||[]).includes(t.id)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));if(!ts.length)return '';
+ const m=cvCols(sf),g={};ts.forEach(t=>{const c=cvOf(sf,t.id)||'';g[c]=(g[c]||0)+num(t.area)});const tot=sum(ts.map(t=>num(t.area)))||1;const falta=ts.filter(t=>!cvOf(sf,t.id)).length;
+ return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Talhões e cultivares</h2><button class="btn sm" data-act="safra" data-id="${esc(sf.id)}">${falta?'Informar cultivares':'Editar'}</button></div>
+ <ul class="list">${ts.map(t=>{const c=cvOf(sf,t.id);return `<li class="clk" data-act="selT" data-id="${esc(t.id)}"><span><i class="dot" style="background:${c?m[c]:'#b8c1bb'}"></i> <b>${esc(t.nome)}</b> <span class="mut">${fn(t.area)} ha</span></span><span>${c?esc(c):'<span class="mut">não informada</span>'}</span></li>`}).join('')}</ul>
+ ${Object.keys(g).length>1||!g['']?`<p class="note" style="margin-top:8px">${Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k||'Não informada')}: ${fn(v)} ha (${fn(v/tot*100,0)}%)`).join(' · ')}</p>`:''}</div>`}
 function areaHa(f){if(!f||f.length<6)return 0;const R=6378137,r=Math.PI/180;let a=0;const n=f.length/2;for(let i=0;i<n;i++){const j=(i+1)%n;a+=(f[j*2+1]-f[i*2+1])*r*(2+Math.sin(f[i*2]*r)+Math.sin(f[j*2]*r))}return Math.abs(a*R*R/2)/10000}
-function mapSVG(sel,h=620){
+function mapSVG(sel,h=620,sf){MAPCV=sf||null;
  const ps=S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6);
  if(!ps.length)return '<div class="empty card" style="background:var(--soft)"><h2>Nenhum talhão desenhado</h2><p>Importe o contorno dos talhões em KMZ ou KML (Google Earth) ou GeoJSON para ver o mapa.</p><button class="btn pri" data-act="import">Importar KMZ / KML</button></div>';
  const used=[...new Set(ps.map(cultOf))];
- return `<div class="lmap" id="lmap" data-sel="${esc(sel||'')}" style="height:min(${h}px,72vh)" role="img" aria-label="Mapa de satélite dos talhões"></div><div class="legend">${used.map(u=>`<span><i class="dot" style="background:${colOf(u)}"></i> ${esc(u||'Sem safra')}</span>`).join('')}</div>`;
+ return `<div class="lmap" id="lmap" data-sel="${esc(sel||'')}" style="height:min(${h}px,72vh)" role="img" aria-label="Mapa de satélite dos talhões"></div><div class="legend">${mapLegend(ps)}</div>`;
 }
 let LMAP=null,LKEY='',LVIEW=null;
 function tileUrl(){const k=(window.FIREBASE_CONFIG||{}).arcgisKey||window.ARCGIS_KEY;return k?'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(k):'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'}
@@ -489,8 +499,8 @@ function mountMap(){
  L.tileLayer(tileUrl(),{maxZoom:20,maxNativeZoom:18,attribution:'Imagens Esri, Maxar, Earthstar Geographics'}).addTo(m);
  const g=L.featureGroup();
  S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6).forEach(t=>{const ll=[];for(let i=0;i<t.poly.length;i+=2)ll.push([t.poly[i],t.poly[i+1]]);
-  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:colOf(cultOf(t)),fillOpacity:on?.5:.38});
-  pg.bindTooltip(`${esc(t.nome)}<br><span style="font-weight:400">${fn(t.area)} ha</span>`,{permanent:true,direction:'center',className:'tlab'});
+  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:talFill(t),fillOpacity:on?.5:.38});
+  const cvl=MAPCV&&(MAPCV.talhoes||[]).includes(t.id)?cvOf(MAPCV,t.id):'';pg.bindTooltip(`${esc(t.nome)}<br><span style="font-weight:400">${fn(t.area)} ha${cvl?'<br>'+esc(cvl):''}</span>`,{permanent:true,direction:'center',className:'tlab'});
   pg.on('click',()=>selT(t.id));g.addLayer(pg)});
  g.addTo(m);
  if(keep)m.setView(LVIEW.c,LVIEW.z,{animate:false});else m.fitBounds(g.getBounds(),{padding:[24,24]});
@@ -551,8 +561,9 @@ function vInicio(){
   <div class="kpi"><span>Produção</span><b>${st.prod?fn(st.prod,0)+' sc':'—'}</b><small>${st.prod?fn(st.sacHa)+' sc/ha'+(st.aRest&&st.aCol?' em '+fn(st.aCol,0)+' ha colhidos':''):'meta '+fn(num(s.meta))+' sc/ha'}</small></div>
   <div class="kpi"><span>Resultado ${st.est?'estimado':''}</span><b class="${st.res<0?'neg':'pos'}">${bk(st.res)}</b><small>${st.est?(st.prod?'colhido + meta em '+fn(st.aRest,0)+' ha restantes':'pela meta')+' a '+brl(num(s.preco))+'/sc':'a '+brl(num(s.preco))+'/sc'}</small></div>
  </div>
- <div class="grid g2"><div class="card">${mapSVG(S.selT,560)}</div>
+ <div class="grid g2"><div class="card">${mapSVG(S.selT,560,s)}</div>
  <div class="grid" style="align-content:start">
+  ${cvCard(s)}
   <div class="card"><h2>Custo por categoria</h2><div class="bars">${cl.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><span class="t"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="num">${brl(v)}</span></div>`).join('')||'<p class="mut">Nenhum custo lançado ainda.</p>'}</div></div>
   ${tabOff('manejo')?'':`<div class="card"><h2>Próximas operações</h2><ul class="list">${prox.map(m=>manLi(m)).join('')||'<li class="mut">Nada planejado.</li>'}</ul></div>
   <div class="card"><h2>Últimas realizadas</h2><ul class="list">${ult.map(m=>manLi(m)).join('')||'<li class="mut">Nenhuma ainda.</li>'}</ul></div>`}
@@ -564,8 +575,8 @@ function vInicioSimples(s){
  const prox=S.data.manejos.filter(m=>(!s||m.safraId===s.id)&&m.status==='planejado').sort((a,b)=>(a.data||'').localeCompare(b.data||'')).slice(0,6);
  const li=m=>`<li class="clk" data-act="manejo" data-id="${esc(m.id)}"><span><b>${esc(m.tipo)}</b> <span class="mut">${dt(m.data)} · ${esc(tl(m.talhoes)||'—')}</span></span></li>`;
  return `<div class="head"><div><h1>${s?esc(s.nome):esc(farm().nome)}</h1><p>${s?esc(s.cultura)+' · ':''}${tal.length} talhões · ${fn(sum(tal.map(t=>num(t.area))))} ha</p></div></div>
- <div class="grid g2"><div class="card">${mapSVG(S.selT,560)}</div><div class="grid" style="align-content:start">
- ${can('manejo')&&!tabOff('manejo')?`<div class="card"><h2>Próximas operações</h2><ul class="list">${prox.map(li).join('')||'<li class="mut">Nada planejado.</li>'}</ul></div>`:''}
+ <div class="grid g2"><div class="card">${mapSVG(S.selT,560,s)}</div><div class="grid" style="align-content:start">
+ ${s?cvCard(s):''}${can('manejo')&&!tabOff('manejo')?`<div class="card"><h2>Próximas operações</h2><ul class="list">${prox.map(li).join('')||'<li class="mut">Nada planejado.</li>'}</ul></div>`:''}
  <div class="card"><h2>Safras</h2><ul class="list">${ss.map(x=>`<li><span><i class="dot" style="background:${colOf(x.cultura)}"></i> ${esc(x.nome)}</span><span class="mut">${esc(x.cultura)}</span></li>`).join('')||'<li class="mut">Nenhuma safra.</li>'}</ul></div></div></div>`;
 }
 function manLi(m){return `<li class="clk" data-act="manejo" data-id="${esc(m.id)}"><span><b>${esc(m.tipo)}</b> <span class="mut">${dt(m.data)} · ${esc(tl(m.talhoes)||'—')}</span></span><span class="num">${brl(manCost(m))}</span></li>`}
