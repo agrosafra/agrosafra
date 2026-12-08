@@ -1458,10 +1458,16 @@ function fImport(found){
  open(`<h2>Importar talhões</h2><p class="mut">Encontrei ${found.length} contorno(s). Confira os nomes antes de importar.</p><form class="form">${found.map((t,i)=>`<div class="f2"><label>Nome<input name="n${i}" value="${esc(t.nome)}"></label><label>Área calculada<input disabled value="${fn(areaHa(t.poly),2)} ha"></label></div>`).join('')}
  <div class="foot"><div></div><div class="row"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Importar ${found.length}</button></div></div></form>`,
  sh=>wire(sh,async fd=>{for(let i=0;i<found.length;i++)await put('talhoes',{nome:fd.get('n'+i)||found[i].nome,poly:found[i].poly,area:+areaHa(found[i].poly).toFixed(2),obs:''})}))}
-function fRestore(){open(`<h2>Restaurar dados</h2><p class="mut">Cole o texto copiado em "Copiar dados". Ele será adicionado como uma nova fazenda.</p><form class="form"><textarea name="j" required style="min-height:180px"></textarea>${foot()}</form>`,
+function fRestore(){open(`<h2>Restaurar dados</h2><p class="mut">Cole o texto copiado em "Copiar dados" (desta versão ou da versão antiga). Ele será adicionado como uma nova fazenda.</p><form class="form"><textarea name="j" required style="min-height:180px"></textarea>${foot()}</form>`,
  sh=>wire(sh,async fd=>{let j;try{j=JSON.parse(fd.get('j'))}catch(e){toast('Texto inválido');throw e}
-  const nid=await put('fazendas',{nome:(j.fazenda?.nome||'Fazenda')+' (restaurada)',municipio:j.fazenda?.municipio||'',area:num(j.fazenda?.area)});await switchFarm(nid);
-  for(const c of COLS)for(const x of (j[c]||[]))await put(c,x)}))}
+  const fz={...(j.fazenda||{})};['id','dono','criado','membros'].forEach(k=>delete fz[k]);
+  const nid=await put('fazendas',{...fz,nome:fz.nome||'Fazenda',municipio:fz.municipio||'',area:num(fz.area)});await switchFarm(nid);
+  const velho=v=>typeof v==='string'&&/^[0-9a-f]{32}$/.test(v);let semFoto=0;
+  for(const c of COLS)for(const x0 of (j[c]||[])){const x={...x0};
+   for(const k of ['fotos','audios','videos'])if(Array.isArray(x[k])){const n=x[k].filter(v=>!velho(v));semFoto+=x[k].length-n.length;x[k]=n}
+   for(const k of ['foto','audio','video'])if(velho(x[k])){delete x[k];semFoto++}
+   await put(c,x)}
+  toast('Dados restaurados'+(semFoto?'. '+semFoto+' foto(s)/arquivo(s) da versão antiga não vieram: envie de novo.':''))}))}
 
 function switchFarm(id){S.fid=id;mem.set('lavoura-fid',id);S.sid=null;S.selT=null;roleSig=S.fid+JSON.stringify(role());subFarm()}
 async function sample(){
