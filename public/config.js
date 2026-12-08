@@ -1,13 +1,13 @@
 // Configuração pública do app (não é segredo: o Firebase protege os dados pelas regras de segurança).
-// Copie os valores de: Console do Firebase > Configurações do projeto > Seus apps > App da Web.
+// Projeto Firebase: agrosafra-9125a (Console > Configurações do projeto > Seus apps > AgroSafra).
 window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
-  regiao: "southamerica-east1",   // onde roda a função de leitura de romaneio
-  iaRomaneio: true,               // false desliga a leitura de romaneio por IA
-  arcgisKey: ""                   // chave da ArcGIS Location Platform para o satélite (opcional, recomendada)
+  apiKey: "AIzaSyDzzzBwNYB66CO7Xl22LyvLFLdOr4eXQT8",
+  authDomain: "agrosafra-9125a.firebaseapp.com",
+  projectId: "agrosafra-9125a",
+  storageBucket: "agrosafra-9125a.firebasestorage.app",
+  messagingSenderId: "403218777196",
+  appId: "1:403218777196:web:b42c708b7646c804cf0449",
+  regiao: "southamerica-east1",   // onde roda a função de leitura de romaneio/nota
+  iaRomaneio: false,              // ligar (true) depois de cadastrar a chave da Anthropic e publicar a função
+  arcgisKey: ""                   // chave da ArcGIS Location Platform para o satélite (opcional)
 };

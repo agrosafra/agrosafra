@@ -15,7 +15,7 @@ jobs:
         working-directory: functions
       - name: Gerar config.js com os dados do projeto
         env:
-          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
+          FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG || vars.FIREBASE_WEB_CONFIG }}
           ARCGIS_KEY: ${{ secrets.ARCGIS_KEY }}
         run: |
           if [ -n "$FIREBASE_WEB_CONFIG" ]; then
@@ -24,8 +24,8 @@ jobs:
       - name: Publicar (site, regras e função)
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage,functions' }}
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'agrosafra-9125a' }}
+          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore' }}
         run: |
           echo "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
