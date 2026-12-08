@@ -25,7 +25,7 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'agrosafra-9125a' }}
-          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore' }}
+          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage' }}
         run: |
           echo "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
