@@ -64,6 +64,12 @@ await t('func envia arquivo',ok(uploadBytes(ref(func.storage(),'fazendas/f1/arqu
 await t('estranho NÃO lê arquivo',no(getBytes(ref(fora.storage(),'fazendas/f1/arquivos/a.jpg'))));
 await t('estranho NÃO envia',no(uploadBytes(ref(fora.storage(),'fazendas/f1/arquivos/b.jpg'),png)));
 await t('func lê arquivo',ok(getBytes(ref(func.storage(),'fazendas/f1/arquivos/a.jpg'))));
+// Financeiro sem Custos: lança despesa (custos), mas não lê manejo
+await t('dono põe func só com financeiro',ok(setDoc(doc(D(dono),'fazendas/f1/membros/func'),{uid:'func',email:'func@x.com',nome:'',papel:'func',abas:['financeiro'],desde:1})));
+await t('func financeiro lança despesa',ok(setDoc(doc(D(func),'fazendas/f1/custos/desp1'),{valor:10,categoria:'Outros'})));
+await t('func financeiro lê despesas',ok(getDoc(doc(D(func),'fazendas/f1/custos/desp1'))));
+await t('func financeiro NÃO lê manejo',no(getDoc(doc(D(func),'fazendas/f1/manejos/qualquer'))));
+await t('func financeiro NÃO lança chuva',no(setDoc(doc(D(func),'fazendas/f1/chuvas/c9'),{mm:1})));
 // remoção
 await t('adm2 remove func',ok(deleteDoc(doc(D(adm2),'fazendas/f1/membros/func'))));
 await t('func removido NÃO lê mais',no(getDoc(doc(D(func),'fazendas/f1'))));

@@ -13,9 +13,9 @@ service cloud.firestore {
     function tabOf(col) {
       return col == 'manejos' ? 'manejo' : (col == 'chuvas' ? 'chuva' : (col == 'extrato' ? 'banco' : (col == 'talhoes' ? 'mapa' : ((col == 'receitas' || col == 'contas') ? 'financeiro' : ((col == 'insumos' || col == 'estoque') ? 'estoque' : col)))));
     }
-    // Aplicações grava operações (manejos) e consulta o estoque
+    // Aplicações grava operações (manejos) e consulta o estoque; Financeiro lança despesas (custos)
     function extraTab(col) {
-      return col == 'manejos' ? 'aplicacoes' : '-';
+      return col == 'manejos' ? 'aplicacoes' : (col == 'custos' ? 'financeiro' : '-');
     }
     function canTab(fid, t) { return isMember(fid) && (role(fid).papel == 'admin' || role(fid).abas.hasAny([t])); }
     function validMember(uid) {

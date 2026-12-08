@@ -287,7 +287,7 @@ const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',di
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
 const can=t=>isAdmin()||!!(role()?.abas||[]).includes(t);
-const canRead=c=>c==='talhoes'||c==='safras'||can(COLTAB[c])||(c==='manejos'&&can('aplicacoes'))||((c==='insumos'||c==='estoque')&&can('aplicacoes'));
+const canRead=c=>c==='talhoes'||c==='safras'||can(COLTAB[c])||(c==='manejos'&&can('aplicacoes'))||(c==='custos'&&can('financeiro'))||((c==='insumos'||c==='estoque')&&can('aplicacoes'));
 const isDono=()=>!!ME&&farm().dono===ME.uid;
 const fbReady=new Promise(r=>{if(window.FB)r();else addEventListener('fb-ready',r,{once:true});setTimeout(r,15000)});
 function setStatus(t){$('#status').textContent=t}
@@ -531,7 +531,7 @@ function noSafra(){return `<div class="card empty"><h2>Nenhuma safra cadastrada<
 function vInicio(){
  const s=safra(S.sid);
  if(!S.data.safras.length)return `<div class="head"><div><h1>${esc(farm().nome)}</h1><p>${esc(farm().municipio||'')}</p></div></div>`+noSafra();
- if(!can('custos'))return vInicioSimples(s);
+ if(!showMoney())return vInicioSimples(s);
  if(!s){const ss=sortedSafras().map(x=>({x,st:stats(x)}));
   return `<div class="head"><div><h1>Todas as safras</h1><p>Resumo de cada safra da fazenda</p></div></div><div class="card scroll"><table class="stack"><thead><tr><th>Safra</th><th class="num">Área</th><th class="num">Custo</th><th class="num">R$/ha</th><th class="num">Produção</th><th class="num">Resultado</th></tr></thead><tbody>${ss.map(({x,st})=>`<tr><td>${esc(x.nome)}</td><td class="num">${fn(st.area)} ha</td><td class="num">${brl(st.custo)}</td><td class="num">${brl(st.ha)}</td><td class="num">${st.prod?fn(st.prod,0)+' sc':'—'}</td><td class="num ${st.res<0?'neg':'pos'}">${brl(st.res)}${st.est?' *':''}</td></tr>`).join('')}</tbody></table><p class="note">* resultado estimado pela meta de produtividade, ainda sem colheita lançada.</p></div>`}
  const st=stats(s);
@@ -571,7 +571,7 @@ function vMapa(){
  let det='';
  if(t){const ms=S.data.manejos.filter(m=>(m.talhoes||[]).includes(t.id)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const c=talhaoCost(t,S.sid);
   det=`<div class="card"><div class="head" style="margin:0 0 8px"><div><h2>${esc(t.nome)}</h2><p>${fn(t.area)} ha · ${esc(cultOf(t)||'sem safra')}</p></div><div class="row"><button class="btn sm" data-act="talhao" data-id="${esc(t.id)}">Editar</button><button class="btn sm del" data-act="delTal" data-id="${esc(t.id)}">Excluir</button></div></div>
-  ${can('custos')?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul></div>`}
+  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul></div>`}
  return `<div class="head"><div><h1>Mapa dos talhões</h1><p>${ts.length} talhões · ${fn(sum(ts.map(x=>num(x.area))))} ha</p></div><div class="row"><button class="btn" data-act="import">Importar KMZ / KML</button><button class="btn pri" data-act="talhao">+ Talhão</button></div></div>
  <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}</div>
  <div class="card"><h2>Talhões</h2><ul class="list">${ts.map(x=>`<li class="clk" data-act="selT" data-id="${esc(x.id)}" style="${x.id===S.selT?'background:var(--soft)':''}"><span><i class="dot" style="background:${colOf(cultOf(x))}"></i> ${esc(x.nome)} ${x.poly?'':'<span class="mut">(sem contorno)</span>'}</span><span class="num">${fn(x.area)} ha</span></li>`).join('')||'<li class="mut">Nenhum talhão ainda.</li>'}</ul>
@@ -582,7 +582,7 @@ function vSafras(){
  const ss=sortedSafras();
  return `<div class="head"><div><h1>Safras</h1><p>Cada safra junta talhões, operações, custos e colheita</p></div><button class="btn pri" data-act="safra">+ Nova safra</button></div>
  ${ss.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${ss.map(s=>{const st=stats(s);return `<div class="card"><div class="row" style="justify-content:space-between"><h2><i class="dot" style="background:${colOf(s.cultura)}"></i> ${esc(s.nome)}</h2><button class="btn sm" data-act="safra" data-id="${esc(s.id)}">Editar</button></div>
- <p class="mut">${esc(s.cultura)}</p><ul class="list"><li><span>Área</span><span class="num">${fn(st.area)} ha (${st.tal.length} talhões)</span></li>${can('custos')?`<li><span>Custo</span><span class="num">${brl(st.custo)} · ${brl(st.ha)}/ha</span></li>`:''}<li><span>Produção</span><span class="num">${st.prod?fn(st.prod,0)+' sc · '+fn(st.sacHa)+' sc/ha':'—'}</span></li>${can('custos')?`<li><span>Resultado${st.est?' estimado':''}</span><span class="num ${st.res<0?'neg':'pos'}">${brl(st.res)}</span></li>`:''}</ul>
+ <p class="mut">${esc(s.cultura)}</p><ul class="list"><li><span>Área</span><span class="num">${fn(st.area)} ha (${st.tal.length} talhões)</span></li>${showMoney()?`<li><span>Custo</span><span class="num">${brl(st.custo)} · ${brl(st.ha)}/ha</span></li>`:''}<li><span>Produção</span><span class="num">${st.prod?fn(st.prod,0)+' sc · '+fn(st.sacHa)+' sc/ha':'—'}</span></li>${showMoney()?`<li><span>Resultado${st.est?' estimado':''}</span><span class="num ${st.res<0?'neg':'pos'}">${brl(st.res)}</span></li>`:''}</ul>
  <button class="btn sm" style="margin-top:8px" data-act="goSafra" data-id="${esc(s.id)}">Abrir painel</button></div>`}).join('')}</div>`:noSafra()}`;
 }
 
@@ -628,7 +628,7 @@ const selTh=col=>SEL.col===col?'<th class="xc"></th>':'';
 const rowAct=(col,act,id)=>SEL.col===col?(id?`data-act="selRow" data-id="${esc(id)}"`:''):`data-act="${act}" data-id="${esc(id)}"`;
 
 /* ---------- indicadores e relatórios ---------- */
-const showMoney=()=>typeof can!=='function'||can('custos');
+const showMoney=()=>typeof can!=='function'||can('custos')||can('financeiro');
 window.addEventListener('hashchange',()=>{vInd.k='';SEL.col=null;SEL.ids.clear();setTimeout(()=>{const a=document.querySelector('#nav a.on');if(a&&innerWidth<=900)a.scrollIntoView({block:'nearest',inline:'center'})},50)});
 const ICO={pie:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',line:'<path d="M3 20h18M4 16l5-5 4 3 7-8"/>',bars:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',sack:'<path d="M8 4h8l-2 4c4 2 6 6 6 9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3c0-3 2-7 6-9z"/>',money:'<path d="M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7"/>',doc:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',book:'<path d="M4 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-4a2 2 0 0 0-2 2"/>'};
 const IND={
@@ -1260,12 +1260,12 @@ function vFazenda(){
  ${adm?abasCard():''}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
 }
 function convText(id){const c=TEAM.convites.find(x=>x.id===id)||{};return `Você foi convidado para a fazenda ${farm().nome||''} no app AgroSafra. Crie sua conta em ${location.origin} usando o e-mail ${c.email||id}.`}
-const abaChecks=sel=>`<div class="checks">${Object.entries(TABS).map(([k,v])=>`<label><input type="checkbox" name="aba" value="${k}"${(sel||[]).includes(k)?' checked':''}> ${v}</label>`).join('')}</div>`;
+const abaChecks=sel=>`<div class="checks">${Object.entries(TABS).filter(([k])=>!tabOff(k)||(sel||[]).includes(k)).map(([k,v])=>`<label><input type="checkbox" name="aba" value="${k}"${(sel||[]).includes(k)?' checked':''}> ${v}</label>`).join('')}</div>`;
 const papelSel=p=>`<label>Tipo de acesso<select name="papel"><option value="func"${p!=='admin'?' selected':''}>Funcionário: só as abas marcadas</option><option value="admin"${p==='admin'?' selected':''}>Administrador: vê e altera tudo, inclusive a equipe</option></select></label>`;
 function papelWire(sh){const f=sh.querySelector('form'),bx=sh.querySelector('#abasBox');const up=()=>bx.hidden=f.papel.value==='admin';f.papel.addEventListener('change',up);up()}
 function fConvite(){
  open(`<h2>Convidar pessoa</h2><form class="form"><label>E-mail da pessoa<input type="email" name="email" required placeholder="nome@exemplo.com"></label>${papelSel('func')}
- <div id="abasBox"><b style="font-size:14px">Abas que ela pode ver e lançar</b>${abaChecks(['inicio','manejo','diesel','chuva'])}<p class="note">Mapa e safras aparecem para todos. Quem não tem a aba Custos não vê valores em reais nas outras telas.</p></div>${foot()}</form>`,sh=>{papelWire(sh);
+ <div id="abasBox"><b style="font-size:14px">O que o funcionário pode ver e lançar</b>${abaChecks(['inicio','diesel','chuva','aplicacoes'].filter(t=>!tabOff(t)))}<p class="note">Ele só enxerga no menu os itens marcados; o resto some para ele. Talhões e safras aparecem para todos. Sem Financeiro/Custos ele não vê valores em reais. Abas escondidas da fazenda não aparecem aqui.</p></div>${foot()}</form>`,sh=>{papelWire(sh);
  wire(sh,async fd=>{const em=String(fd.get('email')).trim().toLowerCase();
   if(TEAM.membros.some(m=>(m.email||'').toLowerCase()===em)){toast('Essa pessoa já está na equipe.');throw new Error('dup')}
   const papel=fd.get('papel'),abas=papel==='admin'?[]:fd.getAll('aba');
