@@ -21,6 +21,11 @@ jobs:
           if [ -n "$FIREBASE_WEB_CONFIG" ]; then
             node -e 'const c=JSON.parse(process.env.FIREBASE_WEB_CONFIG);c.regiao=c.regiao||"southamerica-east1";c.iaRomaneio=c.iaRomaneio!==false;c.arcgisKey=process.env.ARCGIS_KEY||c.arcgisKey||"";require("fs").writeFileSync("public/config.js","window.FIREBASE_CONFIG="+JSON.stringify(c,null,2)+";\n")'
           fi
+      - name: Marcar a versão do app
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i "s/__APPV__/$V/g" public/index.html
+          echo "{\"v\":\"$V\"}" > public/version.json
       - name: Publicar (site, regras e função)
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

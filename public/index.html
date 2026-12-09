@@ -205,6 +205,8 @@ body.locked .app{display:none}
 .clima{margin-bottom:14px}.clima a.btn{color:inherit;text-decoration:none}.clima .kpi{background:var(--soft);border:0}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));gap:6px;overflow-x:auto}.wk div{background:var(--soft);border-radius:10px;padding:8px;text-align:center;display:grid;gap:2px;font-size:13px}.wk small{color:var(--mut)}.wk span{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;background:#040a28;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 20px)}
+.updbar .x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -229,6 +231,7 @@ body.locked .app{display:none}
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
+   <a href="#" data-v="atualizar" data-upd="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</a>
   </nav>
   <div class="status" id="status">Conectando…</div>
  </aside>
@@ -281,6 +284,12 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dt=s=>s?s.split('-').reverse().join('/'):'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const APPV='__APPV__';
+async function appNova(){if(APPV.startsWith('__'))return null;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.v&&j.v!==APPV?j.v:null}catch(e){return null}}
+async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
+let updShown=false;async function updCheck(){if(updShown)return;const v=await appNova();if(!v||updShown)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');b.innerHTML='<span>Nova versão do AgroSafra disponível.</span><button class="btn sm pri" data-upd="1">Atualizar agora</button><button class="x" aria-label="Fechar" data-updx="1">×</button>';document.body.appendChild(b)}
+document.addEventListener('click',e=>{if(e.target.closest('[data-updx]')){e.target.closest('.updbar').remove();return}const u=e.target.closest('[data-upd]');if(!u)return;e.preventDefault();e.stopPropagation();appUpd()},true);
+setTimeout(updCheck,5000);setInterval(updCheck,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* ---------- armazenamento (Firebase) ---------- */
@@ -527,7 +536,7 @@ const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCus
 function view(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
- const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=!(a.dataset.v==='fazenda'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
+ const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=!(a.dataset.v==='fazenda'||a.dataset.v==='atualizar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
  document.body.className=(document.body.classList.contains('locked')?'locked ':'')+(S.fid?Object.keys(TABS).filter(t=>!can(t)).map(t=>'no-'+t).concat(Object.keys(MENU_TABS).filter(tabOff).map(t=>'off-'+t)).join(' '):'');
  const sf=$('#selFarm'),ss=$('#selSafra');
  sf.innerHTML=S.farms.map(f=>`<option value="${esc(f.id)}"${f.id===S.fid?' selected':''}>${esc(f.nome)}</option>`).join('')||'<option>—</option>';
@@ -1292,7 +1301,7 @@ function vFazenda(){
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
- <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-act="sair">Sair</button></div></div></div>
+ <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div></div>
  <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
  <p class="note">Os dados ficam salvos na nuvem e aparecem no PC e no celular. Sem sinal, o app continua funcionando e envia quando a internet voltar.</p></div>
  ${adm?abasCard():''}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
