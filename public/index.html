@@ -554,14 +554,81 @@ function mountMap(){
  const key=S.fid+'|'+view();const keep=key===LKEY&&LVIEW;LKEY=key;
  const sel=el.dataset.sel;const m=L.map(el,{zoomSnap:.5,attributionControl:true});LMAP=m;
  L.tileLayer(tileUrl(),{maxZoom:20,maxNativeZoom:18,attribution:'Imagens Esri, Maxar, Earthstar Geographics'}).addTo(m);
+ const nd=view()==='mapa'&&NDV.on&&NDV.res[NDV.cur]&&NDV.res[NDV.cur].img?NDV.res[NDV.cur]:null;if(nd)L.imageOverlay(nd.img,nd.bounds,{opacity:.92,interactive:false}).addTo(m);
  const g=L.featureGroup();
  S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6).forEach(t=>{const ll=[];for(let i=0;i<t.poly.length;i+=2)ll.push([t.poly[i],t.poly[i+1]]);
-  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:talFill(t),fillOpacity:on?.5:.38});
+  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:talFill(t),fillOpacity:nd?0:(on?.5:.38)});
   const cvl=MAPCV&&(MAPCV.talhoes||[]).includes(t.id)?cvOf(MAPCV,t.id):'';pg.bindTooltip(`${esc(t.nome)}<br><span style="font-weight:400">${fn(t.area)} ha${cvl?'<br>'+esc(cvl):''}</span>`,{permanent:true,direction:'center',className:'tlab'});
   pg.on('click',()=>selT(t.id));g.addLayer(pg)});
  g.addTo(m);
  if(keep)m.setView(LVIEW.c,LVIEW.z,{animate:false});else m.fitBounds(g.getBounds(),{padding:[24,24]});
 }
+/* ---------- NDVI (vigor da lavoura) com imagens Sentinel-2 abertas (AWS Open Data + Earth Search) ---------- */
+const NDV={scenes:null,busy:'',cur:null,on:true,res:{},err:''};
+const STAC='https://earth-search.aws.element84.com/v1/search';
+function utmXY(lat,lon,zone,south){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),R=Math.PI/180;const ph=lat*R,la=lon*R,l0=((zone-1)*6-177)*R;
+ const sn=Math.sin(ph),cs=Math.cos(ph),N=a/Math.sqrt(1-e2*sn*sn),T=Math.tan(ph)**2,C=ep2*cs*cs,A=cs*(la-l0);
+ const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*ph-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*ph)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*ph)-(35*e2**3/3072)*Math.sin(6*ph));
+ const x=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+5e5;let y=k0*(M+N*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));if(south)y+=1e7;return [x,y]}
+const ndvPolys=()=>S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6).map(t=>{let a=90,b=180,c=-90,d=-180;for(let i=0;i<t.poly.length;i+=2){a=Math.min(a,t.poly[i]);c=Math.max(c,t.poly[i]);b=Math.min(b,t.poly[i+1]);d=Math.max(d,t.poly[i+1])}return {t,p:t.poly,bb:[a,b,c,d]}});
+function pip(la,lo,p){let x=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const yi=p[i],xi=p[i+1],yj=p[j],xj=p[j+1];if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi))x=!x}return x}
+const ndvCol=v=>{const st=[[-.1,[165,0,38]],[.2,[215,48,39]],[.35,[244,109,67]],[.5,[254,224,139]],[.62,[166,217,106]],[.75,[26,152,80]],[.9,[0,104,55]]];if(v<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(v<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i];const k=(v-a)/(b-a);return ca.map((c,j)=>Math.round(c+(cb[j]-c)*k))}return st[st.length-1][1]};
+async function ndvWin(href,E0,N0,E1,N1){const tif=await GeoTIFF.fromUrl(href,{allowFullFile:false});const im=await tif.getImage();const [ox,oy]=im.getOrigin();const [rx,ry]=im.getResolution();
+ const c0=Math.max(0,Math.floor((E0-ox)/rx)),c1=Math.min(im.getWidth(),Math.ceil((E1-ox)/rx)),r0=Math.max(0,Math.floor((oy-N1)/-ry)),r1=Math.min(im.getHeight(),Math.ceil((oy-N0)/-ry));
+ if(c1<=c0||r1<=r0)throw new Error('fora da imagem');const [d]=await im.readRasters({window:[c0,r0,c1,r1]});return {d,w:c1-c0,ox:ox+c0*rx,oy:oy+r0*ry,rx,ry:-ry}}
+const band=(f,k)=>f.assets[k]||f.assets[{red:'B04',nir:'B08',scl:'SCL'}[k]];
+const sOff=(a,f)=>{const b=(a&&a['raster:bands']||[])[0]||{};return [b.scale??1e-4,f&&f.properties['earthsearch:boa_offset_applied']?0:(b.offset??0)]};
+async function ndvCalc(f,onlyCloud){
+ const P=ndvPolys();if(!P.length)throw new Error('sem talhões desenhados');
+ let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
+ const ep=Number(f.properties['proj:epsg']||String(f.properties['proj:code']||'').split(':')[1]);const zone=ep%100,south=ep>32700;
+ const cs=[[a,b],[a,d],[c,b],[c,d]].map(([la,lo])=>utmXY(la,lo,zone,south));const E0=Math.min(...cs.map(q=>q[0]))-40,E1=Math.max(...cs.map(q=>q[0]))+40,N0=Math.min(...cs.map(q=>q[1]))-40,N1=Math.max(...cs.map(q=>q[1]))+40;
+ const scl=await ndvWin(band(f,'scl').href,E0,N0,E1,N1);
+ const mlat=(a+c)/2,W=Math.min(1600,Math.max(20,Math.round((d-b)*111320*Math.cos(mlat*Math.PI/180)/10))),H=Math.min(1600,Math.max(20,Math.round((c-a)*110574/10)));
+ let red=null,nir=null,so=null;if(!onlyCloud){[red,nir]=await Promise.all([ndvWin(band(f,'red').href,E0,N0,E1,N1),ndvWin(band(f,'nir').href,E0,N0,E1,N1)]);so=[sOff(band(f,'red'),f),sOff(band(f,'nir'),f)]}
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
+ const st={};P.forEach(x=>st[x.t.id]={s:0,n:0,nu:0,v:[]});let tot=0,nu=0;
+ for(let yy=0;yy<H;yy++){const la=c-(yy+.5)*(c-a)/H;for(let xx=0;xx<W;xx++){const lo=b+(xx+.5)*(d-b)/W;
+  let tp=null;for(const x of P){if(la<x.bb[0]||la>x.bb[2]||lo<x.bb[1]||lo>x.bb[3])continue;if(pip(la,lo,x.p)){tp=x;break}}if(!tp)continue;
+  const [E,N]=utmXY(la,lo,zone,south);const k=(yy*W+xx)*4;tot++;const S_=st[tp.t.id];
+  const sc=scl.d[Math.floor((scl.oy-N)/scl.ry)*scl.w+Math.floor((E-scl.ox)/scl.rx)];
+  if([0,1,3,8,9,10,11].includes(sc)){nu++;S_.nu++;img.data.set([200,200,210,200],k);continue}
+  if(onlyCloud)continue;
+  const i=Math.floor((red.oy-N)/red.ry)*red.w+Math.floor((E-red.ox)/red.rx);if(!red.d[i]||!nir.d[i])continue;const r=Math.max(1e-4,red.d[i]*so[0][0]+so[0][1]),n=Math.max(1e-4,nir.d[i]*so[1][0]+so[1][1]);
+  const v=Math.max(-1,Math.min(1,(n-r)/(n+r)));S_.s+=v;S_.n++;if(S_.v.length<200000)S_.v.push(v);img.data.set([...ndvCol(v),235],k)}}
+ if(onlyCloud)return {nuvem:tot?nu/tot:1};
+ cx.putImageData(img,0,0);
+ const stats={};Object.entries(st).forEach(([id,o])=>{const m=o.n?o.s/o.n:null;const fr=o.n?o.v.filter(v=>v<m-.1).length/o.v.length:0;const tt=o.n+o.nu;stats[id]={m,fraca:fr,nuvem:tt?o.nu/tt:0,n:o.n}});
+ return {img:cv.toDataURL('image/png'),bounds:[[a,b],[c,d]],stats,nuvem:tot?nu/tot:1,data:f.properties.datetime.slice(0,10)}}
+async function ndvFind(){
+ if(NDV.busy)return;NDV.err='';NDV.busy='Procurando imagens de satélite dos últimos 3 meses…';render();
+ try{await loadJs('/lib/geotiff.js');const P=ndvPolys();if(!P.length)throw new Error('Desenhe ou importe os talhões primeiro.');
+  let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
+  const r=await fetch(STAC,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[b,a,d,c],datetime:new Date(Date.now()-95*864e5).toISOString()+'/'+new Date().toISOString(),limit:40,sortby:[{field:'properties.datetime',direction:'desc'}],query:{'eo:cloud_cover':{lt:98}}})});
+  if(!r.ok)throw new Error('busca de imagens falhou ('+r.status+')');const fs_=(await r.json()).features||[];
+  const seen=new Set(),L_=[];for(const f of fs_){const dd=f.properties.datetime.slice(0,10);if(seen.has(dd))continue;seen.add(dd);L_.push(f)}
+  NDV.scenes=[];let ok=0;
+  for(const f of L_.slice(0,18)){NDV.busy=`Conferindo nuvens em ${dt(f.properties.datetime.slice(0,10))}… (${NDV.scenes.length+1} de ${Math.min(18,L_.length)})`;render();
+   try{const q=await ndvCalc(f,true);NDV.scenes.push({f,id:f.id,data:f.properties.datetime.slice(0,10),nuvem:q.nuvem});if(q.nuvem<.3)ok++}catch(e){console.warn('ndvi cena',f.id,e)}
+   if(ok>=4)break}
+  const best=NDV.scenes.find(x=>x.nuvem<.3)||[...NDV.scenes].sort((x,y)=>x.nuvem-y.nuvem)[0];NDV.busy='';if(best)await ndvShow(best.id);else render();
+ }catch(e){NDV.busy='';NDV.err=e.message||String(e);render()}}
+async function ndvShow(id){const sc=(NDV.scenes||[]).find(x=>x.id===id);if(!sc)return;NDV.cur=id;NDV.on=true;
+ if(!NDV.res[id]){NDV.busy=`Calculando o NDVI de ${dt(sc.data)}…`;render();try{NDV.res[id]=await ndvCalc(sc.f,false)}catch(e){NDV.err='Não consegui calcular ('+(e.message||e)+')'}NDV.busy=''}
+ render()}
+const ndvTxt=v=>v==null?'—':fn(v,2);
+const ndvNota=o=>o.m==null?'<span class="mut">sem dado</span>':o.m<.3?'<span class="tag plan">muito baixo</span>':o.m<.5?'<span class="tag plan">baixo</span>':o.fraca>.15?'<span class="tag plan">manchas fracas</span>':'<span class="tag">bom</span>';
+function ndvTal(t){const r=NDV.res[NDV.cur];const o=r&&r.stats[t.id];if(!o)return '';return `<p>NDVI em ${dt(r.data)}: <b>${ndvTxt(o.m)}</b> ${ndvNota(o)}${o.fraca>.02?` · ${fn(o.fraca*100,0)}% da área bem abaixo da média do talhão`:''}${o.nuvem>.05?` · <span class="mut">${fn(o.nuvem*100,0)}% coberto por nuvem</span>`:''}</p>`}
+function ndvCard(){
+ const r=NDV.res[NDV.cur];
+ const leg=`<div class="row" style="gap:4px;align-items:center;font-size:12px;margin:6px 0"><span>Fraco</span>${[.1,.3,.45,.55,.65,.75,.85].map(v=>`<i style="display:inline-block;width:22px;height:10px;background:rgb(${ndvCol(v).join(',')})"></i>`).join('')}<span>Forte</span><span style="margin-left:8px"><i style="display:inline-block;width:14px;height:10px;background:#c8c8d2"></i> nuvem</span></div>`;
+ return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>Vigor da lavoura (NDVI)</h2>${NDV.scenes?`<div class="row"><button class="btn sm${NDV.on?' pri':''}" data-ndv="tog">${NDV.on?'Ocultar do mapa':'Mostrar no mapa'}</button><button class="btn sm" data-ndv="find">Atualizar</button></div>`:''}</div>
+ ${NDV.busy?`<p class="mut dots">${esc(NDV.busy)}</p>`:''}${NDV.err?`<div class="banner">${esc(NDV.err)}</div>`:''}
+ ${!NDV.scenes&&!NDV.busy?`<p class="mut">Imagem de satélite (Sentinel-2, 10 m) pintada pelo vigor das plantas: verde forte é lavoura vigorosa, amarelo e vermelho são áreas mais fracas. Sai uma imagem nova a cada 2 a 5 dias, mas nuvens tapam algumas.</p><button class="btn pri" data-ndv="find">Ver NDVI dos talhões</button>`:''}
+ ${NDV.scenes?`<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${NDV.scenes.map(x=>`<button class="btn sm${x.id===NDV.cur?' pri':''}" data-ndv="sel" data-id="${esc(x.id)}" title="${fn(x.nuvem*100,0)}% de nuvem sobre os talhões">${dt(x.data).slice(0,5)} ${x.nuvem<.05?'☀️':x.nuvem<.3?'⛅':'☁️'}</button>`).join('')||'<span class="mut">Nenhuma imagem nos últimos 3 meses.</span>'}</div>`:''}
+ ${r?`${leg}${tbl([['Talhão'],['NDVI médio',1],['Situação'],['Área fraca',1],['Nuvem',1]],ndvPolys().map(x=>{const o=r.stats[x.t.id]||{};return [`<span class="clk" data-act="selT" data-id="${esc(x.t.id)}">${esc(x.t.nome)}</span>`,ndvTxt(o.m),ndvNota(o),o.n?fn(o.fraca*100,0)+'%':'—',fn((o.nuvem||0)*100,0)+'%']}))}
+ <p class="note">Imagem de ${dt(r.data)}. "Área fraca" é a parte do talhão com NDVI mais de 0,10 abaixo da média dele: vale ir conferir no campo. Contém dados modificados do Copernicus Sentinel (${r.data.slice(0,4)}), via AWS Open Data.</p>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ndv]');if(!b)return;e.preventDefault();const k=b.dataset.ndv;if(k==='find')ndvFind();else if(k==='sel')ndvShow(b.dataset.id);else if(k==='tog'){NDV.on=!NDV.on;render()}});
 function selT(id){S.selT=S.selT===id?null:id;if(view()!=='mapa')location.hash='mapa';else render()}
 function parseGeo(text,name){
  const out=[];const flat=ring=>{let f=[];ring.forEach(([lng,lat])=>{if(isFinite(lat)&&isFinite(lng))f.push(+lat.toFixed(6),+lng.toFixed(6))});
@@ -719,9 +786,9 @@ function vMapa(){
  let det='';
  if(t){const ms=S.data.manejos.filter(m=>(m.talhoes||[]).includes(t.id)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const c=talhaoCost(t,S.sid);
   det=`<div class="card"><div class="head" style="margin:0 0 8px"><div><h2>${esc(t.nome)}</h2><p>${fn(t.area)} ha · ${esc(cultOf(t)||'sem safra')}</p></div><div class="row"><button class="btn sm" data-act="talhao" data-id="${esc(t.id)}">Editar</button><button class="btn sm del" data-act="delTal" data-id="${esc(t.id)}">Excluir</button></div></div>
-  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}${talHist(t)}${tabOff('manejo')&&!ms.length?'':`<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul>`}</div>`}
+  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}${ndvTal(t)}${talHist(t)}${tabOff('manejo')&&!ms.length?'':`<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul>`}</div>`}
  return `<div class="head"><div><h1>Mapa dos talhões</h1><p>${ts.length} talhões · ${fn(sum(ts.map(x=>num(x.area))))} ha</p></div><div class="row"><button class="btn" data-act="import">Importar KMZ / KML</button><button class="btn pri" data-act="talhao">+ Talhão</button></div></div>
- <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}</div>
+ <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}${ndvCard()}</div>
  <div class="card"><h2>Talhões</h2><ul class="list">${ts.map(x=>`<li class="clk" data-act="selT" data-id="${esc(x.id)}" style="${x.id===S.selT?'background:var(--soft)':''}"><span><i class="dot" style="background:${colOf(cultOf(x))}"></i> ${esc(x.nome)} ${x.poly?'':'<span class="mut">(sem contorno)</span>'}</span><span class="num">${fn(x.area)} ha</span></li>`).join('')||'<li class="mut">Nenhum talhão ainda.</li>'}</ul>
  <p class="note">Toque num talhão para ver custos e operações. A imagem de satélite aparece sozinha: dá para aproximar e arrastar o mapa.</p></div></div>`;
 }
