@@ -579,48 +579,55 @@ async function ndvWin(href,E0,N0,E1,N1){const tif=await GeoTIFF.fromUrl(href,{al
  if(c1<=c0||r1<=r0)throw new Error('fora da imagem');const [d]=await im.readRasters({window:[c0,r0,c1,r1]});return {d,w:c1-c0,ox:ox+c0*rx,oy:oy+r0*ry,rx,ry:-ry}}
 const band=(f,k)=>f.assets[k]||f.assets[{red:'B04',nir:'B08',scl:'SCL'}[k]];
 const sOff=(a,f)=>{const b=(a&&a['raster:bands']||[])[0]||{};return [b.scale??1e-4,f&&f.properties['earthsearch:boa_offset_applied']?0:(b.offset??0)]};
-async function ndvCalc(f,onlyCloud){
+async function ndvCalc(sc,onlyCloud){
  const P=ndvPolys();if(!P.length)throw new Error('sem talhões desenhados');
  let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
- const ep=Number(f.properties['proj:epsg']||String(f.properties['proj:code']||'').split(':')[1]);const zone=ep%100,south=ep>32700;
- const cs=[[a,b],[a,d],[c,b],[c,d]].map(([la,lo])=>utmXY(la,lo,zone,south));const E0=Math.min(...cs.map(q=>q[0]))-40,E1=Math.max(...cs.map(q=>q[0]))+40,N0=Math.min(...cs.map(q=>q[1]))-40,N1=Math.max(...cs.map(q=>q[1]))+40;
- const scl=await ndvWin(band(f,'scl').href,E0,N0,E1,N1);
+ const T_=[];for(const f of sc.fs||[sc.f]){try{
+  const ep=Number(f.properties['proj:epsg']||String(f.properties['proj:code']||'').split(':')[1]);const zone=ep%100,south=ep>32700;
+  const cs=[[a,b],[a,d],[c,b],[c,d]].map(([la,lo])=>utmXY(la,lo,zone,south));const E0=Math.min(...cs.map(q=>q[0]))-40,E1=Math.max(...cs.map(q=>q[0]))+40,N0=Math.min(...cs.map(q=>q[1]))-40,N1=Math.max(...cs.map(q=>q[1]))+40;
+  const scl=await ndvWin(band(f,'scl').href,E0,N0,E1,N1);let red=null,nir=null,so=null;
+  if(!onlyCloud){[red,nir]=await Promise.all([ndvWin(band(f,'red').href,E0,N0,E1,N1),ndvWin(band(f,'nir').href,E0,N0,E1,N1)]);so=[sOff(band(f,'red'),f),sOff(band(f,'nir'),f)]}
+  T_.push({zone,south,scl,red,nir,so})}catch(e){if(!/fora da imagem/.test(e.message||''))throw e}}
+ if(!T_.length)throw new Error('a imagem não cobre os talhões');
+ const at=(w,E,N)=>{const col=Math.floor((E-w.ox)/w.rx),row=Math.floor((w.oy-N)/w.ry);if(col<0||col>=w.w||row<0||row*w.w+col>=w.d.length)return 0;return w.d[row*w.w+col]};
  const mlat=(a+c)/2,W=Math.min(1600,Math.max(20,Math.round((d-b)*111320*Math.cos(mlat*Math.PI/180)/10))),H=Math.min(1600,Math.max(20,Math.round((c-a)*110574/10)));
- let red=null,nir=null,so=null;if(!onlyCloud){[red,nir]=await Promise.all([ndvWin(band(f,'red').href,E0,N0,E1,N1),ndvWin(band(f,'nir').href,E0,N0,E1,N1)]);so=[sOff(band(f,'red'),f),sOff(band(f,'nir'),f)]}
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
  const st={};P.forEach(x=>st[x.t.id]={s:0,n:0,nu:0,v:[]});let tot=0,nu=0;
  for(let yy=0;yy<H;yy++){const la=c-(yy+.5)*(c-a)/H;for(let xx=0;xx<W;xx++){const lo=b+(xx+.5)*(d-b)/W;
   let tp=null;for(const x of P){if(la<x.bb[0]||la>x.bb[2]||lo<x.bb[1]||lo>x.bb[3])continue;if(pip(la,lo,x.p)){tp=x;break}}if(!tp)continue;
-  const [E,N]=utmXY(la,lo,zone,south);const k=(yy*W+xx)*4;tot++;const S_=st[tp.t.id];
-  const sc=scl.d[Math.floor((scl.oy-N)/scl.ry)*scl.w+Math.floor((E-scl.ox)/scl.rx)];
-  if([0,1,3,8,9,10,11].includes(sc)){nu++;S_.nu++;img.data.set([200,200,210,200],k);continue}
+  let t=null,E=0,N=0,sc_=0;for(const q of T_){const u=utmXY(la,lo,q.zone,q.south);const v=at(q.scl,u[0],u[1]);if(v){t=q;[E,N]=u;sc_=v;break}}
+  if(!t)continue;const k=(yy*W+xx)*4;tot++;const S_=st[tp.t.id];
+  if([1,3,8,9,10,11].includes(sc_)){nu++;S_.nu++;img.data.set([200,200,210,200],k);continue}
   if(onlyCloud)continue;
-  const i=Math.floor((red.oy-N)/red.ry)*red.w+Math.floor((E-red.ox)/red.rx);if(!red.d[i]||!nir.d[i])continue;const r=Math.max(1e-4,red.d[i]*so[0][0]+so[0][1]),n=Math.max(1e-4,nir.d[i]*so[1][0]+so[1][1]);
+  const R=at(t.red,E,N),Nn=at(t.nir,E,N);if(!R||!Nn)continue;const r=Math.max(1e-4,R*t.so[0][0]+t.so[0][1]),n=Math.max(1e-4,Nn*t.so[1][0]+t.so[1][1]);
   const v=Math.max(-1,Math.min(1,(n-r)/(n+r)));S_.s+=v;S_.n++;if(S_.v.length<200000)S_.v.push(v);img.data.set([...ndvCol(v),235],k)}}
- if(onlyCloud)return {nuvem:tot?nu/tot:1};
+ const tal=P.length,cob=Object.values(st).filter(o=>o.n+o.nu>0).length;
+ if(onlyCloud)return {nuvem:tot?nu/tot:1,cob:cob/tal};
  cx.putImageData(img,0,0);
  const stats={};Object.entries(st).forEach(([id,o])=>{const m=o.n?o.s/o.n:null;const fr=o.n?o.v.filter(v=>v<m-.1).length/o.v.length:0;const tt=o.n+o.nu;stats[id]={m,fraca:fr,nuvem:tt?o.nu/tt:0,n:o.n}});
- return {img:cv.toDataURL('image/png'),bounds:[[a,b],[c,d]],stats,nuvem:tot?nu/tot:1,data:f.properties.datetime.slice(0,10)}}
+ return {img:cv.toDataURL('image/png'),bounds:[[a,b],[c,d]],stats,nuvem:tot?nu/tot:1,data:sc.data}}
 async function ndvFind(){
- if(NDV.busy)return;NDV.err='';NDV.busy='Procurando imagens de satélite dos últimos 3 meses…';render();
+ if(NDV.busy)return;NDV.err='';NDV.fid=S.fid;NDV.busy='Procurando imagens de satélite dos últimos 3 meses…';render();
  try{await loadJs('/lib/geotiff.js');const P=ndvPolys();if(!P.length)throw new Error('Desenhe ou importe os talhões primeiro.');
   let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
   const r=await fetch(STAC,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[b,a,d,c],datetime:new Date(Date.now()-95*864e5).toISOString()+'/'+new Date().toISOString(),limit:40,sortby:[{field:'properties.datetime',direction:'desc'}],query:{'eo:cloud_cover':{lt:98}}})});
   if(!r.ok)throw new Error('busca de imagens falhou ('+r.status+')');const fs_=(await r.json()).features||[];
-  const seen=new Set(),L_=[];for(const f of fs_){const dd=f.properties.datetime.slice(0,10);if(seen.has(dd))continue;seen.add(dd);L_.push(f)}
-  NDV.scenes=[];let ok=0;
-  for(const f of L_.slice(0,18)){NDV.busy=`Conferindo nuvens em ${dt(f.properties.datetime.slice(0,10))}… (${NDV.scenes.length+1} de ${Math.min(18,L_.length)})`;render();
-   try{const q=await ndvCalc(f,true);NDV.scenes.push({f,id:f.id,data:f.properties.datetime.slice(0,10),nuvem:q.nuvem});if(q.nuvem<.3)ok++}catch(e){console.warn('ndvi cena',f.id,e)}
+  const G={},L_=[];for(const f of fs_){const dd=f.properties.datetime.slice(0,10),tl=f.properties['s2:mgrs_tile']||[f.properties['mgrs:utm_zone'],f.properties['mgrs:latitude_band'],f.properties['mgrs:grid_square']].join('')||f.id;
+   if(!G[dd]){G[dd]={f,fs:[],tl:new Set(),id:f.id,data:dd};L_.push(G[dd])}if(G[dd].tl.has(tl))continue;G[dd].tl.add(tl);G[dd].fs.push(f)}
+  NDV.scenes=[];NDV.res={};NDV.cur=null;let ok=0;
+  for(const g of L_.slice(0,18)){NDV.busy=`Conferindo nuvens em ${dt(g.data)}… (${NDV.scenes.length+1} de ${Math.min(18,L_.length)})`;render();
+   try{const q=await ndvCalc(g,true);if(q.cob<.5)continue;NDV.scenes.push({f:g.f,fs:g.fs,id:g.id,data:g.data,nuvem:q.nuvem,cob:q.cob});if(q.nuvem<.3&&q.cob>=.99)ok++}catch(e){console.warn('ndvi cena',g.id,e)}
    if(ok>=4)break}
-  const best=NDV.scenes.find(x=>x.nuvem<.3)||[...NDV.scenes].sort((x,y)=>x.nuvem-y.nuvem)[0];NDV.busy='';if(best)await ndvShow(best.id);else render();
+  const best=NDV.scenes.find(x=>x.nuvem<.3&&x.cob>=.99)||NDV.scenes.find(x=>x.nuvem<.3)||[...NDV.scenes].sort((x,y)=>x.nuvem-y.nuvem)[0];NDV.busy='';if(best)await ndvShow(best.id);else render();
  }catch(e){NDV.busy='';NDV.err=e.message||String(e);render()}}
 async function ndvShow(id){const sc=(NDV.scenes||[]).find(x=>x.id===id);if(!sc)return;NDV.cur=id;NDV.on=true;
- if(!NDV.res[id]){NDV.busy=`Calculando o NDVI de ${dt(sc.data)}…`;render();try{NDV.res[id]=await ndvCalc(sc.f,false)}catch(e){NDV.err='Não consegui calcular ('+(e.message||e)+')'}NDV.busy=''}
+ if(!NDV.res[id]){NDV.busy=`Calculando o NDVI de ${dt(sc.data)}…`;render();try{NDV.res[id]=await ndvCalc(sc,false)}catch(e){NDV.err='Não consegui calcular ('+(e.message||e)+')'}NDV.busy=''}
  render()}
 const ndvTxt=v=>v==null?'—':fn(v,2);
 const ndvNota=o=>o.m==null?'<span class="mut">sem dado</span>':o.m<.3?'<span class="tag plan">muito baixo</span>':o.m<.5?'<span class="tag plan">baixo</span>':o.fraca>.15?'<span class="tag plan">manchas fracas</span>':'<span class="tag">bom</span>';
 function ndvTal(t){const r=NDV.res[NDV.cur];const o=r&&r.stats[t.id];if(!o)return '';return `<p>NDVI em ${dt(r.data)}: <b>${ndvTxt(o.m)}</b> ${ndvNota(o)}${o.fraca>.02?` · ${fn(o.fraca*100,0)}% da área bem abaixo da média do talhão`:''}${o.nuvem>.05?` · <span class="mut">${fn(o.nuvem*100,0)}% coberto por nuvem</span>`:''}</p>`}
 function ndvCard(){
+ if(NDV.fid!==S.fid&&!NDV.busy)Object.assign(NDV,{scenes:null,cur:null,res:{},err:'',fid:S.fid});
  const r=NDV.res[NDV.cur];
  const leg=`<div class="row" style="gap:4px;align-items:center;font-size:12px;margin:6px 0"><span>Fraco</span>${[.1,.3,.45,.55,.65,.75,.85].map(v=>`<i style="display:inline-block;width:22px;height:10px;background:rgb(${ndvCol(v).join(',')})"></i>`).join('')}<span>Forte</span><span style="margin-left:8px"><i style="display:inline-block;width:14px;height:10px;background:#c8c8d2"></i> nuvem</span></div>`;
  return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>Vigor da lavoura (NDVI)</h2>${NDV.scenes?`<div class="row"><button class="btn sm${NDV.on?' pri':''}" data-ndv="tog">${NDV.on?'Ocultar do mapa':'Mostrar no mapa'}</button><button class="btn sm" data-ndv="find">Atualizar</button></div>`:''}</div>
