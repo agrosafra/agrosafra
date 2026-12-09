@@ -72,10 +72,10 @@ service cloud.firestore {
 
       // Dados da fazenda: cada coleção depende da aba liberada
       match /{col}/{doc} {
-        allow read: if !(col in ['membros', 'convites', 'acessos'])
+        allow read: if !(col in ['membros', 'convites', 'acessos', 'uso'])
           && ((col in ['talhoes', 'safras'] && isMember(fid)) || canTab(fid, tabOf(col)) || canTab(fid, extraTab(col))
               || (col in ['insumos', 'estoque'] && canTab(fid, 'aplicacoes')));
-        allow write: if !(col in ['membros', 'convites', 'acessos']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)));
+        allow write: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)));
       }
     }
 

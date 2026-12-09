@@ -205,6 +205,16 @@ body.locked .app{display:none}
 .clima{margin-bottom:14px}.clima a.btn{color:inherit;text-decoration:none}.clima .kpi{background:var(--soft);border:0}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));gap:6px;overflow-x:auto}.wk div{background:var(--soft);border-radius:10px;padding:8px;text-align:center;display:grid;gap:2px;font-size:13px}.wk small{color:var(--mut)}.wk span{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.iag{grid-template-columns:minmax(200px,270px) minmax(0,1fr);align-items:start}
+@media (max-width:900px){.iag{grid-template-columns:minmax(0,1fr)}.iag .iaList{order:2}}
+.chat{display:flex;flex-direction:column;gap:10px;margin:6px 0 12px}
+.bub{padding:10px 14px;border-radius:14px;max-width:92%;overflow-wrap:anywhere}.bub.u{background:var(--soft);align-self:flex-end}.bub.a{border:1px solid var(--line);align-self:flex-start;background:var(--card)}
+.bub p{margin:.35em 0}.bub ul,.bub ol{margin:.35em 0;padding-left:1.3em}.bub h3,.bub h4{margin:.7em 0 .3em;font-size:15px}.bub table{border-collapse:collapse;font-size:14px}.bub td,.bub th{border:1px solid var(--line);padding:3px 6px}
+.bub .att{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.bub .att img{width:96px;height:96px;object-fit:cover;border-radius:8px}
+.iaPrev{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.iaPrev span{position:relative;display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:4px 8px;font-size:13px}.iaPrev img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.iaQuick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:8px 0 14px}.iaQuick button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;cursor:pointer}.iaQuick b{display:block;margin-bottom:2px}.iaQuick small{color:var(--mut)}
+.iaBox textarea{width:100%;min-height:84px}
+.dots::after{content:'…';animation:dt 1.2s steps(3,end) infinite}@keyframes dt{0%{content:'.'}50%{content:'..'}100%{content:'...'}}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;background:#040a28;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 20px)}
 .updbar .x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 </style>
@@ -229,6 +239,7 @@ body.locked .app{display:none}
    <a href="#visitas" data-v="visitas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Visitas</a>
    <a href="#romaneios" data-v="romaneios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V7h11v9M13 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Romaneios</a>
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
+   <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
    <a href="#" data-v="atualizar" data-upd="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</a>
@@ -294,9 +305,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- armazenamento (Firebase) ---------- */
 let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
-const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque'];
-const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',banco:'Banco'};
-const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque'};
+const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia'];
+const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
+const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
 const isSup=()=>role()?.papel==='suporte';
@@ -539,7 +550,7 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,banco:vBanco,fazenda:vFazenda};
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,ia:vIA,banco:vBanco,fazenda:vFazenda};
 function view(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
@@ -556,6 +567,82 @@ function vBoasVindas(){return `<div class="card" style="max-width:620px;margin:4
  <div class="banner">Foi convidado para trabalhar numa fazenda? Peça para o administrador convidar o e-mail <b>${esc(ME?.email||'')}</b> e toque em <button class="lk" data-act="reconv">procurar convite</button>.</div>
  <form class="form" id="fFarm0"><label>Nome da fazenda<input name="nome" required placeholder="Ex.: Fazenda Santa Luzia"></label><div class="f2"><label>Município / UF<input name="municipio" placeholder="Ex.: Sorriso - MT"></label><label>Área total (ha)<input name="area" inputmode="decimal"></label></div>
  <div class="row"><button class="btn pri">Cadastrar fazenda</button><button type="button" class="btn" data-act="sample">Ver com dados de exemplo</button></div></form></div>`}
+/* ---------- IA Agro ---------- */
+const IA={cid:null,pend:[],busy:false,uso:null,txt:'',ctx:true,ask:null};
+function mdLite(t){const L=esc(String(t||'')).split('\n');let h='',lst=null,tb=null;
+ const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,'$1<i>$2</i>');
+ const end=()=>{if(lst){h+=`</${lst}>`;lst=null}if(tb){h+='</table>';tb=null}};
+ for(const raw of L){const l=raw.trimEnd();let m;
+  if(/^\s*\|.*\|\s*$/.test(l)){if(/^\s*\|[\s:|-]+\|\s*$/.test(l))continue;if(lst){h+=`</${lst}>`;lst=null}if(!tb){h+='<table>';tb=1}h+='<tr>'+l.trim().slice(1,-1).split('|').map(c=>`<td>${inl(c.trim())}</td>`).join('')+'</tr>';continue}
+  if(tb){h+='</table>';tb=null}
+  if(m=l.match(/^#{1,4}\s+(.*)/)){end();h+=`<h4>${inl(m[1])}</h4>`}
+  else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(lst!=='ul'){end();h+='<ul>';lst='ul'}h+=`<li>${inl(m[1])}</li>`}
+  else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(lst!=='ol'){end();h+='<ol>';lst='ol'}h+=`<li>${inl(m[1])}</li>`}
+  else if(!l.trim()){end()}
+  else{end();h+=`<p>${inl(l)}</p>`}}
+ end();return h}
+function iaCtx(){const f=farm();const out=[`Fazenda: ${f.nome||''}${f.municipio?' · '+f.municipio:''}${f.area?' · '+fn(num(f.area))+' ha':''}`];
+ const sf=S.sid?safra(S.sid):null;
+ if(sf){out.push(`Safra aberta: ${sf.nome} · cultura ${sf.cultura||'?'}${sf.meta?' · meta '+fn(num(sf.meta))+' sc/ha':''}`);
+  S.data.talhoes.filter(t=>(sf.talhoes||[]).includes(t.id)).forEach(t=>out.push(`- ${t.nome}: ${fn(num(t.area))} ha${cvOf(sf,t.id)?' · cultivar '+cvOf(sf,t.id):''}`))}
+ else out.push('Talhões: '+S.data.talhoes.map(t=>t.nome+' '+fn(num(t.area))+' ha').join('; '));
+ const ap=S.data.manejos.filter(m=>(!sf||m.safraId===sf.id)&&m.status!=='planejado'&&(m.produtos||[]).length).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,5);
+ if(ap.length)out.push('Últimas aplicações: '+ap.map(m=>`${dt(m.data)} ${m.tipo} (${(m.produtos||[]).map(p=>p.nome).join(', ')})`).join('; '));
+ const ch=S.data.chuvas.filter(c=>c.data>=addD(today(),-30));if(ch.length)out.push(`Chuva nos últimos 30 dias: ${fn(sum(ch.map(c=>num(c.mm))),0)} mm`);
+ return out.join('\n')}
+async function iaUso(){if(!sampler||IA.usoLoading||!S.fid)return;IA.usoLoading=1;try{const r=await FBX.FN.httpsCallable(FBX.fns,'usoIA')({fid:S.fid});IA.uso={...r.data,fid:S.fid};if(view()==='ia')render()}catch(e){console.warn('usoIA',e.code)}finally{IA.usoLoading=0}}
+function vIA(){
+ const cs=[...(S.data.ia||[])].sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));const c=cs.find(x=>x.id===IA.cid)||null;
+ if(sampler&&(!IA.uso||IA.uso.fid!==S.fid))iaUso();
+ const u=IA.uso&&IA.uso.fid===S.fid?IA.uso:null;const acabou=u&&u.usadas>=u.cota;
+ const msgs=(c?.msgs||[]).concat(IA.busy&&IA.busy.cid===(c?.id||null)?[IA.busy.msg]:[]);
+ const bub=m=>`<div class="bub ${m.role==='assistant'?'a':'u'}">${(m.fotos||[]).length||m.pdf?`<div class="att">${(m.fotos||[]).map(f=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto enviada"></a>`).join('')}${m.pdf?`<span class="tag">📄 ${esc(m.pdf)}</span>`:''}</div>`:''}${m.role==='assistant'?mdLite(m.texto):`<p>${esc(m.texto||'').replace(/\n/g,'<br>')}</p>`}${m.prev?`<div class="att">${m.prev.map(x=>x.url?`<img src="${x.url}" alt="">`:`<span class="tag">📄 ${esc(x.nome)}</span>`).join('')}</div>`:''}</div>`;
+ const quick=[['doenca','Doença ou praga pela foto','Mande fotos da folha, planta ou inseto, de perto e com luz boa.'],['solo','Análise de solo','Mande a foto ou o PDF do laudo e diga a cultura.'],['duvida','Dúvida de manejo','Adubação, aplicação, plantio, colheita, clima…']];
+ const comp=`<div class="iaBox">${IA.pend.length?`<div class="iaPrev">${IA.pend.map((x,i)=>`<span>${x.url?`<img src="${x.url}" alt="">`:'📄 '+esc(x.nome)}<button class="btn sm" data-ia="rm" data-i="${i}" aria-label="Tirar">×</button></span>`).join('')}</div>`:''}
+  <textarea id="iaTxt" placeholder="${esc(IA.ask||'Pergunte sobre a lavoura, ou mande fotos e diga o que está vendo…')}" aria-label="Pergunta">${esc(IA.txt)}</textarea>
+  <div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="btn sm">📷 Fotos<input type="file" id="iaFoto" accept="image/*" multiple hidden></label><label class="btn sm">📄 Laudo (PDF)<input type="file" id="iaPdf" accept="application/pdf,image/*" hidden></label>
+  <label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iaCtx"${IA.ctx?' checked':''}> Usar dados da fazenda</label></div>
+  <button class="btn pri" data-ia="send"${IA.busy||!sampler||acabou?' disabled':''}>${IA.busy?'Pensando…':'Enviar'}</button></div></div>`;
+ return `<div class="head"><div><h1>IA Agro</h1><p>Assistente agronômico: doenças e pragas por foto, análise de solo e dúvidas do campo</p></div>${u?`<span class="tag${acabou?' plan':''}">${u.usadas} de ${u.cota} perguntas neste mês</span>`:''}</div>
+ ${sampler?'':'<div class="banner">A IA ainda não foi ligada neste app. Assim que a chave for configurada, esta aba passa a responder.</div>'}${acabou?'<div class="banner">A cota de perguntas deste mês acabou. Ela renova no dia 1º.</div>':''}
+ <div class="grid iag"><div class="card iaList"><div class="row" style="justify-content:space-between"><h2>Conversas</h2><button class="btn sm" data-ia="nova">+ Nova</button></div>
+ <ul class="list">${cs.map(x=>`<li class="clk" data-ia="conv" data-id="${esc(x.id)}" style="${x.id===IA.cid?'background:var(--soft)':''}"><span>${esc(x.titulo||'Conversa')}<small class="mut" style="display:block">${dt(new Date(x.atualizado||x.criado||0).toISOString().slice(0,10))}${x.porNome?' · '+esc(x.porNome):''}</small></span></li>`).join('')||'<li class="mut">Nenhuma conversa ainda.</li>'}</ul></div>
+ <div class="card">${c?`<div class="row" style="justify-content:space-between"><h2>${esc(c.titulo||'Conversa')}</h2><button class="btn sm del" data-ia="del" data-id="${esc(c.id)}">Excluir conversa</button></div>`:''}
+ ${msgs.length?`<div class="chat">${msgs.map(bub).join('')}${IA.busy&&IA.busy.cid===(c?.id||null)?'<div class="bub a"><span class="mut dots">Analisando</span></div>':''}</div>`:`<div class="iaQuick">${quick.map(([k,t,d])=>`<button data-ia="quick" data-id="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`}
+ ${comp}<p class="note">Respostas da IA ajudam a decidir, mas não substituem a visita e a receita de um engenheiro agrônomo. Produtos químicos só com registro para a cultura (AGROFIT).</p></div></div>`;
+}
+const b64=blob=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+async function iaAdd(files,pdf){for(const f of files){if(IA.pend.length>=4){toast('Até 4 arquivos por pergunta');break}
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>6e6){toast('PDF grande demais (máx. 6 MB)');continue}IA.pend.push({tipo:'application/pdf',blob:f,nome:f.name||'laudo.pdf'})}
+  else{const b=await shrink(f);IA.pend.push({tipo:'image/jpeg',blob:b,url:URL.createObjectURL(b),nome:f.name||'foto.jpg'})}}
+ if(pdf&&!IA.txt)IA.txt='Interprete esta análise de solo para '+(safra(S.sid)?.cultura||'soja')+' e recomende calagem e adubação.';render()}
+async function iaSend(){
+ if(IA.busy)return;const txt=IA.txt.trim();if(!txt&&!IA.pend.length){toast('Escreva a pergunta ou mande uma foto');return}
+ const c=(S.data.ia||[]).find(x=>x.id===IA.cid)||null;const pend=IA.pend.slice();
+ IA.busy={cid:c?.id||null,msg:{role:'user',texto:txt||'(foto)',prev:pend.map(x=>({url:x.url,nome:x.nome}))}};render();
+ try{const anexos=[];for(const x of pend)anexos.push({tipo:x.tipo,dados:await b64(x.blob)});
+  const hist=(c?.msgs||[]).map(m=>({role:m.role,texto:m.texto}));
+  const r=await FBX.FN.httpsCallable(FBX.fns,'perguntarIA',{timeout:300000})({fid:S.fid,pergunta:txt,anexos,historico:hist,contexto:IA.ctx?iaCtx():''});
+  const fotos=[];let pdf='';for(const x of pend){try{const up=await assets.upload(x.blob,{type:x.tipo});if(x.tipo==='application/pdf')pdf=x.nome;else fotos.push(up.id)}catch(e){console.warn('upload ia',e)}}
+  const now=Date.now();const um={role:'user',texto:txt||'(foto)',fotos,em:now,...(pdf?{pdf}:{})},am={role:'assistant',texto:r.data.resposta||'',em:Date.now()};
+  const doc=c?{...c,msgs:[...(c.msgs||[]),um,am],atualizado:now}:{titulo:(txt||(pdf?'Análise de solo':'Foto analisada')).slice(0,60),por:ME.uid,porNome:ME.displayName||ME.email||'',criado:now,atualizado:now,msgs:[um,am]};
+  IA.pend.forEach(x=>x.url&&URL.revokeObjectURL(x.url));IA.pend=[];IA.txt='';IA.ask=null;
+  if(IA.uso)IA.uso={...IA.uso,usadas:r.data.usadas,cota:r.data.cota};
+  IA.busy=false;IA.cid=await put('ia',doc);
+ }catch(e){IA.busy=false;const cd=e.code||'';toast(cd.includes('resource-exhausted')?(e.message||'Cota do mês acabou'):cd.includes('permission')?'Sem acesso à IA nesta fazenda.':cd.includes('not-found')||cd.includes('internal')?'A IA ainda não está publicada no servidor.':cd.includes('deadline')?'A IA demorou demais. Tente de novo.':'A IA não respondeu ('+(e.message||cd)+')')}
+ render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]');if(!b)return;e.preventDefault();const k=b.dataset.ia,id=b.dataset.id;
+ if(k==='send')iaSend();
+ else if(k==='nova'){IA.cid=null;IA.ask=null;render()}
+ else if(k==='conv'){IA.cid=id;render()}
+ else if(k==='rm'){const x=IA.pend.splice(+b.dataset.i,1)[0];if(x?.url)URL.revokeObjectURL(x.url);render()}
+ else if(k==='quick'){IA.cid=null;IA.ask={doenca:'Ex.: manchas marrons nas folhas de baixo da soja, apareceu depois da chuva. O que é?',solo:'Ex.: interprete o laudo para soja e recomende calagem e adubação.',duvida:'Ex.: qual a melhor janela de aplicação de fungicida na soja em R1?'}[id];render();
+  if(id==='doenca')document.getElementById('iaFoto')?.click();else if(id==='solo')document.getElementById('iaPdf')?.click();else document.getElementById('iaTxt')?.focus()}
+ else if(k==='del'){if(b.dataset.ok){await del('ia',id);IA.cid=null;render()}else{b.dataset.ok=1;b.textContent='Toque de novo para excluir'}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='iaTxt')IA.txt=e.target.value});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='iaFoto'||t.id==='iaPdf'){iaAdd([...t.files],t.id==='iaPdf');t.value=''}else if(t.id==='iaCtx')IA.ctx=t.checked});
+document.addEventListener('keydown',e=>{if(e.target.id==='iaTxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();iaSend()}});
 function noSafra(){return `<div class="card empty"><h2>Nenhuma safra cadastrada</h2><p>Crie a safra (ex.: Soja 2026/27) e escolha os talhões dela.</p><button class="btn pri" data-act="safra">Nova safra</button></div>`}
 
 function vInicio(){
@@ -640,7 +727,7 @@ function vCustos(){
 }
 
 /* ---------- abas escondidas do menu ---------- */
-const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',banco:'Banco'};
+const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
 // Pedido do Danilo (07/12/2026): Manejo e Custos saem do menu. Os dados continuam salvos; dá para voltar em Fazenda > Abas do menu.
 const tabOff=t=>t!=='inicio'&&t!=='fazenda'&&(farm().ocultas||['manejo','custos']).includes(t);
 function abasCard(){const off=farm().ocultas||['manejo','custos'];

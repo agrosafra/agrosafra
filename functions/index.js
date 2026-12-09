@@ -76,3 +76,115 @@ export const lerDocumento = onCall(
     }
   }
 );
+
+// ---------- IA Agro: assistente agronômico (fotos de doenças/pragas, laudo de solo, dúvidas de campo) ----------
+// Cota mensal por fazenda (padrão 30 perguntas). Para mudar a cota de uma fazenda, grave planos/{fid}.iaCota pelo console (o app não consegue).
+const MODELO_IA = process.env.MODELO_IA || "claude-opus-5-5";
+const COTA_PADRAO = Number(process.env.IA_COTA || 30);
+const PROMPT_IA = `Você é o assistente agronômico do AgroSafra, um app de gestão de fazendas no Brasil. Fale português do Brasil, de forma direta e prática, como um agrônomo experiente conversando com o produtor.
+
+Assuntos que você atende: tudo do agro (lavouras de grãos, fibras, café, cana, hortifrúti, pastagens e pecuária a pasto, doenças, pragas, plantas daninhas, nutrição e fertilidade do solo, análise de solo e foliar, calagem e gessagem, adubação, cultivares, plantio, colheita, armazenagem, clima e janela de aplicação, tecnologia de aplicação, máquinas agrícolas, custos e gestão da fazenda, mercado de grãos, legislação rural básica).
+Se a pergunta não tiver relação com o agro, diga em uma frase que você só responde assuntos do agro e sugira como reformular. Não escreva código, textos de outros assuntos nem conteúdo fora do agro.
+
+Ao analisar FOTOS de plantas, folhas, frutos, insetos ou lavoura:
+- Diga o diagnóstico mais provável e até 2 alternativas, com o grau de certeza (alto, médio, baixo) e o que na foto leva a isso.
+- Diga o que olhar no campo para confirmar (sintomas, partes da planta, distribuição na lavoura, nível de infestação ou nível de dano econômico).
+- Indique o manejo: cultural, biológico e químico. No químico, cite grupos químicos ou ingredientes ativos, nunca marcas comerciais, e lembre que o produto precisa ter registro no MAPA para a cultura e o alvo (consulta no AGROFIT) e receituário agronômico.
+- Se a foto não der para avaliar (desfocada, longe, escura), peça outra foto e diga como tirar.
+
+Ao interpretar ANÁLISE DE SOLO (foto ou PDF do laudo):
+- Liste os resultados principais (pH, MO, P, K, Ca, Mg, Al, H+Al, CTC, V%, m%, S e micronutrientes quando houver), com a unidade, e classifique cada um (muito baixo a muito alto) para a região e o extrator informados; se a região não estiver clara, use a referência do Cerrado (Embrapa) e diga isso.
+- Calcule a necessidade de calcário pelo método de saturação por bases (mostre a conta, V2 conforme a cultura e PRNT considerado) e diga se cabe gessagem.
+- Sugira adubação de correção e de manutenção para a cultura informada (P2O5, K2O, N quando couber, micronutrientes), em kg/ha.
+- Se algum valor estiver ilegível, diga qual e não invente números.
+
+Use os dados da fazenda enviados (cultura, cultivar, área, região) quando ajudarem. Seja objetivo: títulos curtos, listas e números. Não ultrapasse o necessário.
+Termine respostas de diagnóstico ou recomendação com uma linha lembrando que a orientação não substitui a visita e a receita de um engenheiro agrônomo.`;
+
+const temAbaIA = (d) => d && (d.papel === "admin" || d.papel === "suporte" && d.ate > Date.now() || (d.abas || []).includes("ia"));
+const mesAtual = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
+
+async function cotaDe(db, fid) {
+  const p = await db.doc(`planos/${fid}`).get();
+  const c = p.exists ? Number(p.data().iaCota) : NaN;
+  return Number.isFinite(c) ? c : COTA_PADRAO;
+}
+
+export const usoIA = onCall({ region: "southamerica-east1", maxInstances: 5 }, async (req) => {
+  if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre com sua conta.");
+  const fid = req.data && req.data.fid;
+  if (typeof fid !== "string" || !fid) throw new HttpsError("invalid-argument", "Fazenda?");
+  const db = getFirestore();
+  const m = await db.doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
+  if (!temAbaIA(m.exists ? m.data() : null)) throw new HttpsError("permission-denied", "Sem acesso à IA.");
+  const u = await db.doc(`fazendas/${fid}/uso/${mesAtual()}`).get();
+  return { usadas: u.exists ? Number(u.data().ia || 0) : 0, cota: await cotaDe(db, fid), mes: mesAtual() };
+});
+
+export const perguntarIA = onCall(
+  { region: "southamerica-east1", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300, memory: "512MiB", maxInstances: 5 },
+  async (req) => {
+    if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre com sua conta.");
+    const { fid, pergunta = "", anexos = [], historico = [], contexto = "" } = req.data || {};
+    if (typeof fid !== "string" || !fid) throw new HttpsError("invalid-argument", "Fazenda?");
+    if (typeof pergunta !== "string" || pergunta.length > 4000) throw new HttpsError("invalid-argument", "Pergunta longa demais.");
+    if (!Array.isArray(anexos) || anexos.length > 4) throw new HttpsError("invalid-argument", "Mande até 4 arquivos por vez.");
+    if (!pergunta.trim() && !anexos.length) throw new HttpsError("invalid-argument", "Escreva a pergunta ou mande uma foto.");
+    let total = 0;
+    const blocos = [];
+    for (const a of anexos) {
+      if (!a || typeof a.dados !== "string") throw new HttpsError("invalid-argument", "Arquivo inválido.");
+      total += a.dados.length;
+      if (a.tipo === "application/pdf") blocos.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: a.dados } });
+      else blocos.push({ type: "image", source: { type: "base64", media_type: TIPOS.includes(a.tipo) ? a.tipo : "image/jpeg", data: a.dados } });
+    }
+    if (total > 9_000_000) throw new HttpsError("invalid-argument", "Arquivos grandes demais. Mande menos fotos ou um PDF menor.");
+
+    const db = getFirestore();
+    const m = await db.doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
+    if (!temAbaIA(m.exists ? m.data() : null)) throw new HttpsError("permission-denied", "Sem acesso à IA.");
+    const usoRef = db.doc(`fazendas/${fid}/uso/${mesAtual()}`);
+    const cota = await cotaDe(db, fid);
+    const u = await usoRef.get();
+    const usadas = u.exists ? Number(u.data().ia || 0) : 0;
+    if (usadas >= cota) throw new HttpsError("resource-exhausted", `A cota de ${cota} perguntas deste mês acabou.`);
+
+    // Conversa anterior (só texto, últimas trocas) para a IA entender a continuação.
+    const msgs = [];
+    for (const h of (Array.isArray(historico) ? historico : []).slice(-8)) {
+      const role = h && h.role === "assistant" ? "assistant" : "user";
+      const t = String((h && h.texto) || "").slice(0, 6000);
+      if (!t) continue;
+      if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += "\n\n" + t;
+      else msgs.push({ role, content: t });
+    }
+    while (msgs.length && msgs[0].role !== "user") msgs.shift();
+    if (msgs.length && msgs[msgs.length - 1].role === "user") msgs.pop();
+    const ctx = String(contexto || "").slice(0, 4000);
+    const texto = (ctx ? `Dados da fazenda (do app):\n${ctx}\n\n` : "") + (pergunta.trim() || "Analise o que mandei.");
+    msgs.push({ role: "user", content: [...blocos, { type: "text", text: texto }] });
+
+    const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+    let resp;
+    try {
+      resp = await client.messages.stream({
+        model: MODELO_IA,
+        max_tokens: 16000,
+        thinking: { type: "adaptive" },
+        system: PROMPT_IA,
+        messages: msgs,
+      }).finalMessage();
+    } catch (error) {
+      if (error instanceof Anthropic.RateLimitError) throw new HttpsError("resource-exhausted", "Muitas perguntas seguidas. Tente em um minuto.");
+      if (error instanceof Anthropic.AuthenticationError) { console.error("Chave da API Anthropic inválida"); throw new HttpsError("failed-precondition", "IA mal configurada."); }
+      if (error instanceof Anthropic.APIError) { console.error(`API ${error.status}: ${error.message}`); throw new HttpsError("unavailable", "A IA falhou. Tente de novo."); }
+      throw error;
+    }
+    let resposta = "";
+    for (const b of resp.content) if (b.type === "text") resposta += b.text;
+    if (resp.stop_reason === "refusal" || !resposta.trim()) resposta = "Não consegui responder a isso. Reformule a pergunta sobre a sua lavoura ou mande outra foto.";
+    const { FieldValue } = await import("firebase-admin/firestore");
+    await usoRef.set({ ia: FieldValue.increment(1), atualizado: Date.now() }, { merge: true });
+    return { resposta, usadas: usadas + 1, cota };
+  }
+);
