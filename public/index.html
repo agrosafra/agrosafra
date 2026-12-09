@@ -1618,20 +1618,36 @@ function fVisita(id){
  <label>O que foi observado<textarea name="texto" placeholder="Pragas, doenças, estande, umidade, estádio da cultura… (dá pra ditar pelo microfone do teclado do celular)">${esc(v.texto)}</textarea></label>
  <label>Recomendação<textarea name="rec" placeholder="Ex.: aplicar fungicida em até 5 dias nos talhões T-01 e T-02">${esc(v.rec)}</textarea></label>
  <div><b style="font-size:14px">Fotos, áudios e vídeos</b>
- ${canUp?`<div class="row" style="margin-top:6px"><label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="btn">Fotos da galeria<input type="file" accept="image/*" multiple hidden data-up></label><label class="btn">Áudio ou vídeo<input type="file" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp4" multiple hidden data-up></label></div>
- <p class="note">Áudio: grave no Gravador do celular ou encaminhe o áudio do WhatsApp salvo no aparelho. Até 50 MB por arquivo.</p>`:'<p class="note">Não foi possível conectar ao armazenamento de arquivos.</p>'}
+ ${canUp?`<div class="row" style="margin-top:6px"><label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="btn">Fotos da galeria<input type="file" accept="image/*" multiple hidden data-up></label>${window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?'<button type="button" class="btn pri" id="recB">🎙 Gravar áudio</button>':''}<label class="btn">Áudio ou vídeo<input type="file" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp4" multiple hidden data-up></label></div>
+ <p class="note">Toque em Gravar áudio, fale e toque em Parar: o áudio entra na visita. Também dá para enviar um áudio do Gravador ou do WhatsApp salvo no aparelho. Até 50 MB por arquivo.</p>`:'<p class="note">Não foi possível conectar ao armazenamento de arquivos.</p>'}
  <div class="up" id="upl" style="margin-top:8px"></div></div>
  ${foot(id)}</form>`,sh=>{
   const upl=sh.querySelector('#upl');
   const draw=()=>{upl.innerHTML=mids.map((m,i)=>`<span>${m.tipo==='foto'?'Foto':m.tipo==='audio'?'Áudio':'Vídeo'} ${i+1}${m.nome?' · '+esc(m.nome.slice(0,24)):''}<button type="button" data-rmm="${i}" aria-label="Remover">×</button></span>`).join('')+(busy?`<span>Enviando ${busy}…</span>`:'')};draw();
   upl.addEventListener('click',e=>{const i=e.target.dataset.rmm;if(i!=null){mids.splice(+i,1);draw()}});
+  // Gravar áudio direto (iPhone grava em mp4/aac, Android/PC em webm/opus)
+  let rec=null;const recB=sh.querySelector('#recB');
+  const recStop=()=>{if(rec&&rec.mr.state!=='inactive')rec.mr.stop()};
+  if(recB)recB.addEventListener('click',async()=>{
+   if(rec){recStop();return}
+   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e.name==='NotAllowedError'?'Libere o microfone para o AgroSafra nas configurações do navegador.':'Não consegui abrir o microfone.');return}
+   const tp=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+   let mr;try{mr=tp?new MediaRecorder(stream,{mimeType:tp}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());toast('Este navegador não grava áudio. Use o Gravador do celular e envie o arquivo.');return}
+   const parts=[],t0=Date.now();rec={mr,stream,t0};
+   const tick=()=>{if(!rec)return;const sec=Math.floor((Date.now()-t0)/1000);recB.textContent=`⏹ Parar (${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')})`};tick();rec.tm=setInterval(tick,500);recB.classList.add('del');
+   mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+   mr.onstop=async()=>{clearInterval(rec.tm);stream.getTracks().forEach(t=>t.stop());const sec=Math.round((Date.now()-t0)/1000);rec=null;recB.textContent='🎙 Gravar áudio';recB.classList.remove('del');
+    if(!sh.isConnected)return;const type=(mr.mimeType||tp||'audio/webm').split(';')[0];const blob=new Blob(parts,{type});if(!blob.size){toast('A gravação ficou vazia.');return}
+    busy++;draw();try{const r=await assets.upload(blob,{type});mids.push({id:r.id,tipo:'audio',nome:`Gravação ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`})}catch(err){toast('Não consegui enviar a gravação ('+(err.code||err.message)+')')}busy--;draw()};
+   mr.start(1000)});
+  new MutationObserver((_,o)=>{if(!sh.isConnected){recStop();o.disconnect()}}).observe(document.body,{childList:true,subtree:true});
   sh.querySelectorAll('[data-up]').forEach(inp=>inp.addEventListener('change',async()=>{const fs=[...inp.files];inp.value='';
    for(const f of fs){const mt=mediaType(f);if(!mt){toast('Formato não aceito: '+f.name);continue}
     busy++;draw();
     try{const blob=mt.tipo==='foto'?await shrink(f):f;const r=await assets.upload(blob,mt.tipo==='foto'?{type:'image/jpeg'}:{type:mt.type});mids.push({id:r.id,tipo:mt.tipo,nome:f.name||''})}
     catch(err){toast(err.code==='storage/unauthorized'?'Arquivo grande demais (máx. 50 MB) ou sem permissão: '+f.name:err.code==='quota_or_state'?'Espaço de armazenamento cheio.':err.code==='unsupported_type'?'Formato não aceito: '+f.name:'Não consegui enviar '+f.name)}
     busy--;draw()}}));
-  wire(sh,async fd=>{if(busy){toast('Espere terminar o envio dos arquivos');throw new Error('busy')}const au=fd.get('autor').trim();mem.set('lavoura-autor',au);
+  wire(sh,async fd=>{if(rec){toast('Toque em Parar para terminar a gravação');throw new Error('rec')}if(busy){toast('Espere terminar o envio dos arquivos');throw new Error('busy')}const au=fd.get('autor').trim();mem.set('lavoura-autor',au);
    await put('visitas',{id,data:fd.get('data'),tipo:fd.get('tipo'),autor:au,safraId:fd.get('safraId'),talhoes:fd.getAll('t'),texto:fd.get('texto'),rec:fd.get('rec'),midias:mids,criado:v.criado||Date.now()})},()=>del('visitas',id));
  })}
 function fImport(found){
