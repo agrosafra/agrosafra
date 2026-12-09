@@ -215,6 +215,9 @@ body.locked .app{display:none}
 .iaQuick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:8px 0 14px}.iaQuick button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;cursor:pointer}.iaQuick b{display:block;margin-bottom:2px}.iaQuick small{color:var(--mut)}
 .iaBox textarea{width:100%;min-height:84px}
 .dots::after{content:'…';animation:dt 1.2s steps(3,end) infinite}@keyframes dt{0%{content:'.'}50%{content:'..'}100%{content:'...'}}
+#netbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;background:#1d6a39;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 20px);text-align:center}
+#netbar.off{background:#7a3d12}
+@media (max-width:900px){#netbar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;background:#040a28;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 20px)}
 .updbar .x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 </style>
@@ -295,9 +298,32 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dt=s=>s?s.split('-').reverse().join('/'):'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* ---------- sem internet: fila de arquivos, aviso de pendências e service worker ---------- */
+const PENDURL={};let QN=0,PW=0;
+const qdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('agrosafra-fila',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'k'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function qOp(mode,fn){const d=await qdb();return new Promise((ok,no)=>{const t=d.transaction('q',mode);const st=t.objectStore('q');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+const qAll=()=>qOp('readonly',st=>st.getAll()).then(a=>a||[]).catch(()=>[]);
+async function qAdd(path,blob,type){const k=uid();await qOp('readwrite',st=>st.put({k,fid:S.fid,path,blob,type,criado:Date.now()}));PENDURL[k]=URL.createObjectURL(blob);QN++;netUI();toast('Sem internet: o arquivo fica no aparelho e sobe quando o sinal voltar');return {id:'pend:'+k}}
+async function qLoad(){const a=await qAll();QN=a.length;a.forEach(x=>{if(!PENDURL[x.k])PENDURL[x.k]=URL.createObjectURL(x.blob)});netUI()}
+let qBusy=false;
+async function qFlush(){if(qBusy||!navigator.onLine||!FBX||!FBX.ST||!S.fid)return;qBusy=true;
+ try{const {ST,st}=FBX;for(const x of await qAll()){if(x.fid!==S.fid)continue;
+  if(!x.url){try{const r=ST.ref(st,x.path);await ST.uploadBytes(r,x.blob,{contentType:x.type});x.url=await ST.getDownloadURL(r);await qOp('readwrite',s2=>s2.put(x))}catch(e){console.warn('fila',e.code||e);break}}
+  const tag='pend:'+x.k;let achou=0;
+  for(const c of COLS)for(const d of (S.data[c]||[])){const j=JSON.stringify(d);if(j.includes(tag)){achou++;const {id,...rest}=JSON.parse(j.split(tag).join(x.url));put(c,{...rest,id})}}
+  if(achou||Date.now()-x.criado>7*86400000){await qOp('readwrite',s2=>s2.delete(x.k));delete PENDURL[x.k]}}
+ }finally{qBusy=false;await qLoad()}}
+function pwTrack(){if(!FBX||!FBX.F)return;PW++;netUI();FBX.F.waitForPendingWrites(FBX.fs).then(()=>{PW=0;netUI()}).catch(()=>{})}
+function netUI(){let b=document.getElementById('netbar');const off=!navigator.onLine,n=QN+(PW?1:0);
+ if(!off&&!n){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.appendChild(b)}
+ b.className=off?'off':'';b.textContent=off?`Sem internet: o que você lançar fica salvo no aparelho${n?' · '+(QN?QN+' arquivo'+(QN>1?'s':'')+' e ':'')+'lançamentos esperando envio':''}`:`Enviando ${QN?QN+' arquivo'+(QN>1?'s':''):'lançamentos'}…`}
+addEventListener('online',()=>{netUI();setTimeout(qFlush,1500)});addEventListener('offline',netUI);
+setInterval(()=>{if(QN)qFlush()},60000);qLoad();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='app.test'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('sw',e)));
 const APPV='__APPV__';
 async function appNova(){if(APPV.startsWith('__'))return null;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.v&&j.v!==APPV?j.v:null}catch(e){return null}}
-async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
+async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())if(!/mapa|midia/.test(k))await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
 let updShown=false;async function updCheck(){if(updShown)return;const v=await appNova();if(!v||updShown)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');b.innerHTML='<span>Nova versão do AgroSafra disponível.</span><button class="btn sm pri" data-upd="1">Atualizar agora</button><button class="x" aria-label="Fechar" data-updx="1">×</button>';document.body.appendChild(b)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-updx]')){e.target.closest('.updbar').remove();return}const u=e.target.closest('[data-upd]');if(!u)return;e.preventDefault();e.stopPropagation();appUpd()},true);
 setTimeout(updCheck,5000);setInterval(updCheck,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
@@ -332,12 +358,16 @@ function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Obj
 function startData(){
  stopAll();const {F,fs,ST,st,FN,fns}=FBX;S.mode='db';setStatus(ME.email);
  db=true;
- assets={async upload(blob,o){const tp=(o&&o.type)||blob.type||'application/octet-stream';const ext=tp.includes('jpeg')?'jpg':tp.split('/')[1]?.split(';')[0]||'bin';const r=ST.ref(st,`fazendas/${S.fid}/arquivos/${uid()}.${ext}`);await ST.uploadBytes(r,blob,{contentType:tp});return {id:await ST.getDownloadURL(r)}},
+ try{st.maxUploadRetryTime=30000;st.maxOperationRetryTime=30000}catch(e){}
+ assets={async upload(blob,o){const tp=(o&&o.type)||blob.type||'application/octet-stream';const ext=tp.includes('jpeg')?'jpg':tp.split('/')[1]?.split(';')[0]||'bin';const path=`fazendas/${S.fid}/arquivos/${uid()}.${ext}`;
+  if(!navigator.onLine)return qAdd(path,blob,tp);
+  try{const r=ST.ref(st,path);await ST.uploadBytes(r,blob,{contentType:tp});return {id:await ST.getDownloadURL(r)}}
+  catch(e){const c=e&&e.code||'';if(!navigator.onLine||/retry-limit|network|unknown|canceled/.test(c))return qAdd(path,blob,tp);throw e}},
   async delete(id){if(/^https?:/.test(id))await ST.deleteObject(ST.ref(st,id))}};
  sampler=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.iaRomaneio===false?null:{async json(_p,o){const b=o.images[0];const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(b)});
   const r=await FN.httpsCallable(fns,'lerDocumento',{timeout:120000})({fid:S.fid,imagem:b64,tipo:b.type||'image/jpeg',doc:o.doc||'romaneio'});return r.data}};
  readyTm=setTimeout(()=>{if(!S.ready){setStatus('Sem conexão');main.innerHTML='<div class="empty"><h2>Não foi possível alcançar os dados ainda.</h2><p>Verifique a internet. A página continua tentando.</p></div>'}},12000);
- claimInvites().finally(subFarms);
+ (navigator.onLine?claimInvites():Promise.resolve()).finally(subFarms);setTimeout(qFlush,4000);
 }
 async function claimInvites(){
  const {F,fs}=FBX;const em=(ME.email||'').toLowerCase();let n=0;
@@ -392,13 +422,13 @@ async function put(col,obj){
  const ref=col==='fazendas'?F.doc(fs,'fazendas',id):F.doc(fs,'fazendas',S.fid,col,id);
  if(col==='fazendas')delete body.dono;
  const p=col==='fazendas'?F.setDoc(ref,body,{merge:true}):F.setDoc(ref,body);
- let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
+ pwTrack();let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
  try{await wait(p)}catch(e){done=true;throw e}
  return id;
 }
 async function del(col,id){
  const {F,fs}=FBX;if(col==='fazendas')return deleteFarm(id);
- try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)));supLog('excluiu',{col,doc:id})}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
+ pwTrack();try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)));supLog('excluiu',{col,doc:id})}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
 }
 async function deleteFarm(fid){
  const {F,fs,ST,st}=FBX;
@@ -1203,7 +1233,7 @@ function vChuva(){
  <div class="card"><h2>Últimos lançamentos</h2><ul class="list">${rec.map(c=>`<li class="clk" data-act="chuva" data-id="${esc(c.id)}"><span>${dt(c.data)} <span class="mut">${esc(c.pluv||'Sede')}${c.obs?' · '+esc(c.obs):''}</span></span><span class="num">${fn(num(c.mm))} mm</span></li>`).join('')||'<li class="mut">Nenhuma chuva lançada ainda.</li>'}</ul></div></div></div>`;
 }
 const TVIS=['Visita técnica','Monitoramento de pragas','Monitoramento de doenças','Plantas daninhas','Recomendação','Estande / plantio','Outro'];
-const blobUrl=id=>/^https?:/.test(id)?id:'/_blob/'+encodeURIComponent(id);
+const blobUrl=id=>/^https?:/.test(id)?id:/^pend:/.test(id)?(PENDURL[id.slice(5)]||''):'/_blob/'+encodeURIComponent(id);
 function vVisitas(){
  const ft=vVisitas.t||'';
  const vs=S.data.visitas.filter(v=>(!S.sid||!v.safraId||v.safraId===S.sid)&&(!ft||(v.talhoes||[]).includes(ft))).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
