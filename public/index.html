@@ -64,7 +64,7 @@ textarea{min-height:90px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kpi b{display:block;font:600 clamp(19px,2vw,24px) Archivo,sans-serif;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mut)}.kpi small{display:block;font-size:13px;color:var(--mut)}
-.pos{color:var(--g)}.neg{color:var(--hot)}
+.form label.chk{display:flex;gap:8px;align-items:center;font-weight:400}.pos{color:var(--g)}.neg{color:var(--hot)}
 .map{width:100%;height:auto;display:block;background:var(--soft);border-radius:12px}
 .map polygon{stroke:var(--card);stroke-width:2.5;cursor:pointer;transition:opacity .15s}
 .map polygon:hover{opacity:.8}.map polygon.sel{stroke:var(--hot);stroke-width:5}
@@ -242,6 +242,7 @@ body.locked .app{display:none}
    <a href="#visitas" data-v="visitas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Visitas</a>
    <a href="#romaneios" data-v="romaneios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V7h11v9M13 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Romaneios</a>
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
+   <a href="#contratos" data-v="contratos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg>Comercialização</a>
    <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
@@ -331,9 +332,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- armazenamento (Firebase) ---------- */
 let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
-const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia'];
-const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
-const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia'};
+const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia','contratos'];
+const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
+const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia',contratos:'contratos'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
 const isSup=()=>role()?.papel==='suporte';
@@ -647,7 +648,7 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,ia:vIA,banco:vBanco,fazenda:vFazenda};
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,ia:vIA,banco:vBanco,fazenda:vFazenda};
 function view(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
@@ -740,6 +741,54 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]'
 document.addEventListener('input',e=>{if(e.target.id==='iaTxt')IA.txt=e.target.value});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='iaFoto'||t.id==='iaPdf'){iaAdd([...t.files],t.id==='iaPdf');t.value=''}else if(t.id==='iaCtx')IA.ctx=t.checked});
 document.addEventListener('keydown',e=>{if(e.target.id==='iaTxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();iaSend()}});
+/* ---------- comercialização: contratos de venda de grãos ---------- */
+const GRAOS=['Soja','Milho','Algodão','Feijão','Gergelim','Sorgo','Trigo','Outro'];
+const scs0=v=>fn(v,0)+' sc';
+function comData(s){const D=indData(s);const prev=sum(D.rows.map(r=>r.prev))+D.scFora,col=sum(D.rows.map(r=>r.sc))+D.scFora;
+ const cs=S.data.contratos.filter(c=>c.safraId===s.id);const fx=cs.filter(c=>c.tipo!=='afixar'),af=cs.filter(c=>c.tipo==='afixar');
+ const scF=sum(fx.map(c=>num(c.sacas))),scA=sum(af.map(c=>num(c.sacas))),rec=sum(fx.map(c=>num(c.sacas)*num(c.preco)));
+ const bt=S.data.custos.filter(c=>c.pagamento==='barter'&&c.safraId===s.id);const scB=sum(bt.map(c=>num(c.barter?.sc)));
+ const ent=c=>sum((c.entregas||[]).map(e=>num(e.sc)));
+ return {D,prev,col,cs,scF,scA,scB,rec,pm:scF?rec/scF:0,aVender:Math.max(0,prev-scF-scA-scB),ent}}
+function vCom(){
+ const s=safra(S.sid)||sortedSafras()[0];if(!s)return `<div class="head"><div><h1>Comercialização</h1></div></div>${noSafra()}`;
+ const X=comData(s),tot=Math.max(X.prev,X.scF+X.scA+X.scB)||1,pc=v=>fn(v/(X.prev||1)*100,0)+'%';
+ const seg=(v,c,l)=>v>0?`<i title="${l}: ${scs0(v)}" style="display:block;height:100%;width:${v/tot*100}%;background:${c}"></i>`:'';
+ const cs=[...X.cs].sort((a,b)=>(a.entregaIni||a.data||'').localeCompare(b.entregaIni||b.data||''));
+ return `<div class="head"><div><h1>Comercialização</h1><p>${esc(s.nome)} · vendas de grãos, sacas vendidas e a vender</p></div><button class="btn pri" data-act="contrato">+ Contrato de venda</button></div>
+ <div class="kpis"><div class="kpi"><span>Produção prevista</span><b>${scs0(X.prev)}</b><small>${X.col?scs0(X.col)+' já colhidas':'pela meta e romaneios'}</small></div>
+ <div class="kpi"><span>Vendido</span><b>${scs0(X.scF+X.scA)}</b><small>${pc(X.scF+X.scA)} da produção${X.scA?' · '+scs0(X.scA)+' a fixar':''}</small></div>
+ <div class="kpi"><span>Barter</span><b>${scs0(X.scB)}</b><small>${pc(X.scB)} · pago em grão</small></div>
+ <div class="kpi"><span>A vender</span><b class="${X.aVender?'':'pos'}">${scs0(X.aVender)}</b><small>${pc(X.aVender)} da produção</small></div>
+ <div class="kpi"><span>Preço médio</span><b>${X.pm?brl(X.pm)+'/sc':'—'}</b><small>dos contratos com preço fixo</small></div>
+ <div class="kpi"><span>Receita contratada</span><b>${bk(X.rec)}</b><small>${X.prev&&X.pm?'se vender o resto a '+brl(X.pm)+': '+bk(X.rec+X.aVender*X.pm):''}</small></div></div>
+ <div class="card" style="margin-bottom:14px"><h2>Produção da safra</h2><div style="display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--soft);margin:10px 0 6px">${seg(X.scF,'#1d6a39','Vendido com preço')}${seg(X.scA,'#7cb342','Vendido a fixar')}${seg(X.scB,'#e3b83c','Barter')}${seg(X.aVender,'#c9d3c3','A vender')}</div>
+ <div class="legend"><span><i class="dot" style="background:#1d6a39"></i> Vendido com preço ${scs0(X.scF)}</span><span><i class="dot" style="background:#7cb342"></i> A fixar ${scs0(X.scA)}</span><span><i class="dot" style="background:#e3b83c"></i> Barter ${scs0(X.scB)}</span><span><i class="dot" style="background:#c9d3c3"></i> A vender ${scs0(X.aVender)}</span></div></div>
+ <div class="card scroll"><h2>Contratos</h2>${cs.length?tbl([['Data'],['Comprador'],['Tipo'],['Sacas',1],['Preço',1],['Valor',1],['Entrega'],['Entregue',1],['']],cs.map(c=>{const e=X.ent(c),sc=num(c.sacas);return [`<span class="clk" data-act="contrato" data-id="${esc(c.id)}">${dt(c.data)}</span>`,`<span class="clk" data-act="contrato" data-id="${esc(c.id)}"><b>${esc(c.comprador||'')}</b>${c.numero?' <span class="mut">nº '+esc(c.numero)+'</span>':''}</span>`,c.tipo==='afixar'?'<span class="tag plan">a fixar</span>':'<span class="tag">preço fixo</span>',scs0(sc)+(c.grao&&c.grao!==s.cultura?' '+esc(c.grao):''),c.tipo==='afixar'?'—':brl(num(c.preco)),c.tipo==='afixar'?'—':brl(sc*num(c.preco)),(c.entregaIni?dt(c.entregaIni):'')+(c.entregaFim?' a '+dt(c.entregaFim):'')+(c.local?'<small class="mut" style="display:block">'+esc(c.local)+'</small>':''),`${scs0(e)} <small class="mut">(${fn(sc?e/sc*100:0,0)}%)</small>`,e<sc?`<button class="btn sm" data-act="contEnt" data-id="${esc(c.id)}">Entreguei</button>`:'<span class="tag">entregue</span>']}),['Total','','',scs0(X.scF+X.scA),X.pm?brl(X.pm):'',brl(X.rec),'',scs0(sum(X.cs.map(X.ent))),'']):'<div class="empty"><h2>Nenhum contrato ainda</h2><p>Lance cada venda de grãos: comprador, sacas, preço e entrega. O app soma o que já foi vendido e mostra quanto falta vender.</p></div>'}
+ <p class="note">"A vender" = produção prevista (romaneios e meta de produtividade) menos contratos e barter da safra. Contratos com preço fixo podem lançar a receita no Financeiro como "a receber".</p></div>`}
+function fContrato(id){const s0=safra(S.sid)||sortedSafras()[0];const c=S.data.contratos.find(x=>x.id===id)||{data:today(),tipo:'fixo',safraId:s0?.id||'',grao:s0?.cultura||'Soja'};
+ open(`<h2>${id?'Contrato de venda':'Novo contrato de venda'}</h2><form class="form"><div class="f2"><label>Data<input type="date" name="data" value="${esc(c.data)}"></label><label>Safra<select name="safraId">${safraOpts(c.safraId)}</select></label></div>
+ <div class="f2"><label>Comprador<input name="comprador" required value="${esc(c.comprador)}" placeholder="Trading, cooperativa, cerealista"></label><label>Nº do contrato<input name="numero" value="${esc(c.numero)}"></label></div>
+ <div class="f2"><label>Tipo<select name="tipo"><option value="fixo">Preço fixo</option><option value="afixar"${c.tipo==='afixar'?' selected':''}>A fixar (preço depois)</option></select></label><label>Grão<select name="grao">${GRAOS.map(g=>`<option${g===c.grao?' selected':''}>${g}</option>`).join('')}</select></label></div>
+ <div class="f2"><label>Sacas (60 kg)<input name="sacas" inputmode="decimal" required value="${esc(c.sacas?fn(num(c.sacas),0):'')}"></label><label id="lpr">Preço por saca (R$)<input name="preco" inputmode="decimal" value="${esc(c.preco?fn(num(c.preco),2):'')}"></label></div>
+ <div class="total" id="ctot"></div>
+ <div class="f2"><label>Entrega de<input type="date" name="entregaIni" value="${esc(c.entregaIni||'')}"></label><label>até<input type="date" name="entregaFim" value="${esc(c.entregaFim||'')}"></label></div>
+ <div class="f2"><label>Local de entrega<input name="local" value="${esc(c.local)}" placeholder="Armazém, cidade"></label><label>Data do pagamento<input type="date" name="pagamento" value="${esc(c.pagamento||'')}"></label></div>
+ ${!c.receitaId&&can('financeiro')?`<label class="chk" id="lrec"><input type="checkbox" name="rec"${id?'':' checked'}> Lançar o valor no Financeiro como "a receber" na data do pagamento</label>`:c.receitaId?'<p class="note">A receita deste contrato está no Financeiro. Se mudar sacas, preço ou data, ela é atualizada.</p>':''}
+ ${(c.entregas||[]).length?`<p class="note">Entregas: ${(c.entregas||[]).map(e=>dt(e.data)+' '+scs0(num(e.sc))).join(' · ')}</p>`:''}
+ <label>Observações<textarea name="obs">${esc(c.obs)}</textarea></label>${foot(id)}</form>`,sh=>{const f=sh.querySelector('form'),$$=q=>sh.querySelector(q);
+  const upd=()=>{const fx=f.tipo.value!=='afixar';$$('#lpr').hidden=!fx;if($$('#lrec'))$$('#lrec').hidden=!fx;$$('#ctot').textContent=fx&&num(f.sacas.value)&&num(f.preco.value)?'Valor do contrato: '+brl(num(f.sacas.value)*num(f.preco.value)):''};
+  ['tipo','sacas','preco'].forEach(k=>f[k].addEventListener(k==='tipo'?'change':'input',upd));upd();
+  wire(sh,async fd=>{const tipo=fd.get('tipo'),sacas=num(fd.get('sacas')),preco=tipo==='afixar'?0:num(fd.get('preco'));if(!sacas){toast('Informe as sacas');throw new Error('sc')}
+   const o={...c,id,data:fd.get('data'),safraId:fd.get('safraId'),comprador:fd.get('comprador').trim(),numero:fd.get('numero').trim(),tipo,grao:fd.get('grao'),sacas,preco,entregaIni:fd.get('entregaIni'),entregaFim:fd.get('entregaFim'),local:fd.get('local').trim(),pagamento:fd.get('pagamento'),obs:fd.get('obs'),entregas:c.entregas||[]};
+   const cid=id||uid(),quer=tipo!=='afixar'&&preco&&(c.receitaId||fd.get('rec'));o.id=cid;
+   if(quer&&can('financeiro')){const r0=c.receitaId?S.data.receitas.find(x=>x.id===c.receitaId):null;
+    o.receitaId=await put('receitas',{...(r0||{recebido:false,nf:'',contaId:''}),id:c.receitaId||undefined,data:o.pagamento||o.entregaFim||o.data,categoria:'Venda de grãos',cliente:o.comprador,descricao:`Venda de ${fn(sacas,0)} sc de ${o.grao}${o.numero?' (contrato '+o.numero+')':''}`,valor:Math.round(sacas*preco*100)/100,safraId:o.safraId,contratoId:cid})}
+   await put('contratos',o);
+  },async()=>{await del('contratos',id);if(c.receitaId){const r=S.data.receitas.find(x=>x.id===c.receitaId);if(r&&!r.recebido)await del('receitas',c.receitaId)}})})}
+function fEntrega(id){const c=S.data.contratos.find(x=>x.id===id);if(!c)return;const falta=num(c.sacas)-sum((c.entregas||[]).map(e=>num(e.sc)));
+ open(`<h2>Entrega · ${esc(c.comprador||'')}</h2><p class="mut">Faltam ${scs0(falta)} de ${scs0(num(c.sacas))}.</p><form class="form"><div class="f2"><label>Data<input type="date" name="d" value="${today()}"></label><label>Sacas entregues<input name="sc" inputmode="decimal" required value="${esc(fn(Math.max(0,falta),0))}"></label></div>${foot()}</form>`,
+ sh=>wire(sh,async fd=>{const sc=num(fd.get('sc'));if(!sc){toast('Informe as sacas');throw new Error('sc')}await put('contratos',{...c,entregas:[...(c.entregas||[]),{data:fd.get('d'),sc}]})}))}
 function noSafra(){return `<div class="card empty"><h2>Nenhuma safra cadastrada</h2><p>Crie a safra (ex.: Soja 2026/27) e escolha os talhões dela.</p><button class="btn pri" data-act="safra">Nova safra</button></div>`}
 
 function vInicio(){
@@ -824,7 +873,7 @@ function vCustos(){
 }
 
 /* ---------- abas escondidas do menu ---------- */
-const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
+const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
 // Pedido do Danilo (07/12/2026): Manejo e Custos saem do menu. Os dados continuam salvos; dá para voltar em Fazenda > Abas do menu.
 const tabOff=t=>t!=='inicio'&&t!=='fazenda'&&(farm().ocultas||['manejo','custos']).includes(t);
 function abasCard(){const off=farm().ocultas||['manejo','custos'];
@@ -1846,7 +1895,7 @@ document.addEventListener('click',async e=>{
  if(a==='selT')selT(id);
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
- else if(a==='convidar')fConvite();else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
+ else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
  else if(a==='talhao')fTalhao(id);else if(a==='safra')fSafra(id);else if(a==='manejo')fManejo(id);else if(a==='custo')fCusto(id);
