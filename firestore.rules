@@ -5,7 +5,10 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function myEmail() { return request.auth.token.email.lower(); }
     function memPath(fid) { return /databases/$(database)/documents/fazendas/$(fid)/membros/$(me()); }
-    function isMember(fid) { return signed() && exists(memPath(fid)); }
+    // Suporte do AgroSafra: acesso liberado pelo dono por prazo (campo ate, em ms); vencido = sem acesso
+    function memOk(fid) { let r = get(memPath(fid)).data; return r.papel != 'suporte' || r.ate > request.time.toMillis(); }
+    function isMember(fid) { return signed() && exists(memPath(fid)) && memOk(fid); }
+    function supOk(d) { return d.papel != 'suporte' || (d.ate is int && d.ate <= request.time.toMillis() + 31 * 86400000 && d.edita is bool); }
     function role(fid) { return get(memPath(fid)).data; }
     function isAdmin(fid) { return isMember(fid) && role(fid).papel == 'admin'; }
     function farm(fid) { return get(/databases/$(database)/documents/fazendas/$(fid)).data; }
@@ -17,17 +20,20 @@ service cloud.firestore {
     function extraTab(col) {
       return col == 'manejos' ? 'aplicacoes' : (col == 'custos' ? 'financeiro' : '-');
     }
-    function canTab(fid, t) { return isMember(fid) && (role(fid).papel == 'admin' || role(fid).abas.hasAny([t])); }
+    function canTab(fid, t) { return isMember(fid) && (role(fid).papel in ['admin', 'suporte'] || role(fid).abas.hasAny([t])); }
+    function canTabW(fid, t) { return isMember(fid) && (role(fid).papel == 'admin' || (role(fid).papel == 'suporte' && role(fid).edita == true) || role(fid).abas.hasAny([t])); }
     function validMember(uid) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['uid', 'email', 'nome', 'papel', 'abas', 'desde'])
-        && d.uid == uid && d.papel in ['admin', 'func'] && d.abas is list;
+      return d.keys().hasOnly(['uid', 'email', 'nome', 'papel', 'abas', 'desde', 'ate', 'edita'])
+        && d.uid == uid && d.papel in ['admin', 'func', 'suporte'] && d.abas is list && supOk(d);
     }
     function invPath(fid) { return /databases/$(database)/documents/fazendas/$(fid)/convites/$(myEmail()); }
     function inviteOk(fid) {
       return exists(invPath(fid))
         && get(invPath(fid)).data.papel == request.resource.data.papel
-        && get(invPath(fid)).data.abas == request.resource.data.abas;
+        && get(invPath(fid)).data.abas == request.resource.data.abas
+        && get(invPath(fid)).data.get('ate', 0) == request.resource.data.get('ate', 0)
+        && get(invPath(fid)).data.get('edita', false) == request.resource.data.get('edita', false);
     }
 
     // Fazenda
@@ -53,15 +59,23 @@ service cloud.firestore {
       match /convites/{email} {
         allow read, delete: if isAdmin(fid) || (signed() && email == myEmail());
         allow create, update: if isAdmin(fid) && request.resource.data.email == email
-          && request.resource.data.papel in ['admin', 'func'] && request.resource.data.abas is list;
+          && request.resource.data.papel in ['admin', 'func', 'suporte'] && request.resource.data.abas is list
+          && supOk(request.resource.data);
+      }
+
+      // Registro de acessos do suporte: só o suporte grava, só administradores leem, ninguém altera
+      match /acessos/{id} {
+        allow read: if isAdmin(fid);
+        allow create: if isMember(fid) && role(fid).papel == 'suporte'
+          && request.resource.data.uid == me() && request.resource.data.em is int;
       }
 
       // Dados da fazenda: cada coleção depende da aba liberada
       match /{col}/{doc} {
-        allow read: if !(col in ['membros', 'convites'])
+        allow read: if !(col in ['membros', 'convites', 'acessos'])
           && ((col in ['talhoes', 'safras'] && isMember(fid)) || canTab(fid, tabOf(col)) || canTab(fid, extraTab(col))
               || (col in ['insumos', 'estoque'] && canTab(fid, 'aplicacoes')));
-        allow write: if !(col in ['membros', 'convites']) && (canTab(fid, tabOf(col)) || canTab(fid, extraTab(col)));
+        allow write: if !(col in ['membros', 'convites', 'acessos']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)));
       }
     }
 

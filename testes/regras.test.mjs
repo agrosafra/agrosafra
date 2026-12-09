@@ -70,6 +70,33 @@ await t('func financeiro lança despesa',ok(setDoc(doc(D(func),'fazendas/f1/cust
 await t('func financeiro lê despesas',ok(getDoc(doc(D(func),'fazendas/f1/custos/desp1'))));
 await t('func financeiro NÃO lê manejo',no(getDoc(doc(D(func),'fazendas/f1/manejos/qualquer'))));
 await t('func financeiro NÃO lança chuva',no(setDoc(doc(D(func),'fazendas/f1/chuvas/c9'),{mm:1})));
+// suporte do AgroSafra (acesso por prazo, liberado pelo dono)
+const sup=U('sup','suporte@x.com');const H=86400000;
+await t('dono NÃO libera suporte por mais de 31 dias',no(setDoc(doc(D(dono),'fazendas/f1/convites/suporte@x.com'),{email:'suporte@x.com',papel:'suporte',abas:[],ate:Date.now()+40*H,edita:false})));
+await t('dono libera suporte por 7 dias (só ver)',ok(setDoc(doc(D(dono),'fazendas/f1/convites/suporte@x.com'),{email:'suporte@x.com',papel:'suporte',abas:[],ate:Date.now()+7*H,edita:false})));
+await t('suporte não aceita com prazo maior',no(setDoc(doc(D(sup),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:Date.now()+20*H,edita:false})));
+await t('suporte não aceita podendo editar',no(setDoc(doc(D(sup),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:Date.now()+7*H,edita:true})));
+let inv;await env.withSecurityRulesDisabled(async c=>{inv=(await getDoc(doc(c.firestore(),'fazendas/f1/convites/suporte@x.com'))).data()});
+await t('suporte aceita o convite',ok(setDoc(doc(D(sup),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:inv.ate,edita:false})));
+await t('suporte lê custos',ok(getDocs(collection(D(sup),'fazendas/f1/custos'))));
+await t('suporte lê receitas',ok(getDocs(collection(D(sup),'fazendas/f1/receitas'))));
+await t('suporte só-ver NÃO grava',no(setDoc(doc(D(sup),'fazendas/f1/custos/s1'),{valor:1})));
+await t('suporte NÃO lê equipe',no(getDocs(collection(D(sup),'fazendas/f1/membros'))));
+await t('suporte NÃO se dá mais prazo',no(setDoc(doc(D(sup),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:Date.now()+30*H,edita:true})));
+await t('suporte NÃO edita fazenda',no(updateDoc(doc(D(sup),'fazendas/f1'),{nome:'X'})));
+await t('suporte registra acesso',ok(setDoc(doc(D(sup),'fazendas/f1/acessos/a1'),{uid:'sup',em:Date.now(),acao:'abriu'})));
+await t('suporte NÃO apaga registro',no(deleteDoc(doc(D(sup),'fazendas/f1/acessos/a1'))));
+await t('suporte NÃO lê registros',no(getDoc(doc(D(sup),'fazendas/f1/acessos/a1'))));
+await t('func NÃO grava registro de suporte',no(setDoc(doc(D(func),'fazendas/f1/acessos/a2'),{uid:'func',em:1})));
+await t('dono lê registros',ok(getDocs(collection(D(dono),'fazendas/f1/acessos'))));
+await t('dono deixa suporte corrigir',ok(setDoc(doc(D(dono),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:Date.now()+3*H,edita:true})));
+await t('suporte que corrige grava',ok(setDoc(doc(D(sup),'fazendas/f1/custos/s1'),{valor:1})));
+await t('suporte lê foto (storage)',ok((async()=>{await env.withSecurityRulesDisabled(c=>uploadBytes(ref(c.storage(),'fazendas/f1/arquivos/s.txt'),new Uint8Array([1])));return getBytes(ref(sup.storage(),'fazendas/f1/arquivos/s.txt'))})()));
+await t('prazo vencido: dono ajusta para o passado',ok(env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'fazendas/f1/membros/sup'),{uid:'sup',email:'suporte@x.com',nome:'',papel:'suporte',abas:[],desde:1,ate:Date.now()-1000,edita:true}))));
+await t('suporte vencido NÃO lê fazenda',no(getDoc(doc(D(sup),'fazendas/f1'))));
+await t('suporte vencido NÃO lê custos',no(getDocs(collection(D(sup),'fazendas/f1/custos'))));
+await t('suporte vencido NÃO lê foto',no(getBytes(ref(sup.storage(),'fazendas/f1/arquivos/s.txt'))));
+await t('dono encerra suporte',ok(deleteDoc(doc(D(dono),'fazendas/f1/membros/sup'))));
 // remoção
 await t('adm2 remove func',ok(deleteDoc(doc(D(adm2),'fazendas/f1/membros/func'))));
 await t('func removido NÃO lê mais',no(getDoc(doc(D(func),'fazendas/f1'))));

@@ -2,12 +2,19 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /fazendas/{fid}/{all=**} {
+      function mem() {
+        return firestore.get(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid)).data;
+      }
+      // Suporte do AgroSafra só enquanto o prazo liberado pelo dono valer; só altera se ele permitiu
       function member() {
         return request.auth != null && request.auth.token.email_verified == true
-          && firestore.exists(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid));
+          && firestore.exists(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid))
+          && (mem().papel != 'suporte' || mem().ate > request.time.toMillis());
       }
-      allow read, delete: if member();
-      allow create, update: if member() && request.resource.size < 50 * 1024 * 1024;
+      function writer() { return member() && (mem().papel != 'suporte' || mem().edita == true); }
+      allow read: if member();
+      allow delete: if writer();
+      allow create, update: if writer() && request.resource.size < 50 * 1024 * 1024;
     }
   }
 }

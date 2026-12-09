@@ -293,13 +293,19 @@ setTimeout(updCheck,5000);setInterval(updCheck,10*60e3);document.addEventListene
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 
 /* ---------- armazenamento (Firebase) ---------- */
-let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
+let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
 const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque'];
 const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',banco:'Banco'};
 const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
-const can=t=>isAdmin()||!!(role()?.abas||[]).includes(t);
+const isSup=()=>role()?.papel==='suporte';
+const can=t=>isAdmin()||isSup()||!!(role()?.abas||[]).includes(t);
+const SUPORTE=String((window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.suporteEmail)||'agrosafrax@gmail.com').toLowerCase();
+const supVivo=r=>!!r&&r.papel==='suporte'&&num(r.ate)>Date.now();
+const dth=ms=>{const d=new Date(ms);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const supLogged={};
+function supLog(acao,extra){if(!isSup()||!S.fid)return;const {F,fs}=FBX;F.addDoc(F.collection(fs,'fazendas',S.fid,'acessos'),{uid:ME.uid,email:(ME.email||'').toLowerCase(),nome:ME.displayName||'',em:Date.now(),acao,...(extra||{})}).catch(e=>console.warn('log suporte',e.code))}
 const canRead=c=>c==='talhoes'||c==='safras'||can(COLTAB[c])||(c==='manejos'&&can('aplicacoes'))||(c==='custos'&&can('financeiro'))||((c==='insumos'||c==='estoque')&&can('aplicacoes'));
 const isDono=()=>!!ME&&farm().dono===ME.uid;
 const fbReady=new Promise(r=>{if(window.FB)r();else addEventListener('fb-ready',r,{once:true});setTimeout(r,15000)});
@@ -311,7 +317,7 @@ async function init(){
  if(!FBX||FBX.erro){main.innerHTML=`<div class="empty card" style="max-width:620px;margin:6vh auto"><h2>O app ainda não foi configurado</h2><p>Falta o arquivo config.js com os dados do projeto Firebase${FBX&&FBX.erro?' ('+esc(FBX.erro)+')':''}.</p></div>`;setStatus('Sem configuração');return}
  FBX.A.onAuthStateChanged(FBX.auth,u=>{ME=u;if(!u){stopAll();showAuth('entrar')}else if(!u.emailVerified){stopAll();showAuth('verificar')}else{hideAuth();startData()}});
 }
-function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Object.values(farmSubs).forEach(u=>u());farmSubs={};farmDocs={};farmSeen={};ROLES={};roleSig='';S.farms=[];S.fid=null;S.ready=false;COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[]};clearTimeout(readyTm)}
+function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Object.values(farmSubs).forEach(u=>u());farmSubs={};farmDocs={};farmSeen={};ROLES={};roleSig='';S.farms=[];S.fid=null;S.ready=false;COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[],acessos:[]};clearTimeout(readyTm)}
 function startData(){
  stopAll();const {F,fs,ST,st,FN,fns}=FBX;S.mode='db';setStatus(ME.email);
  db=true;
@@ -326,14 +332,14 @@ async function claimInvites(){
  const {F,fs}=FBX;const em=(ME.email||'').toLowerCase();let n=0;
  try{const q=await F.getDocs(F.query(F.collectionGroup(fs,'convites'),F.where('email','==',em)));
   for(const d of q.docs){const c=d.data(),fid=d.ref.parent.parent.id;
-   try{await F.setDoc(F.doc(fs,'fazendas',fid,'membros',ME.uid),{uid:ME.uid,email:em,nome:ME.displayName||'',papel:c.papel,abas:c.abas||[],desde:Date.now()});await F.deleteDoc(d.ref);n++;mem.set('lavoura-fid',fid)}catch(e){console.warn('convite',e)}}
+   try{if(c.papel==='suporte'&&!(num(c.ate)>Date.now())){continue}await F.setDoc(F.doc(fs,'fazendas',fid,'membros',ME.uid),{uid:ME.uid,email:em,nome:ME.displayName||'',papel:c.papel,abas:c.abas||[],desde:Date.now(),...(c.papel==='suporte'?{ate:num(c.ate),edita:!!c.edita}:{})});await F.deleteDoc(d.ref);n++;if(c.papel!=='suporte')mem.set('lavoura-fid',fid)}catch(e){console.warn('convite',e)}}
  }catch(e){console.warn('convites',e)}
  if(n)toast(n>1?'Você entrou em '+n+' fazendas':'Você entrou na fazenda pelo convite');return n;
 }
 function subFarms(){
  const {F,fs}=FBX;
  unsF.push(F.onSnapshot(F.query(F.collectionGroup(fs,'membros'),F.where('uid','==',ME.uid)),snap=>{
-  ROLES={};snap.docs.forEach(d=>ROLES[d.ref.parent.parent.id]=d.data());
+  ROLES={};snap.docs.forEach(d=>{const r=d.data();if(r.papel==='suporte'&&!supVivo(r))return;ROLES[d.ref.parent.parent.id]=r});
   for(const fid in farmSubs)if(!ROLES[fid]){farmSubs[fid]();delete farmSubs[fid];delete farmDocs[fid];delete farmSeen[fid]}
   Object.keys(ROLES).forEach(fid=>{if(!farmSubs[fid])subFarmDoc(fid,0)});
   farmsChanged();
@@ -353,10 +359,11 @@ function farmsChanged(){
 }
 function pickFarm(){const rem=mem.get("lavoura-fid");if(S.farms.find(f=>f.id===S.fid)||(S.fid&&ROLES[S.fid]))return;S.fid=(S.farms.find(f=>f.id===rem)||S.farms[0]||{}).id||null}
 function subFarm(){
- const {F,fs}=FBX;unsC.forEach(u=>u());unsC=[];COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[]};
+ const {F,fs}=FBX;unsC.forEach(u=>u());unsC=[];COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[],acessos:[]};
  if(!S.fid){render();return}
  COLS.filter(canRead).forEach(c=>unsC.push(F.onSnapshot(F.collection(fs,'fazendas',S.fid,c),snap=>{S.data[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(c==='safras')pickSafra();render()},e=>toast('Erro ao ler '+c+': '+e.code))));
- if(isAdmin())['membros','convites'].forEach(c=>unsC.push(F.onSnapshot(F.collection(fs,'fazendas',S.fid,c),snap=>{TEAM[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(view()==='fazenda')render()},()=>{})));
+ if(isSup()&&!supLogged[S.fid]){supLogged[S.fid]=1;supLog('abriu a fazenda')}
+ if(isAdmin())['membros','convites','acessos'].forEach(c=>unsC.push(F.onSnapshot(F.collection(fs,'fazendas',S.fid,c),snap=>{TEAM[c]=snap.docs.map(d=>({...d.data(),id:d.id}));if(view()==='fazenda')render()},()=>{})));
  render();
 }
 function pickSafra(){const rem=mem.get('lavoura-sid');const ss=sortedSafras();if(S.sid&&ss.find(s=>s.id===S.sid))return;if(S.sid==='')return;if(S.sid===null&&rem==='todas'&&ss.length){S.sid='';return}const t=today();S.sid=(ss.find(s=>s.id===rem)||ss.find(s=>s.inicio<=t&&(!s.fim||s.fim>=t))||ss.find(s=>s.inicio<=t)||ss[0]||{}).id||null}
@@ -374,13 +381,13 @@ async function put(col,obj){
  const ref=col==='fazendas'?F.doc(fs,'fazendas',id):F.doc(fs,'fazendas',S.fid,col,id);
  if(col==='fazendas')delete body.dono;
  const p=col==='fazendas'?F.setDoc(ref,body,{merge:true}):F.setDoc(ref,body);
- let done=false;p.then(()=>done=true,e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
+ let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
  try{await wait(p)}catch(e){done=true;throw e}
  return id;
 }
 async function del(col,id){
  const {F,fs}=FBX;if(col==='fazendas')return deleteFarm(id);
- try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)))}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
+ try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)));supLog('excluiu',{col,doc:id})}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
 }
 async function deleteFarm(fid){
  const {F,fs,ST,st}=FBX;
@@ -1295,17 +1302,40 @@ function vFazenda(){
  const f=farm(),r=role()||{},adm=isAdmin();
  const tabsTxt=m=>m.papel==='admin'?'Tudo, inclusive equipe':(m.abas||[]).map(t=>TABS[t]).filter(Boolean).join(', ')||'nenhuma aba';
  const team=adm?`<div class="card"><div class="row" style="justify-content:space-between"><h2>Equipe</h2><button class="btn sm pri" data-act="convidar">+ Convidar pessoa</button></div>
-  <ul class="list team">${[...TEAM.membros].sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(x.nome||x.email||'').localeCompare(y.nome||y.email||'')).map(m=>`<li class="clk" data-act="membro" data-id="${esc(m.id)}"><span><b>${esc(m.nome||m.email)}</b>${m.id===f.dono?' <span class="tag">dono</span>':''}${m.id===ME.uid?' <span class="tag">você</span>':''}<small>${esc(m.email)}</small><small>${m.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(m))}</small></span></li>`).join('')}</ul>
-  ${TEAM.convites.length?`<h3 style="margin-top:14px">Convites esperando a pessoa criar a conta</h3><ul class="list team">${TEAM.convites.map(c=>`<li><span>${esc(c.email)}<small>${c.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(c))}</small></span><span class="row"><button class="btn sm" data-act="copyConv" data-id="${esc(c.id)}">Copiar convite</button><button class="btn sm del" data-act="cancConv" data-id="${esc(c.id)}">Cancelar</button></span></li>`).join('')}</ul>`:''}
+  <ul class="list team">${TEAM.membros.filter(m=>m.papel!=='suporte').sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(x.nome||x.email||'').localeCompare(y.nome||y.email||'')).map(m=>`<li class="clk" data-act="membro" data-id="${esc(m.id)}"><span><b>${esc(m.nome||m.email)}</b>${m.id===f.dono?' <span class="tag">dono</span>':''}${m.id===ME.uid?' <span class="tag">você</span>':''}<small>${esc(m.email)}</small><small>${m.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(m))}</small></span></li>`).join('')}</ul>
+  ${TEAM.convites.some(c=>c.papel!=='suporte')?`<h3 style="margin-top:14px">Convites esperando a pessoa criar a conta</h3><ul class="list team">${TEAM.convites.filter(c=>c.papel!=='suporte').map(c=>`<li><span>${esc(c.email)}<small>${c.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(c))}</small></span><span class="row"><button class="btn sm" data-act="copyConv" data-id="${esc(c.id)}">Copiar convite</button><button class="btn sm del" data-act="cancConv" data-id="${esc(c.id)}">Cancelar</button></span></li>`).join('')}</ul>`:''}
   <p class="note">A pessoa cria a conta em ${esc(location.origin)} com o e-mail convidado e já entra nesta fazenda, vendo só as abas que você marcou.</p></div>`
+  :isSup()?`<div class="card"><h2>Seu acesso</h2><p><b>Suporte do AgroSafra</b> nesta fazenda até <b>${dth(r.ate)}</b>. ${r.edita?'Você pode ver e corrigir lançamentos.':'Você pode só ver, sem alterar.'}</p><p class="note">O dono liberou este acesso e vê no app cada vez que você abre a fazenda e cada alteração que fizer.</p></div>`
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
  <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div></div>
- <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
+ <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':ROLES[x.id]?.papel==='suporte'?'<span class="tag plan">suporte até '+dth(ROLES[x.id].ate)+'</span> ':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
  <p class="note">Os dados ficam salvos na nuvem e aparecem no PC e no celular. Sem sinal, o app continua funcionando e envia quando a internet voltar.</p></div>
- ${adm?abasCard():''}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
+ ${adm?abasCard():''}${supCard()}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
 }
+function supCard(){
+ if(!isDono()||(ME.email||'').toLowerCase()===SUPORTE)return '';
+ const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');
+ const at=supVivo(sm)?sm:supVivo(sc)?sc:null;
+ const log=[...(TEAM.acessos||[])].sort((a,b)=>b.em-a.em).slice(0,15);
+ const acao=a=>a.acao==='salvou'||a.acao==='excluiu'?a.acao+' '+(a.col==='fazendas'?'a fazenda':'em '+(TABS[COLTAB[a.col]]||a.col)):a.acao;
+ return `<div class="card"><h2>Suporte do AgroSafra</h2>
+ ${at?`<p><span class="tag plan">liberado</span> até <b>${dth(at.ate)}</b> · ${at.edita?'pode ver e corrigir lançamentos':'só pode ver'}${sm&&sm===at?'':' <span class="mut">(ainda não abriu)</span>'}</p><div class="row"><button class="btn del" data-act="supFim">Encerrar acesso agora</button><button class="btn" data-act="supLib">Mudar prazo</button></div>`
+ :`<p class="mut">Precisa de ajuda? Libere o suporte do AgroSafra para ver os dados desta fazenda pelo app por alguns dias. O acesso termina sozinho no prazo e você pode encerrar antes.</p><div class="row"><button class="btn pri" data-act="supLib">Liberar suporte</button></div>`}
+ ${log.length?`<h3 style="margin-top:14px">Acessos do suporte</h3><ul class="list">${log.map(a=>`<li><span>${esc(acao(a))}<small class="mut" style="display:block">${esc(a.nome||a.email||'')}</small></span><span class="mut">${dth(a.em)}</span></li>`).join('')}</ul>`:''}
+ <p class="note">O suporte só entra com a sua liberação. Cada acesso e cada alteração ficam registrados aqui. Seus funcionários e outras fazendas não são afetados.</p></div>`}
+function fSuporte(){
+ const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');const at=supVivo(sm)?sm:supVivo(sc)?sc:null;
+ open(`<h2>Liberar suporte</h2><form class="form"><label>Por quanto tempo<select name="dias">${[[1,'1 dia'],[3,'3 dias'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias']].map(([d,l])=>`<option value="${d}"${d===7?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label>O que o suporte pode fazer<select name="edita"><option value="">Só ver os dados</option><option value="1"${at?.edita?' selected':''}>Ver e corrigir lançamentos</option></select></label>
+ <p class="note">Ao liberar, você autoriza o suporte do AgroSafra (${esc(SUPORTE)}) a acessar os dados desta fazenda, inclusive valores, só para ajudar você, até o fim do prazo. O suporte não mexe na equipe nem pode excluir a fazenda. Você pode encerrar a qualquer momento.</p>${foot()}</form>`,sh=>
+ wire(sh,async fd=>{const {F,fs}=FBX;const ate=Date.now()+Number(fd.get('dias'))*86400000,edita=!!fd.get('edita');
+  try{if(sm)await wait(F.setDoc(F.doc(fs,'fazendas',S.fid,'membros',sm.id),{uid:sm.uid,email:sm.email||SUPORTE,nome:sm.nome||'',papel:'suporte',abas:[],desde:sm.desde||Date.now(),ate,edita}));
+   else await wait(F.setDoc(F.doc(fs,'fazendas',S.fid,'convites',SUPORTE),{email:SUPORTE,papel:'suporte',abas:[],ate,edita,fazenda:farm().nome||'',por:ME.email,criado:Date.now()}));
+   toast('Suporte liberado até '+dth(ate))}catch(e){toast('Não foi possível liberar ('+errMsg(e)+')');throw e}}))}
+async function supFim(){const {F,fs}=FBX;const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');
+ try{if(sm)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'membros',sm.id)));if(sc)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'convites',sc.id)));toast('Acesso do suporte encerrado')}catch(e){toast('Não foi possível encerrar ('+errMsg(e)+')')}}
 function convText(id){const c=TEAM.convites.find(x=>x.id===id)||{};return `Você foi convidado para a fazenda ${farm().nome||''} no app AgroSafra. Crie sua conta em ${location.origin} usando o e-mail ${c.email||id}.`}
 const abaChecks=sel=>`<div class="checks">${Object.entries(TABS).filter(([k])=>!tabOff(k)||(sel||[]).includes(k)).map(([k,v])=>`<label><input type="checkbox" name="aba" value="${k}"${(sel||[]).includes(k)?' checked':''}> ${v}</label>`).join('')}</div>`;
 const papelSel=p=>`<label>Tipo de acesso<select name="papel"><option value="func"${p!=='admin'?' selected':''}>Funcionário: só as abas marcadas</option><option value="admin"${p==='admin'?' selected':''}>Administrador: vê e altera tudo, inclusive a equipe</option></select></label>`;
@@ -1581,7 +1611,7 @@ document.addEventListener('click',async e=>{
  if(a==='selT')selT(id);
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
- else if(a==='convidar')fConvite();else if(a==='membro')fMembro(id);
+ else if(a==='convidar')fConvite();else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
  else if(a==='talhao')fTalhao(id);else if(a==='safra')fSafra(id);else if(a==='manejo')fManejo(id);else if(a==='custo')fCusto(id);
