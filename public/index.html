@@ -64,7 +64,7 @@ textarea{min-height:90px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kpi b{display:block;font:600 clamp(19px,2vw,24px) Archivo,sans-serif;white-space:nowrap}
 .kpi span{font-size:13px;color:var(--mut)}.kpi small{display:block;font-size:13px;color:var(--mut)}
-.pos{color:var(--g)}.neg{color:var(--hot)}
+.form label.chk{display:flex;gap:8px;align-items:center;font-weight:400}.pos{color:var(--g)}.neg{color:var(--hot)}
 .map{width:100%;height:auto;display:block;background:var(--soft);border-radius:12px}
 .map polygon{stroke:var(--card);stroke-width:2.5;cursor:pointer;transition:opacity .15s}
 .map polygon:hover{opacity:.8}.map polygon.sel{stroke:var(--hot);stroke-width:5}
@@ -215,6 +215,9 @@ body.locked .app{display:none}
 .iaQuick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:8px 0 14px}.iaQuick button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;cursor:pointer}.iaQuick b{display:block;margin-bottom:2px}.iaQuick small{color:var(--mut)}
 .iaBox textarea{width:100%;min-height:84px}
 .dots::after{content:'…';animation:dt 1.2s steps(3,end) infinite}@keyframes dt{0%{content:'.'}50%{content:'..'}100%{content:'...'}}
+#netbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;background:#1d6a39;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:calc(100% - 20px);text-align:center}
+#netbar.off{background:#7a3d12}
+@media (max-width:900px){#netbar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;background:#040a28;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center;font-size:14px;max-width:calc(100% - 20px)}
 .updbar .x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
 </style>
@@ -239,6 +242,7 @@ body.locked .app{display:none}
    <a href="#visitas" data-v="visitas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Visitas</a>
    <a href="#romaneios" data-v="romaneios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V7h11v9M13 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Romaneios</a>
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
+   <a href="#contratos" data-v="contratos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg>Comercialização</a>
    <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
@@ -296,9 +300,32 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dt=s=>s?s.split('-').reverse().join('/'):'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* ---------- sem internet: fila de arquivos, aviso de pendências e service worker ---------- */
+const PENDURL={};let QN=0,PW=0;
+const qdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('agrosafra-fila',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'k'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function qOp(mode,fn){const d=await qdb();return new Promise((ok,no)=>{const t=d.transaction('q',mode);const st=t.objectStore('q');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})}
+const qAll=()=>qOp('readonly',st=>st.getAll()).then(a=>a||[]).catch(()=>[]);
+async function qAdd(path,blob,type){const k=uid();await qOp('readwrite',st=>st.put({k,fid:S.fid,path,blob,type,criado:Date.now()}));PENDURL[k]=URL.createObjectURL(blob);QN++;netUI();toast('Sem internet: o arquivo fica no aparelho e sobe quando o sinal voltar');return {id:'pend:'+k}}
+async function qLoad(){const a=await qAll();QN=a.length;a.forEach(x=>{if(!PENDURL[x.k])PENDURL[x.k]=URL.createObjectURL(x.blob)});netUI()}
+let qBusy=false;
+async function qFlush(){if(qBusy||!navigator.onLine||!FBX||!FBX.ST||!S.fid)return;qBusy=true;
+ try{const {ST,st}=FBX;for(const x of await qAll()){if(x.fid!==S.fid)continue;
+  if(!x.url){try{const r=ST.ref(st,x.path);await ST.uploadBytes(r,x.blob,{contentType:x.type});x.url=await ST.getDownloadURL(r);await qOp('readwrite',s2=>s2.put(x))}catch(e){console.warn('fila',e.code||e);break}}
+  const tag='pend:'+x.k;let achou=0;
+  for(const c of COLS)for(const d of (S.data[c]||[])){const j=JSON.stringify(d);if(j.includes(tag)){achou++;const {id,...rest}=JSON.parse(j.split(tag).join(x.url));put(c,{...rest,id})}}
+  if(achou||Date.now()-x.criado>7*86400000){await qOp('readwrite',s2=>s2.delete(x.k));delete PENDURL[x.k]}}
+ }finally{qBusy=false;await qLoad()}}
+function pwTrack(){if(!FBX||!FBX.F)return;PW++;netUI();FBX.F.waitForPendingWrites(FBX.fs).then(()=>{PW=0;netUI()}).catch(()=>{})}
+function netUI(){let b=document.getElementById('netbar');const off=!navigator.onLine,n=QN+(PW?1:0);
+ if(!off&&!n){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');document.body.appendChild(b)}
+ b.className=off?'off':'';b.textContent=off?`Sem internet: o que você lançar fica salvo no aparelho${n?' · '+(QN?QN+' arquivo'+(QN>1?'s':'')+' e ':'')+'lançamentos esperando envio':''}`:`Enviando ${QN?QN+' arquivo'+(QN>1?'s':''):'lançamentos'}…`}
+addEventListener('online',()=>{netUI();setTimeout(qFlush,1500)});addEventListener('offline',netUI);
+setInterval(()=>{if(QN)qFlush()},60000);qLoad();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='app.test'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('sw',e)));
 const APPV='__APPV__';
 async function appNova(){if(APPV.startsWith('__'))return null;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.v&&j.v!==APPV?j.v:null}catch(e){return null}}
-async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
+async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())if(!/mapa|midia/.test(k))await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
 let updShown=false;async function updCheck(){if(updShown)return;const v=await appNova();if(!v||updShown)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');b.innerHTML='<span>Nova versão do AgroSafra disponível.</span><button class="btn sm pri" data-upd="1">Atualizar agora</button><button class="x" aria-label="Fechar" data-updx="1">×</button>';document.body.appendChild(b)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-updx]')){e.target.closest('.updbar').remove();return}const u=e.target.closest('[data-upd]');if(!u)return;e.preventDefault();e.stopPropagation();appUpd()},true);
 setTimeout(updCheck,5000);setInterval(updCheck,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
@@ -306,9 +333,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- armazenamento (Firebase) ---------- */
 let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
-const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia'];
-const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
-const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia'};
+const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia','contratos'];
+const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
+const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia',contratos:'contratos'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
 const isSup=()=>role()?.papel==='suporte';
@@ -333,12 +360,16 @@ function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Obj
 function startData(){
  stopAll();const {F,fs,ST,st,FN,fns}=FBX;S.mode='db';setStatus(ME.email);
  db=true;
- assets={async upload(blob,o){const tp=(o&&o.type)||blob.type||'application/octet-stream';const ext=tp.includes('jpeg')?'jpg':tp.split('/')[1]?.split(';')[0]||'bin';const r=ST.ref(st,`fazendas/${S.fid}/arquivos/${uid()}.${ext}`);await ST.uploadBytes(r,blob,{contentType:tp});return {id:await ST.getDownloadURL(r)}},
+ try{st.maxUploadRetryTime=30000;st.maxOperationRetryTime=30000}catch(e){}
+ assets={async upload(blob,o){const tp=(o&&o.type)||blob.type||'application/octet-stream';const ext=tp.includes('jpeg')?'jpg':tp.split('/')[1]?.split(';')[0]||'bin';const path=`fazendas/${S.fid}/arquivos/${uid()}.${ext}`;
+  if(!navigator.onLine)return qAdd(path,blob,tp);
+  try{const r=ST.ref(st,path);await ST.uploadBytes(r,blob,{contentType:tp});return {id:await ST.getDownloadURL(r)}}
+  catch(e){const c=e&&e.code||'';if(!navigator.onLine||/retry-limit|network|unknown|canceled/.test(c))return qAdd(path,blob,tp);throw e}},
   async delete(id){if(/^https?:/.test(id))await ST.deleteObject(ST.ref(st,id))}};
  sampler=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.iaRomaneio===false?null:{async json(_p,o){const b=o.images[0];const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(b)});
   const r=await FN.httpsCallable(fns,'lerDocumento',{timeout:120000})({fid:S.fid,imagem:b64,tipo:b.type||'image/jpeg',doc:o.doc||'romaneio'});return r.data}};
  readyTm=setTimeout(()=>{if(!S.ready){setStatus('Sem conexão');main.innerHTML='<div class="empty"><h2>Não foi possível alcançar os dados ainda.</h2><p>Verifique a internet. A página continua tentando.</p></div>'}},12000);
- claimInvites().finally(subFarms);
+ (navigator.onLine?claimInvites():Promise.resolve()).finally(subFarms);setTimeout(qFlush,4000);
 }
 async function claimInvites(){
  const {F,fs}=FBX;const em=(ME.email||'').toLowerCase();let n=0;
@@ -393,13 +424,13 @@ async function put(col,obj){
  const ref=col==='fazendas'?F.doc(fs,'fazendas',id):F.doc(fs,'fazendas',S.fid,col,id);
  if(col==='fazendas')delete body.dono;
  const p=col==='fazendas'?F.setDoc(ref,body,{merge:true}):F.setDoc(ref,body);
- let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
+ pwTrack();let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
  try{await wait(p)}catch(e){done=true;throw e}
  return id;
 }
 async function del(col,id){
  const {F,fs}=FBX;if(col==='fazendas')return deleteFarm(id);
- try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)));supLog('excluiu',{col,doc:id})}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
+ pwTrack();try{await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,col,id)));supLog('excluiu',{col,doc:id})}catch(e){toast('Não foi possível excluir ('+errMsg(e)+')');throw e}
 }
 async function deleteFarm(fid){
  const {F,fs,ST,st}=FBX;
@@ -525,14 +556,88 @@ function mountMap(){
  const key=S.fid+'|'+view();const keep=key===LKEY&&LVIEW;LKEY=key;
  const sel=el.dataset.sel;const m=L.map(el,{zoomSnap:.5,attributionControl:true});LMAP=m;
  L.tileLayer(tileUrl(),{maxZoom:20,maxNativeZoom:18,attribution:'Imagens Esri, Maxar, Earthstar Geographics'}).addTo(m);
+ const nd=view()==='mapa'&&NDV.on&&NDV.res[NDV.cur]&&NDV.res[NDV.cur].img?NDV.res[NDV.cur]:null;if(nd)L.imageOverlay(nd.img,nd.bounds,{opacity:.92,interactive:false}).addTo(m);
  const g=L.featureGroup();
  S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6).forEach(t=>{const ll=[];for(let i=0;i<t.poly.length;i+=2)ll.push([t.poly[i],t.poly[i+1]]);
-  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:talFill(t),fillOpacity:on?.5:.38});
+  const on=sel===t.id;const pg=L.polygon(ll,{color:on?'#e3b83c':'#ffffff',weight:on?4:1.5,opacity:.95,fillColor:talFill(t),fillOpacity:nd?0:(on?.5:.38)});
   const cvl=MAPCV&&(MAPCV.talhoes||[]).includes(t.id)?cvOf(MAPCV,t.id):'';pg.bindTooltip(`${esc(t.nome)}<br><span style="font-weight:400">${fn(t.area)} ha${cvl?'<br>'+esc(cvl):''}</span>`,{permanent:true,direction:'center',className:'tlab'});
   pg.on('click',()=>selT(t.id));g.addLayer(pg)});
  g.addTo(m);
  if(keep)m.setView(LVIEW.c,LVIEW.z,{animate:false});else m.fitBounds(g.getBounds(),{padding:[24,24]});
 }
+/* ---------- NDVI (vigor da lavoura) com imagens Sentinel-2 abertas (AWS Open Data + Earth Search) ---------- */
+const NDV={scenes:null,busy:'',cur:null,on:true,res:{},err:''};
+const STAC='https://earth-search.aws.element84.com/v1/search';
+function utmXY(lat,lon,zone,south){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),R=Math.PI/180;const ph=lat*R,la=lon*R,l0=((zone-1)*6-177)*R;
+ const sn=Math.sin(ph),cs=Math.cos(ph),N=a/Math.sqrt(1-e2*sn*sn),T=Math.tan(ph)**2,C=ep2*cs*cs,A=cs*(la-l0);
+ const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*ph-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*ph)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*ph)-(35*e2**3/3072)*Math.sin(6*ph));
+ const x=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+5e5;let y=k0*(M+N*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));if(south)y+=1e7;return [x,y]}
+const ndvPolys=()=>S.data.talhoes.filter(t=>t.poly&&t.poly.length>=6).map(t=>{let a=90,b=180,c=-90,d=-180;for(let i=0;i<t.poly.length;i+=2){a=Math.min(a,t.poly[i]);c=Math.max(c,t.poly[i]);b=Math.min(b,t.poly[i+1]);d=Math.max(d,t.poly[i+1])}return {t,p:t.poly,bb:[a,b,c,d]}});
+function pip(la,lo,p){let x=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const yi=p[i],xi=p[i+1],yj=p[j],xj=p[j+1];if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi))x=!x}return x}
+const ndvCol=v=>{const st=[[-.1,[165,0,38]],[.2,[215,48,39]],[.35,[244,109,67]],[.5,[254,224,139]],[.62,[166,217,106]],[.75,[26,152,80]],[.9,[0,104,55]]];if(v<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(v<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i];const k=(v-a)/(b-a);return ca.map((c,j)=>Math.round(c+(cb[j]-c)*k))}return st[st.length-1][1]};
+async function ndvWin(href,E0,N0,E1,N1){const tif=await GeoTIFF.fromUrl(href,{allowFullFile:false});const im=await tif.getImage();const [ox,oy]=im.getOrigin();const [rx,ry]=im.getResolution();
+ const c0=Math.max(0,Math.floor((E0-ox)/rx)),c1=Math.min(im.getWidth(),Math.ceil((E1-ox)/rx)),r0=Math.max(0,Math.floor((oy-N1)/-ry)),r1=Math.min(im.getHeight(),Math.ceil((oy-N0)/-ry));
+ if(c1<=c0||r1<=r0)throw new Error('fora da imagem');const [d]=await im.readRasters({window:[c0,r0,c1,r1]});return {d,w:c1-c0,ox:ox+c0*rx,oy:oy+r0*ry,rx,ry:-ry}}
+const band=(f,k)=>f.assets[k]||f.assets[{red:'B04',nir:'B08',scl:'SCL'}[k]];
+const sOff=(a,f)=>{const b=(a&&a['raster:bands']||[])[0]||{};return [b.scale??1e-4,f&&f.properties['earthsearch:boa_offset_applied']?0:(b.offset??0)]};
+async function ndvCalc(sc,onlyCloud){
+ const P=ndvPolys();if(!P.length)throw new Error('sem talhões desenhados');
+ let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
+ const T_=[];for(const f of sc.fs||[sc.f]){try{
+  const ep=Number(f.properties['proj:epsg']||String(f.properties['proj:code']||'').split(':')[1]);const zone=ep%100,south=ep>32700;
+  const cs=[[a,b],[a,d],[c,b],[c,d]].map(([la,lo])=>utmXY(la,lo,zone,south));const E0=Math.min(...cs.map(q=>q[0]))-40,E1=Math.max(...cs.map(q=>q[0]))+40,N0=Math.min(...cs.map(q=>q[1]))-40,N1=Math.max(...cs.map(q=>q[1]))+40;
+  const scl=await ndvWin(band(f,'scl').href,E0,N0,E1,N1);let red=null,nir=null,so=null;
+  if(!onlyCloud){[red,nir]=await Promise.all([ndvWin(band(f,'red').href,E0,N0,E1,N1),ndvWin(band(f,'nir').href,E0,N0,E1,N1)]);so=[sOff(band(f,'red'),f),sOff(band(f,'nir'),f)]}
+  T_.push({zone,south,scl,red,nir,so})}catch(e){if(!/fora da imagem/.test(e.message||''))throw e}}
+ if(!T_.length)throw new Error('a imagem não cobre os talhões');
+ const at=(w,E,N)=>{const col=Math.floor((E-w.ox)/w.rx),row=Math.floor((w.oy-N)/w.ry);if(col<0||col>=w.w||row<0||row*w.w+col>=w.d.length)return 0;return w.d[row*w.w+col]};
+ const mlat=(a+c)/2,W=Math.min(1600,Math.max(20,Math.round((d-b)*111320*Math.cos(mlat*Math.PI/180)/10))),H=Math.min(1600,Math.max(20,Math.round((c-a)*110574/10)));
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
+ const st={};P.forEach(x=>st[x.t.id]={s:0,n:0,nu:0,v:[]});let tot=0,nu=0;
+ for(let yy=0;yy<H;yy++){const la=c-(yy+.5)*(c-a)/H;for(let xx=0;xx<W;xx++){const lo=b+(xx+.5)*(d-b)/W;
+  let tp=null;for(const x of P){if(la<x.bb[0]||la>x.bb[2]||lo<x.bb[1]||lo>x.bb[3])continue;if(pip(la,lo,x.p)){tp=x;break}}if(!tp)continue;
+  let t=null,E=0,N=0,sc_=0;for(const q of T_){const u=utmXY(la,lo,q.zone,q.south);const v=at(q.scl,u[0],u[1]);if(v){t=q;[E,N]=u;sc_=v;break}}
+  if(!t)continue;const k=(yy*W+xx)*4;tot++;const S_=st[tp.t.id];
+  if([1,3,8,9,10,11].includes(sc_)){nu++;S_.nu++;img.data.set([200,200,210,200],k);continue}
+  if(onlyCloud)continue;
+  const R=at(t.red,E,N),Nn=at(t.nir,E,N);if(!R||!Nn)continue;const r=Math.max(1e-4,R*t.so[0][0]+t.so[0][1]),n=Math.max(1e-4,Nn*t.so[1][0]+t.so[1][1]);
+  const v=Math.max(-1,Math.min(1,(n-r)/(n+r)));S_.s+=v;S_.n++;if(S_.v.length<200000)S_.v.push(v);img.data.set([...ndvCol(v),235],k)}}
+ const tal=P.length,cob=Object.values(st).filter(o=>o.n+o.nu>0).length;
+ if(onlyCloud)return {nuvem:tot?nu/tot:1,cob:cob/tal};
+ cx.putImageData(img,0,0);
+ const stats={};Object.entries(st).forEach(([id,o])=>{const m=o.n?o.s/o.n:null;const fr=o.n?o.v.filter(v=>v<m-.1).length/o.v.length:0;const tt=o.n+o.nu;stats[id]={m,fraca:fr,nuvem:tt?o.nu/tt:0,n:o.n}});
+ return {img:cv.toDataURL('image/png'),bounds:[[a,b],[c,d]],stats,nuvem:tot?nu/tot:1,data:sc.data}}
+async function ndvFind(){
+ if(NDV.busy)return;NDV.err='';NDV.fid=S.fid;NDV.busy='Procurando imagens de satélite dos últimos 3 meses…';render();
+ try{await loadJs('/lib/geotiff.js');const P=ndvPolys();if(!P.length)throw new Error('Desenhe ou importe os talhões primeiro.');
+  let a=90,b=180,c=-90,d=-180;P.forEach(x=>{a=Math.min(a,x.bb[0]);b=Math.min(b,x.bb[1]);c=Math.max(c,x.bb[2]);d=Math.max(d,x.bb[3])});
+  const r=await fetch(STAC,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[b,a,d,c],datetime:new Date(Date.now()-95*864e5).toISOString()+'/'+new Date().toISOString(),limit:40,sortby:[{field:'properties.datetime',direction:'desc'}],query:{'eo:cloud_cover':{lt:98}}})});
+  if(!r.ok)throw new Error('busca de imagens falhou ('+r.status+')');const fs_=(await r.json()).features||[];
+  const G={},L_=[];for(const f of fs_){const dd=f.properties.datetime.slice(0,10),tl=f.properties['s2:mgrs_tile']||[f.properties['mgrs:utm_zone'],f.properties['mgrs:latitude_band'],f.properties['mgrs:grid_square']].join('')||f.id;
+   if(!G[dd]){G[dd]={f,fs:[],tl:new Set(),id:f.id,data:dd};L_.push(G[dd])}if(G[dd].tl.has(tl))continue;G[dd].tl.add(tl);G[dd].fs.push(f)}
+  NDV.scenes=[];NDV.res={};NDV.cur=null;let ok=0;
+  for(const g of L_.slice(0,18)){NDV.busy=`Conferindo nuvens em ${dt(g.data)}… (${NDV.scenes.length+1} de ${Math.min(18,L_.length)})`;render();
+   try{const q=await ndvCalc(g,true);if(q.cob<.5)continue;NDV.scenes.push({f:g.f,fs:g.fs,id:g.id,data:g.data,nuvem:q.nuvem,cob:q.cob});if(q.nuvem<.3&&q.cob>=.99)ok++}catch(e){console.warn('ndvi cena',g.id,e)}
+   if(ok>=4)break}
+  const best=NDV.scenes.find(x=>x.nuvem<.3&&x.cob>=.99)||NDV.scenes.find(x=>x.nuvem<.3)||[...NDV.scenes].sort((x,y)=>x.nuvem-y.nuvem)[0];NDV.busy='';if(best)await ndvShow(best.id);else render();
+ }catch(e){NDV.busy='';NDV.err=e.message||String(e);render()}}
+async function ndvShow(id){const sc=(NDV.scenes||[]).find(x=>x.id===id);if(!sc)return;NDV.cur=id;NDV.on=true;
+ if(!NDV.res[id]){NDV.busy=`Calculando o NDVI de ${dt(sc.data)}…`;render();try{NDV.res[id]=await ndvCalc(sc,false)}catch(e){NDV.err='Não consegui calcular ('+(e.message||e)+')'}NDV.busy=''}
+ render()}
+const ndvTxt=v=>v==null?'—':fn(v,2);
+const ndvNota=o=>o.m==null?'<span class="mut">sem dado</span>':o.m<.3?'<span class="tag plan">muito baixo</span>':o.m<.5?'<span class="tag plan">baixo</span>':o.fraca>.15?'<span class="tag plan">manchas fracas</span>':'<span class="tag">bom</span>';
+function ndvTal(t){const r=NDV.res[NDV.cur];const o=r&&r.stats[t.id];if(!o)return '';return `<p>NDVI em ${dt(r.data)}: <b>${ndvTxt(o.m)}</b> ${ndvNota(o)}${o.fraca>.02?` · ${fn(o.fraca*100,0)}% da área bem abaixo da média do talhão`:''}${o.nuvem>.05?` · <span class="mut">${fn(o.nuvem*100,0)}% coberto por nuvem</span>`:''}</p>`}
+function ndvCard(){
+ if(NDV.fid!==S.fid&&!NDV.busy)Object.assign(NDV,{scenes:null,cur:null,res:{},err:'',fid:S.fid});
+ const r=NDV.res[NDV.cur];
+ const leg=`<div class="row" style="gap:4px;align-items:center;font-size:12px;margin:6px 0"><span>Fraco</span>${[.1,.3,.45,.55,.65,.75,.85].map(v=>`<i style="display:inline-block;width:22px;height:10px;background:rgb(${ndvCol(v).join(',')})"></i>`).join('')}<span>Forte</span><span style="margin-left:8px"><i style="display:inline-block;width:14px;height:10px;background:#c8c8d2"></i> nuvem</span></div>`;
+ return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>Vigor da lavoura (NDVI)</h2>${NDV.scenes?`<div class="row"><button class="btn sm${NDV.on?' pri':''}" data-ndv="tog">${NDV.on?'Ocultar do mapa':'Mostrar no mapa'}</button><button class="btn sm" data-ndv="find">Atualizar</button></div>`:''}</div>
+ ${NDV.busy?`<p class="mut dots">${esc(NDV.busy)}</p>`:''}${NDV.err?`<div class="banner">${esc(NDV.err)}</div>`:''}
+ ${!NDV.scenes&&!NDV.busy?`<p class="mut">Imagem de satélite (Sentinel-2, 10 m) pintada pelo vigor das plantas: verde forte é lavoura vigorosa, amarelo e vermelho são áreas mais fracas. Sai uma imagem nova a cada 2 a 5 dias, mas nuvens tapam algumas.</p><button class="btn pri" data-ndv="find">Ver NDVI dos talhões</button>`:''}
+ ${NDV.scenes?`<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${NDV.scenes.map(x=>`<button class="btn sm${x.id===NDV.cur?' pri':''}" data-ndv="sel" data-id="${esc(x.id)}" title="${fn(x.nuvem*100,0)}% de nuvem sobre os talhões">${dt(x.data).slice(0,5)} ${x.nuvem<.05?'☀️':x.nuvem<.3?'⛅':'☁️'}</button>`).join('')||'<span class="mut">Nenhuma imagem nos últimos 3 meses.</span>'}</div>`:''}
+ ${r?`${leg}${tbl([['Talhão'],['NDVI médio',1],['Situação'],['Área fraca',1],['Nuvem',1]],ndvPolys().map(x=>{const o=r.stats[x.t.id]||{};return [`<span class="clk" data-act="selT" data-id="${esc(x.t.id)}">${esc(x.t.nome)}</span>`,ndvTxt(o.m),ndvNota(o),o.n?fn(o.fraca*100,0)+'%':'—',fn((o.nuvem||0)*100,0)+'%']}))}
+ <p class="note">Imagem de ${dt(r.data)}. "Área fraca" é a parte do talhão com NDVI mais de 0,10 abaixo da média dele: vale ir conferir no campo. Contém dados modificados do Copernicus Sentinel (${r.data.slice(0,4)}), via AWS Open Data.</p>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ndv]');if(!b)return;e.preventDefault();const k=b.dataset.ndv;if(k==='find')ndvFind();else if(k==='sel')ndvShow(b.dataset.id);else if(k==='tog'){NDV.on=!NDV.on;render()}});
 function selT(id){S.selT=S.selT===id?null:id;if(view()!=='mapa')location.hash='mapa';else render()}
 function parseGeo(text,name){
  const out=[];const flat=ring=>{let f=[];ring.forEach(([lng,lat])=>{if(isFinite(lat)&&isFinite(lng))f.push(+lat.toFixed(6),+lng.toFixed(6))});
@@ -551,7 +656,7 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,ia:vIA,banco:vBanco,fazenda:vFazenda};
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,ia:vIA,banco:vBanco,fazenda:vFazenda};
 function view(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
@@ -644,6 +749,54 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]'
 document.addEventListener('input',e=>{if(e.target.id==='iaTxt')IA.txt=e.target.value});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='iaFoto'||t.id==='iaPdf'){iaAdd([...t.files],t.id==='iaPdf');t.value=''}else if(t.id==='iaCtx')IA.ctx=t.checked});
 document.addEventListener('keydown',e=>{if(e.target.id==='iaTxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();iaSend()}});
+/* ---------- comercialização: contratos de venda de grãos ---------- */
+const GRAOS=['Soja','Milho','Algodão','Feijão','Gergelim','Sorgo','Trigo','Outro'];
+const scs0=v=>fn(v,0)+' sc';
+function comData(s){const D=indData(s);const prev=sum(D.rows.map(r=>r.prev))+D.scFora,col=sum(D.rows.map(r=>r.sc))+D.scFora;
+ const cs=S.data.contratos.filter(c=>c.safraId===s.id);const fx=cs.filter(c=>c.tipo!=='afixar'),af=cs.filter(c=>c.tipo==='afixar');
+ const scF=sum(fx.map(c=>num(c.sacas))),scA=sum(af.map(c=>num(c.sacas))),rec=sum(fx.map(c=>num(c.sacas)*num(c.preco)));
+ const bt=S.data.custos.filter(c=>c.pagamento==='barter'&&c.safraId===s.id);const scB=sum(bt.map(c=>num(c.barter?.sc)));
+ const ent=c=>sum((c.entregas||[]).map(e=>num(e.sc)));
+ return {D,prev,col,cs,scF,scA,scB,rec,pm:scF?rec/scF:0,aVender:Math.max(0,prev-scF-scA-scB),ent}}
+function vCom(){
+ const s=safra(S.sid)||sortedSafras()[0];if(!s)return `<div class="head"><div><h1>Comercialização</h1></div></div>${noSafra()}`;
+ const X=comData(s),tot=Math.max(X.prev,X.scF+X.scA+X.scB)||1,pc=v=>fn(v/(X.prev||1)*100,0)+'%';
+ const seg=(v,c,l)=>v>0?`<i title="${l}: ${scs0(v)}" style="display:block;height:100%;width:${v/tot*100}%;background:${c}"></i>`:'';
+ const cs=[...X.cs].sort((a,b)=>(a.entregaIni||a.data||'').localeCompare(b.entregaIni||b.data||''));
+ return `<div class="head"><div><h1>Comercialização</h1><p>${esc(s.nome)} · vendas de grãos, sacas vendidas e a vender</p></div><button class="btn pri" data-act="contrato">+ Contrato de venda</button></div>
+ <div class="kpis"><div class="kpi"><span>Produção prevista</span><b>${scs0(X.prev)}</b><small>${X.col?scs0(X.col)+' já colhidas':'pela meta e romaneios'}</small></div>
+ <div class="kpi"><span>Vendido</span><b>${scs0(X.scF+X.scA)}</b><small>${pc(X.scF+X.scA)} da produção${X.scA?' · '+scs0(X.scA)+' a fixar':''}</small></div>
+ <div class="kpi"><span>Barter</span><b>${scs0(X.scB)}</b><small>${pc(X.scB)} · pago em grão</small></div>
+ <div class="kpi"><span>A vender</span><b class="${X.aVender?'':'pos'}">${scs0(X.aVender)}</b><small>${pc(X.aVender)} da produção</small></div>
+ <div class="kpi"><span>Preço médio</span><b>${X.pm?brl(X.pm)+'/sc':'—'}</b><small>dos contratos com preço fixo</small></div>
+ <div class="kpi"><span>Receita contratada</span><b>${bk(X.rec)}</b><small>${X.prev&&X.pm?'se vender o resto a '+brl(X.pm)+': '+bk(X.rec+X.aVender*X.pm):''}</small></div></div>
+ <div class="card" style="margin-bottom:14px"><h2>Produção da safra</h2><div style="display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--soft);margin:10px 0 6px">${seg(X.scF,'#1d6a39','Vendido com preço')}${seg(X.scA,'#7cb342','Vendido a fixar')}${seg(X.scB,'#e3b83c','Barter')}${seg(X.aVender,'#c9d3c3','A vender')}</div>
+ <div class="legend"><span><i class="dot" style="background:#1d6a39"></i> Vendido com preço ${scs0(X.scF)}</span><span><i class="dot" style="background:#7cb342"></i> A fixar ${scs0(X.scA)}</span><span><i class="dot" style="background:#e3b83c"></i> Barter ${scs0(X.scB)}</span><span><i class="dot" style="background:#c9d3c3"></i> A vender ${scs0(X.aVender)}</span></div></div>
+ <div class="card scroll"><h2>Contratos</h2>${cs.length?tbl([['Data'],['Comprador'],['Tipo'],['Sacas',1],['Preço',1],['Valor',1],['Entrega'],['Entregue',1],['']],cs.map(c=>{const e=X.ent(c),sc=num(c.sacas);return [`<span class="clk" data-act="contrato" data-id="${esc(c.id)}">${dt(c.data)}</span>`,`<span class="clk" data-act="contrato" data-id="${esc(c.id)}"><b>${esc(c.comprador||'')}</b>${c.numero?' <span class="mut">nº '+esc(c.numero)+'</span>':''}</span>`,c.tipo==='afixar'?'<span class="tag plan">a fixar</span>':'<span class="tag">preço fixo</span>',scs0(sc)+(c.grao&&c.grao!==s.cultura?' '+esc(c.grao):''),c.tipo==='afixar'?'—':brl(num(c.preco)),c.tipo==='afixar'?'—':brl(sc*num(c.preco)),(c.entregaIni?dt(c.entregaIni):'')+(c.entregaFim?' a '+dt(c.entregaFim):'')+(c.local?'<small class="mut" style="display:block">'+esc(c.local)+'</small>':''),`${scs0(e)} <small class="mut">(${fn(sc?e/sc*100:0,0)}%)</small>`,e<sc?`<button class="btn sm" data-act="contEnt" data-id="${esc(c.id)}">Entreguei</button>`:'<span class="tag">entregue</span>']}),['Total','','',scs0(X.scF+X.scA),X.pm?brl(X.pm):'',brl(X.rec),'',scs0(sum(X.cs.map(X.ent))),'']):'<div class="empty"><h2>Nenhum contrato ainda</h2><p>Lance cada venda de grãos: comprador, sacas, preço e entrega. O app soma o que já foi vendido e mostra quanto falta vender.</p></div>'}
+ <p class="note">"A vender" = produção prevista (romaneios e meta de produtividade) menos contratos e barter da safra. Contratos com preço fixo podem lançar a receita no Financeiro como "a receber".</p></div>`}
+function fContrato(id){const s0=safra(S.sid)||sortedSafras()[0];const c=S.data.contratos.find(x=>x.id===id)||{data:today(),tipo:'fixo',safraId:s0?.id||'',grao:s0?.cultura||'Soja'};
+ open(`<h2>${id?'Contrato de venda':'Novo contrato de venda'}</h2><form class="form"><div class="f2"><label>Data<input type="date" name="data" value="${esc(c.data)}"></label><label>Safra<select name="safraId">${safraOpts(c.safraId)}</select></label></div>
+ <div class="f2"><label>Comprador<input name="comprador" required value="${esc(c.comprador)}" placeholder="Trading, cooperativa, cerealista"></label><label>Nº do contrato<input name="numero" value="${esc(c.numero)}"></label></div>
+ <div class="f2"><label>Tipo<select name="tipo"><option value="fixo">Preço fixo</option><option value="afixar"${c.tipo==='afixar'?' selected':''}>A fixar (preço depois)</option></select></label><label>Grão<select name="grao">${GRAOS.map(g=>`<option${g===c.grao?' selected':''}>${g}</option>`).join('')}</select></label></div>
+ <div class="f2"><label>Sacas (60 kg)<input name="sacas" inputmode="decimal" required value="${esc(c.sacas?fn(num(c.sacas),0):'')}"></label><label id="lpr">Preço por saca (R$)<input name="preco" inputmode="decimal" value="${esc(c.preco?fn(num(c.preco),2):'')}"></label></div>
+ <div class="total" id="ctot"></div>
+ <div class="f2"><label>Entrega de<input type="date" name="entregaIni" value="${esc(c.entregaIni||'')}"></label><label>até<input type="date" name="entregaFim" value="${esc(c.entregaFim||'')}"></label></div>
+ <div class="f2"><label>Local de entrega<input name="local" value="${esc(c.local)}" placeholder="Armazém, cidade"></label><label>Data do pagamento<input type="date" name="pagamento" value="${esc(c.pagamento||'')}"></label></div>
+ ${!c.receitaId&&can('financeiro')?`<label class="chk" id="lrec"><input type="checkbox" name="rec"${id?'':' checked'}> Lançar o valor no Financeiro como "a receber" na data do pagamento</label>`:c.receitaId?'<p class="note">A receita deste contrato está no Financeiro. Se mudar sacas, preço ou data, ela é atualizada.</p>':''}
+ ${(c.entregas||[]).length?`<p class="note">Entregas: ${(c.entregas||[]).map(e=>dt(e.data)+' '+scs0(num(e.sc))).join(' · ')}</p>`:''}
+ <label>Observações<textarea name="obs">${esc(c.obs)}</textarea></label>${foot(id)}</form>`,sh=>{const f=sh.querySelector('form'),$$=q=>sh.querySelector(q);
+  const upd=()=>{const fx=f.tipo.value!=='afixar';$$('#lpr').hidden=!fx;if($$('#lrec'))$$('#lrec').hidden=!fx;$$('#ctot').textContent=fx&&num(f.sacas.value)&&num(f.preco.value)?'Valor do contrato: '+brl(num(f.sacas.value)*num(f.preco.value)):''};
+  ['tipo','sacas','preco'].forEach(k=>f[k].addEventListener(k==='tipo'?'change':'input',upd));upd();
+  wire(sh,async fd=>{const tipo=fd.get('tipo'),sacas=num(fd.get('sacas')),preco=tipo==='afixar'?0:num(fd.get('preco'));if(!sacas){toast('Informe as sacas');throw new Error('sc')}
+   const o={...c,id,data:fd.get('data'),safraId:fd.get('safraId'),comprador:fd.get('comprador').trim(),numero:fd.get('numero').trim(),tipo,grao:fd.get('grao'),sacas,preco,entregaIni:fd.get('entregaIni'),entregaFim:fd.get('entregaFim'),local:fd.get('local').trim(),pagamento:fd.get('pagamento'),obs:fd.get('obs'),entregas:c.entregas||[]};
+   const cid=id||uid(),quer=tipo!=='afixar'&&preco&&(c.receitaId||fd.get('rec'));o.id=cid;
+   if(quer&&can('financeiro')){const r0=c.receitaId?S.data.receitas.find(x=>x.id===c.receitaId):null;
+    o.receitaId=await put('receitas',{...(r0||{recebido:false,nf:'',contaId:''}),id:c.receitaId||undefined,data:o.pagamento||o.entregaFim||o.data,categoria:'Venda de grãos',cliente:o.comprador,descricao:`Venda de ${fn(sacas,0)} sc de ${o.grao}${o.numero?' (contrato '+o.numero+')':''}`,valor:Math.round(sacas*preco*100)/100,safraId:o.safraId,contratoId:cid})}
+   await put('contratos',o);
+  },async()=>{await del('contratos',id);if(c.receitaId){const r=S.data.receitas.find(x=>x.id===c.receitaId);if(r&&!r.recebido)await del('receitas',c.receitaId)}})})}
+function fEntrega(id){const c=S.data.contratos.find(x=>x.id===id);if(!c)return;const falta=num(c.sacas)-sum((c.entregas||[]).map(e=>num(e.sc)));
+ open(`<h2>Entrega · ${esc(c.comprador||'')}</h2><p class="mut">Faltam ${scs0(falta)} de ${scs0(num(c.sacas))}.</p><form class="form"><div class="f2"><label>Data<input type="date" name="d" value="${today()}"></label><label>Sacas entregues<input name="sc" inputmode="decimal" required value="${esc(fn(Math.max(0,falta),0))}"></label></div>${foot()}</form>`,
+ sh=>wire(sh,async fd=>{const sc=num(fd.get('sc'));if(!sc){toast('Informe as sacas');throw new Error('sc')}await put('contratos',{...c,entregas:[...(c.entregas||[]),{data:fd.get('d'),sc}]})}))}
 function noSafra(){return `<div class="card empty"><h2>Nenhuma safra cadastrada</h2><p>Crie a safra (ex.: Soja 2026/27) e escolha os talhões dela.</p><button class="btn pri" data-act="safra">Nova safra</button></div>`}
 
 function vInicio(){
@@ -690,9 +843,9 @@ function vMapa(){
  let det='';
  if(t){const ms=S.data.manejos.filter(m=>(m.talhoes||[]).includes(t.id)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const c=talhaoCost(t,S.sid);
   det=`<div class="card"><div class="head" style="margin:0 0 8px"><div><h2>${esc(t.nome)}</h2><p>${fn(t.area)} ha · ${esc(cultOf(t)||'sem safra')}</p></div><div class="row"><button class="btn sm" data-act="talhao" data-id="${esc(t.id)}">Editar</button><button class="btn sm del" data-act="delTal" data-id="${esc(t.id)}">Excluir</button></div></div>
-  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}${talHist(t)}${tabOff('manejo')&&!ms.length?'':`<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul>`}</div>`}
+  ${showMoney()?`<p>Custo ${S.sid?'nesta safra':'em todas as safras'}: <b>${brl(c)}</b> (${brl(num(t.area)?c/num(t.area):0)}/ha)</p>`:''}${(()=>{const rs=S.data.romaneios.filter(r=>r.talhaoId===t.id&&(!S.sid||r.safraId===S.sid));const sc=sum(rs.map(r=>num(r.liquido)))/60;return rs.length?`<p>Colhido: <b>${fn(sc,0)} sc</b> (${fn(num(t.area)?sc/num(t.area):0)} sc/ha) em ${rs.length} romaneios</p>`:''})()}${t.obs?`<p class="mut">${esc(t.obs)}</p>`:''}${ndvTal(t)}${talHist(t)}${tabOff('manejo')&&!ms.length?'':`<h3>Operações</h3><ul class="list">${ms.map(manLi).join('')||'<li class="mut">Nenhuma operação neste talhão.</li>'}</ul>`}</div>`}
  return `<div class="head"><div><h1>Mapa dos talhões</h1><p>${ts.length} talhões · ${fn(sum(ts.map(x=>num(x.area))))} ha</p></div><div class="row"><button class="btn" data-act="import">Importar KMZ / KML</button><button class="btn pri" data-act="talhao">+ Talhão</button></div></div>
- <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}</div>
+ <div class="grid g2"><div class="grid" style="align-content:start"><div class="card">${mapSVG(S.selT)}</div>${det}${ndvCard()}</div>
  <div class="card"><h2>Talhões</h2><ul class="list">${ts.map(x=>`<li class="clk" data-act="selT" data-id="${esc(x.id)}" style="${x.id===S.selT?'background:var(--soft)':''}"><span><i class="dot" style="background:${colOf(cultOf(x))}"></i> ${esc(x.nome)} ${x.poly?'':'<span class="mut">(sem contorno)</span>'}</span><span class="num">${fn(x.area)} ha</span></li>`).join('')||'<li class="mut">Nenhum talhão ainda.</li>'}</ul>
  <p class="note">Toque num talhão para ver custos e operações. A imagem de satélite aparece sozinha: dá para aproximar e arrastar o mapa.</p></div></div>`;
 }
@@ -728,7 +881,7 @@ function vCustos(){
 }
 
 /* ---------- abas escondidas do menu ---------- */
-const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',ia:'IA Agro',banco:'Banco'};
+const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
 // Pedido do Danilo (07/12/2026): Manejo e Custos saem do menu. Os dados continuam salvos; dá para voltar em Fazenda > Abas do menu.
 const tabOff=t=>t!=='inicio'&&t!=='fazenda'&&(farm().ocultas||['manejo','custos']).includes(t);
 function abasCard(){const off=farm().ocultas||['manejo','custos'];
@@ -759,6 +912,7 @@ const IND={
 const REL={
  resumo:['Resumo da safra','Uma página com os números da safra e de cada talhão, pronta para imprimir.','doc'],
  rcustos:['Custos por categoria e talhão','Quanto cada categoria e cada talhão custou, total e por hectare.','money',1],
+ ctal:['Custo por talhão (detalhado)','Cada talhão com o custo por categoria e todos os lançamentos, para banco, agrônomo ou contador.','money',1],
  caderno:['Caderno de campo','Todas as operações feitas em cada talhão, com produtos e doses.','book']};
 const PAL=['#2e7d32','#e3a21a','#1e88e5','#8e24aa','#d84315','#00897b','#6d4c41','#c2185b','#546e7a','#7cb342'];
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -782,6 +936,34 @@ function indData(s){
  return {s,st,rows,preco,meta,cat,fora,scFora};
 }
 const cvName=r=>r.cv||'Não informada';
+/* PDF dos relatórios: monta um arquivo de verdade (para mandar por WhatsApp ou e-mail) com o que está na tela */
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('não carregou '+src));document.head.appendChild(e)});
+async function imgData(src){try{const b=await (await fetch(src)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}}
+async function indPdf(btn){
+ const old=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';
+ try{await loadJs('/lib/jspdf.umd.min.js');await loadJs('/lib/jspdf.plugin.autotable.min.js');
+  const M=document.getElementById('main'),h1=M.querySelector('.head h1')?.textContent||'Relatório',sub=M.querySelector('.head p')?.textContent||'';
+  const wide=[...M.querySelectorAll('table')].some(t=>(t.rows[0]?.cells.length||0)>7);
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:wide?'landscape':'portrait',unit:'mm',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const f=farm(),logo=await imgData('/img/brand.png');
+  const cab=()=>{doc.setFillColor(4,10,40);doc.rect(0,0,W,18,'F');if(logo)try{doc.addImage(logo,'PNG',8,3,12,12)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('AgroSafra',23,9);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Gestão de Fazendas',23,13.5);
+   doc.setFontSize(9);doc.text(`${f.nome||''}${f.municipio?' · '+f.municipio:''}`,W-8,9,{align:'right'});doc.text('Gerado em '+dt(today()),W-8,13.5,{align:'right'});doc.setTextColor(20)};
+  cab();let y=28;doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(h1,10,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text(sub,10,y);doc.setTextColor(20);y+=6;
+  const kp=[...M.querySelectorAll('.kpis .kpi')].map(k=>[k.querySelector('span')?.textContent||'',k.querySelector('b')?.textContent||'',k.querySelector('small')?.textContent||'']);
+  if(kp.length){const n=Math.min(kp.length,wide?6:4),w=(W-20)/n;kp.forEach((k,i)=>{const cx=10+(i%n)*w,cy=y+Math.floor(i/n)*20;doc.setDrawColor(220);doc.roundedRect(cx,cy,w-3,17,2,2);doc.setFontSize(8);doc.setTextColor(100);doc.text(k[0],cx+3,cy+5);doc.setFontSize(12);doc.setTextColor(20);doc.setFont('helvetica','bold');doc.text(k[1],cx+3,cy+11);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(doc.splitTextToSize(k[2],w-6)[0]||'',cx+3,cy+15);doc.setTextColor(20)});y+=Math.ceil(kp.length/n)*20+4}
+  for(const t of M.querySelectorAll('table')){const card=t.closest('.card');let tit='';let e=t.previousElementSibling;while(e&&!/^H[23]$/.test(e.tagName))e=e.previousElementSibling;if(e)tit=e.textContent;else if(card&&card.querySelector('h2')&&card.querySelectorAll('table').length===1)tit=card.querySelector('h2').textContent;
+   if(y>H-30){doc.addPage();cab();y=26}
+   if(tit){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(tit,10,y+2);doc.setFont('helvetica','normal');y+=5}
+   doc.autoTable({html:t,startY:y,margin:{left:10,right:10,top:24},theme:'grid',styles:{fontSize:wide?7:8,cellPadding:1.6,overflow:'linebreak'},headStyles:{fillColor:[29,106,57],textColor:255},footStyles:{fillColor:[234,240,228],textColor:20,fontStyle:'bold'},
+    didParseCell:d=>{const c=d.cell.raw;if(c&&c.classList&&c.classList.contains('num'))d.cell.styles.halign='right'},didDrawPage:d=>{if(d.pageNumber>1&&d.cursor&&d.cursor.y<30)cab()}});
+   y=doc.lastAutoTable.finalY+8}
+  const notes=[...M.querySelectorAll('.note')].map(n=>n.textContent.trim()).filter(Boolean);if(notes.length){if(y>H-25){doc.addPage();cab();y=26}doc.setFontSize(8);doc.setTextColor(100);notes.forEach(n=>{const ls=doc.splitTextToSize(n,W-20);doc.text(ls,10,y);y+=ls.length*3.6+1});doc.setTextColor(20)}
+  if(y>H-30){doc.addPage();cab();y=26}y=Math.max(y+14,H-28);doc.setDrawColor(120);doc.line(10,y,90,y);doc.line(W-90,y,W-10,y);doc.setFontSize(8);doc.text('Responsável pela fazenda',10,y+4);doc.text('Responsável técnico / contador',W-90,y+4);
+  const np=doc.internal.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`${h1} · ${sub} · página ${i} de ${np}`,W/2,H-6,{align:'center'})}
+  const nome=`AgroSafra - ${h1} - ${sub.split('·')[0].trim()}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|()]/g,'-');const blob=doc.output('blob');const file=new File([blob],nome,{type:'application/pdf'});
+  if(navigator.canShare&&matchMedia('(max-width:900px)').matches&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:h1});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF baixado: '+nome)
+ }catch(e){console.error(e);toast('Não consegui gerar o PDF ('+(e.message||e)+')')}finally{btn.disabled=false;btn.textContent=old}}
 function byCult(rows){const g={};rows.forEach(r=>{const k=cvName(r);const o=g[k]=g[k]||{cv:k,area:0,n:0,sc:0,aCol:0,prev:0};o.area+=r.area;o.n++;o.prev+=r.prev;if(r.col){o.sc+=r.sc;o.aCol+=r.area}});return Object.values(g).sort((a,b)=>b.area-a.area)}
 function donut(parts){let a0=-Math.PI/2;const tot=sum(parts.map(p=>p.v))||1;const R=80,r=48,c=100;
  if(parts.length===1)return `<svg viewBox="0 0 200 200" class="donut" role="img"><circle cx="100" cy="100" r="64" fill="none" stroke="${parts[0].c}" stroke-width="32"/></svg>`;
@@ -848,12 +1030,18 @@ function vInd(){
   body=`<div class="kpis"><div class="kpi"><span>Custo total</span><b>${bk(cus)}</b></div><div class="kpi"><span>Por hectare</span><b>${brl(st.area?cus/st.area:0)}</b></div><div class="kpi"><span>Em sacas</span><b>${fn(D.preco&&st.area?cus/st.area/D.preco:0)} sc/ha</b><small>a ${brl(D.preco)}/sc</small></div></div>
   <div class="grid g2" style="align-items:start"><div class="card"><h2>Por categoria</h2>${tbl([['Categoria'],['Total',1],['R$/ha',1],['%',1]],cats.map(([c,v])=>[esc(c),brl(v),brl(st.area?v/st.area:0),fn(cus?v/cus*100:0,0)+'%']),['Total',brl(cus),brl(st.area?cus/st.area:0),'100%'])}</div>
   <div class="card"><h2>Por talhão</h2>${tbl([['Talhão'],['Área',1],['Total',1],['R$/ha',1]],D.rows.map(r=>[esc(r.nome),fn(r.area)+' ha',brl(r.custo),brl(r.custoHa)]).concat(D.fora>0.5?[['Sem talhão','',brl(D.fora),'']]:[]))}<p class="note">Custos gerais e de operações em vários talhões são divididos pela área.</p></div></div>`}
+ else if(k==='ctal'){const cats=Object.entries(D.cat).map(([c,o])=>[c,sum(Object.values(o))]).filter(c=>Math.abs(c[1])>0.005).sort((a,b)=>b[1]-a[1]).map(c=>c[0]);const cus=sum(D.rows.map(r=>r.custo))+D.fora;
+  const ls={};costLines(s.id).forEach(l=>lineShares(l).forEach(([t,v])=>{(ls[t]=ls[t]||[]).push({l,v})}));
+  const mat=tbl([['Talhão'],['Área',1],...cats.map(c=>[c,1]),['Total',1],['R$/ha',1],['sc/ha',1]],D.rows.map(r=>[esc(r.nome),fn(r.area)+' ha',...cats.map(c=>brl(D.cat[c][r.t.id]||0)),'<b>'+brl(r.custo)+'</b>',brl(r.custoHa),fn(D.preco?r.custoHa/D.preco:0,1)]).concat(D.fora>0.5?[['Sem talhão','',...cats.map(c=>brl(sum(Object.entries(D.cat[c]).filter(([k])=>!D.rows.some(r=>r.t.id===k)).map(([,v])=>v)))),brl(D.fora),'','']]:[]),['Total',fn(st.area)+' ha',...cats.map(c=>brl(sum(Object.values(D.cat[c])))),brl(cus),brl(st.area?cus/st.area:0),fn(D.preco&&st.area?cus/st.area/D.preco:0,1)]);
+  body=`<div class="kpis"><div class="kpi"><span>Custo total</span><b>${bk(cus)}</b><small>${D.rows.length} talhões</small></div><div class="kpi"><span>Por hectare</span><b>${brl(st.area?cus/st.area:0)}</b><small>${fn(st.area)} ha</small></div><div class="kpi"><span>Em sacas</span><b>${fn(D.preco&&st.area?cus/st.area/D.preco:0,1)} sc/ha</b><small>a ${brl(D.preco)}/sc</small></div></div>
+  <div class="card scroll"><h2>Custo por talhão e categoria</h2>${mat}<p class="note">Lançamentos de vários talhões ou gerais da safra são divididos pela área de cada talhão.</p></div>
+  ${D.rows.map(r=>{const it=(ls[r.t.id]||[]).sort((a,b)=>(a.l.data||'').localeCompare(b.l.data||''));return `<div class="card" style="margin-top:14px"><h2>${esc(r.nome)} · ${fn(r.area)} ha${r.cv?' · '+esc(r.cv):''}</h2>${it.length?tbl([['Data'],['Categoria'],['Descrição'],['Valor no talhão',1],['R$/ha',1]],it.map(({l,v})=>[dt(l.data),esc(l.categoria),esc(l.descricao||''),brl(v),brl(r.area?v/r.area:0)]),['Total','','',brl(r.custo),brl(r.custoHa)]):'<p class="mut">Nenhum custo neste talhão.</p>'}</div>`}).join('')}`}
  else if(k==='caderno'){const ids=new Set(st.tal.map(t=>t.id));const rs=[];
   S.data.manejos.filter(m=>m.safraId===s.id&&m.status!=='planejado').forEach(m=>(m.talhoes||[]).filter(t=>ids.has(t)).forEach(t=>rs.push({t:T(t)?.nome||'',m})));
   rs.sort((a,b)=>a.t.localeCompare(b.t,'pt',{numeric:true})||(a.m.data||'').localeCompare(b.m.data||''));
   body=`<div class="card">${rs.length?tbl([['Talhão'],['Data'],['Operação'],['Produtos e doses'],['Observações']],rs.map(({t,m})=>[esc(t),dt(m.data),esc(m.tipo),esc([m.cultivar?'Cultivar '+m.cultivar:'',...(m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),2)+' '+(p.unid||''):''))].filter(Boolean).join('; ')+(m.tipo==='Colheita'&&num(m.producao)?fn(num(m.producao),0)+' sc':'')),esc(m.obs||'')])):'<p class="mut">Nenhuma operação realizada nesta safra ainda.</p>'}</div>`}
  return `<div class="phead">${esc(farm().nome||'')} · ${esc(farm().municipio||'')} · gerado em ${dt(today())}</div>
- <div class="head"><div><button class="btn sm noprint" data-act="ind" data-id="" style="margin-bottom:6px">‹ Indicadores e relatórios</button><h1>${esc(def[0])}</h1><p>${esc(s.nome)} · ${fn(st.area)} ha</p></div><div class="row noprint"><button class="btn" data-act="indCopy">Copiar para planilha</button><button class="btn" data-act="indPrint">Imprimir / PDF</button></div></div>${body}`;
+ <div class="head"><div><button class="btn sm noprint" data-act="ind" data-id="" style="margin-bottom:6px">‹ Indicadores e relatórios</button><h1>${esc(def[0])}</h1><p>${esc(s.nome)} · ${fn(st.area)} ha</p></div><div class="row noprint"><button class="btn" data-act="indCopy">Copiar para planilha</button><button class="btn" data-act="indPrint">Imprimir</button><button class="btn pri" data-act="indPdf">Baixar PDF</button></div></div>${body}`;
 }
 
 /* ---------- máquinas e implementos ---------- */
@@ -1204,7 +1392,7 @@ function vChuva(){
  <div class="card"><h2>Últimos lançamentos</h2><ul class="list">${rec.map(c=>`<li class="clk" data-act="chuva" data-id="${esc(c.id)}"><span>${dt(c.data)} <span class="mut">${esc(c.pluv||'Sede')}${c.obs?' · '+esc(c.obs):''}</span></span><span class="num">${fn(num(c.mm))} mm</span></li>`).join('')||'<li class="mut">Nenhuma chuva lançada ainda.</li>'}</ul></div></div></div>`;
 }
 const TVIS=['Visita técnica','Monitoramento de pragas','Monitoramento de doenças','Plantas daninhas','Recomendação','Estande / plantio','Outro'];
-const blobUrl=id=>/^https?:/.test(id)?id:'/_blob/'+encodeURIComponent(id);
+const blobUrl=id=>/^https?:/.test(id)?id:/^pend:/.test(id)?(PENDURL[id.slice(5)]||''):'/_blob/'+encodeURIComponent(id);
 function vVisitas(){
  const ft=vVisitas.t||'';
  const vs=S.data.visitas.filter(v=>(!S.sid||!v.safraId||v.safraId===S.sid)&&(!ft||(v.talhoes||[]).includes(ft))).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
@@ -1619,20 +1807,36 @@ function fVisita(id){
  <label>O que foi observado<textarea name="texto" placeholder="Pragas, doenças, estande, umidade, estádio da cultura… (dá pra ditar pelo microfone do teclado do celular)">${esc(v.texto)}</textarea></label>
  <label>Recomendação<textarea name="rec" placeholder="Ex.: aplicar fungicida em até 5 dias nos talhões T-01 e T-02">${esc(v.rec)}</textarea></label>
  <div><b style="font-size:14px">Fotos, áudios e vídeos</b>
- ${canUp?`<div class="row" style="margin-top:6px"><label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="btn">Fotos da galeria<input type="file" accept="image/*" multiple hidden data-up></label><label class="btn">Áudio ou vídeo<input type="file" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp4" multiple hidden data-up></label></div>
- <p class="note">Áudio: grave no Gravador do celular ou encaminhe o áudio do WhatsApp salvo no aparelho. Até 50 MB por arquivo.</p>`:'<p class="note">Não foi possível conectar ao armazenamento de arquivos.</p>'}
+ ${canUp?`<div class="row" style="margin-top:6px"><label class="btn">Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="btn">Fotos da galeria<input type="file" accept="image/*" multiple hidden data-up></label>${window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?'<button type="button" class="btn pri" id="recB">🎙 Gravar áudio</button>':''}<label class="btn">Áudio ou vídeo<input type="file" accept="audio/*,video/mp4,video/quicktime,.m4a,.mp4" multiple hidden data-up></label></div>
+ <p class="note">Toque em Gravar áudio, fale e toque em Parar: o áudio entra na visita. Também dá para enviar um áudio do Gravador ou do WhatsApp salvo no aparelho. Até 50 MB por arquivo.</p>`:'<p class="note">Não foi possível conectar ao armazenamento de arquivos.</p>'}
  <div class="up" id="upl" style="margin-top:8px"></div></div>
  ${foot(id)}</form>`,sh=>{
   const upl=sh.querySelector('#upl');
   const draw=()=>{upl.innerHTML=mids.map((m,i)=>`<span>${m.tipo==='foto'?'Foto':m.tipo==='audio'?'Áudio':'Vídeo'} ${i+1}${m.nome?' · '+esc(m.nome.slice(0,24)):''}<button type="button" data-rmm="${i}" aria-label="Remover">×</button></span>`).join('')+(busy?`<span>Enviando ${busy}…</span>`:'')};draw();
   upl.addEventListener('click',e=>{const i=e.target.dataset.rmm;if(i!=null){mids.splice(+i,1);draw()}});
+  // Gravar áudio direto (iPhone grava em mp4/aac, Android/PC em webm/opus)
+  let rec=null;const recB=sh.querySelector('#recB');
+  const recStop=()=>{if(rec&&rec.mr.state!=='inactive')rec.mr.stop()};
+  if(recB)recB.addEventListener('click',async()=>{
+   if(rec){recStop();return}
+   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e.name==='NotAllowedError'?'Libere o microfone para o AgroSafra nas configurações do navegador.':'Não consegui abrir o microfone.');return}
+   const tp=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+   let mr;try{mr=tp?new MediaRecorder(stream,{mimeType:tp}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());toast('Este navegador não grava áudio. Use o Gravador do celular e envie o arquivo.');return}
+   const parts=[],t0=Date.now();rec={mr,stream,t0};
+   const tick=()=>{if(!rec)return;const sec=Math.floor((Date.now()-t0)/1000);recB.textContent=`⏹ Parar (${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')})`};tick();rec.tm=setInterval(tick,500);recB.classList.add('del');
+   mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+   mr.onstop=async()=>{clearInterval(rec.tm);stream.getTracks().forEach(t=>t.stop());const sec=Math.round((Date.now()-t0)/1000);rec=null;recB.textContent='🎙 Gravar áudio';recB.classList.remove('del');
+    if(!sh.isConnected)return;const type=(mr.mimeType||tp||'audio/webm').split(';')[0];const blob=new Blob(parts,{type});if(!blob.size){toast('A gravação ficou vazia.');return}
+    busy++;draw();try{const r=await assets.upload(blob,{type});mids.push({id:r.id,tipo:'audio',nome:`Gravação ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`})}catch(err){toast('Não consegui enviar a gravação ('+(err.code||err.message)+')')}busy--;draw()};
+   mr.start(1000)});
+  new MutationObserver((_,o)=>{if(!sh.isConnected){recStop();o.disconnect()}}).observe(document.body,{childList:true,subtree:true});
   sh.querySelectorAll('[data-up]').forEach(inp=>inp.addEventListener('change',async()=>{const fs=[...inp.files];inp.value='';
    for(const f of fs){const mt=mediaType(f);if(!mt){toast('Formato não aceito: '+f.name);continue}
     busy++;draw();
     try{const blob=mt.tipo==='foto'?await shrink(f):f;const r=await assets.upload(blob,mt.tipo==='foto'?{type:'image/jpeg'}:{type:mt.type});mids.push({id:r.id,tipo:mt.tipo,nome:f.name||''})}
     catch(err){toast(err.code==='storage/unauthorized'?'Arquivo grande demais (máx. 50 MB) ou sem permissão: '+f.name:err.code==='quota_or_state'?'Espaço de armazenamento cheio.':err.code==='unsupported_type'?'Formato não aceito: '+f.name:'Não consegui enviar '+f.name)}
     busy--;draw()}}));
-  wire(sh,async fd=>{if(busy){toast('Espere terminar o envio dos arquivos');throw new Error('busy')}const au=fd.get('autor').trim();mem.set('lavoura-autor',au);
+  wire(sh,async fd=>{if(rec){toast('Toque em Parar para terminar a gravação');throw new Error('rec')}if(busy){toast('Espere terminar o envio dos arquivos');throw new Error('busy')}const au=fd.get('autor').trim();mem.set('lavoura-autor',au);
    await put('visitas',{id,data:fd.get('data'),tipo:fd.get('tipo'),autor:au,safraId:fd.get('safraId'),talhoes:fd.getAll('t'),texto:fd.get('texto'),rec:fd.get('rec'),midias:mids,criado:v.criado||Date.now()})},()=>del('visitas',id));
  })}
 function fImport(found){
@@ -1699,7 +1903,7 @@ document.addEventListener('click',async e=>{
  if(a==='selT')selT(id);
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
- else if(a==='convidar')fConvite();else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
+ else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
  else if(a==='talhao')fTalhao(id);else if(a==='safra')fSafra(id);else if(a==='manejo')fManejo(id);else if(a==='custo')fCusto(id);
@@ -1739,7 +1943,7 @@ document.addEventListener('click',async e=>{
  else if(a==='ind'){vInd.k=id;render();window.scrollTo(0,0)}
  else if(a==='goInd'){S.sid=id;mem.set('lavoura-sid',id);render()}
  else if(a==='indPm'){vInd.pm=id;render()}
- else if(a==='indPrint')window.print();
+ else if(a==='indPrint')window.print();else if(a==='indPdf')indPdf(el);
  else if(a==='indCopy'){const t=[...main.querySelectorAll('table.rt')].map(tb=>[...tb.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no Excel ou Google Planilhas.')}catch(err){open(`<h2>Copie o texto</h2><textarea style="min-height:240px" readonly>${esc(t)}</textarea><div class="foot"><div></div><button class="btn" data-close>Fechar</button></div>`);M.querySelector('[data-close]').onclick=close}}
  else if(a==='backup'||a==='csv'){
   let t;if(a==='backup'){t=JSON.stringify({fazenda:farm(),...S.data})}
