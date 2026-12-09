@@ -788,6 +788,7 @@ const IND={
 const REL={
  resumo:['Resumo da safra','Uma página com os números da safra e de cada talhão, pronta para imprimir.','doc'],
  rcustos:['Custos por categoria e talhão','Quanto cada categoria e cada talhão custou, total e por hectare.','money',1],
+ ctal:['Custo por talhão (detalhado)','Cada talhão com o custo por categoria e todos os lançamentos, para banco, agrônomo ou contador.','money',1],
  caderno:['Caderno de campo','Todas as operações feitas em cada talhão, com produtos e doses.','book']};
 const PAL=['#2e7d32','#e3a21a','#1e88e5','#8e24aa','#d84315','#00897b','#6d4c41','#c2185b','#546e7a','#7cb342'];
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -811,6 +812,34 @@ function indData(s){
  return {s,st,rows,preco,meta,cat,fora,scFora};
 }
 const cvName=r=>r.cv||'Não informada';
+/* PDF dos relatórios: monta um arquivo de verdade (para mandar por WhatsApp ou e-mail) com o que está na tela */
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('não carregou '+src));document.head.appendChild(e)});
+async function imgData(src){try{const b=await (await fetch(src)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){return null}}
+async function indPdf(btn){
+ const old=btn.textContent;btn.disabled=true;btn.textContent='Gerando…';
+ try{await loadJs('/lib/jspdf.umd.min.js');await loadJs('/lib/jspdf.plugin.autotable.min.js');
+  const M=document.getElementById('main'),h1=M.querySelector('.head h1')?.textContent||'Relatório',sub=M.querySelector('.head p')?.textContent||'';
+  const wide=[...M.querySelectorAll('table')].some(t=>(t.rows[0]?.cells.length||0)>7);
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:wide?'landscape':'portrait',unit:'mm',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const f=farm(),logo=await imgData('/img/brand.png');
+  const cab=()=>{doc.setFillColor(4,10,40);doc.rect(0,0,W,18,'F');if(logo)try{doc.addImage(logo,'PNG',8,3,12,12)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('AgroSafra',23,9);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Gestão de Fazendas',23,13.5);
+   doc.setFontSize(9);doc.text(`${f.nome||''}${f.municipio?' · '+f.municipio:''}`,W-8,9,{align:'right'});doc.text('Gerado em '+dt(today()),W-8,13.5,{align:'right'});doc.setTextColor(20)};
+  cab();let y=28;doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(h1,10,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text(sub,10,y);doc.setTextColor(20);y+=6;
+  const kp=[...M.querySelectorAll('.kpis .kpi')].map(k=>[k.querySelector('span')?.textContent||'',k.querySelector('b')?.textContent||'',k.querySelector('small')?.textContent||'']);
+  if(kp.length){const n=Math.min(kp.length,wide?6:4),w=(W-20)/n;kp.forEach((k,i)=>{const cx=10+(i%n)*w,cy=y+Math.floor(i/n)*20;doc.setDrawColor(220);doc.roundedRect(cx,cy,w-3,17,2,2);doc.setFontSize(8);doc.setTextColor(100);doc.text(k[0],cx+3,cy+5);doc.setFontSize(12);doc.setTextColor(20);doc.setFont('helvetica','bold');doc.text(k[1],cx+3,cy+11);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(doc.splitTextToSize(k[2],w-6)[0]||'',cx+3,cy+15);doc.setTextColor(20)});y+=Math.ceil(kp.length/n)*20+4}
+  for(const t of M.querySelectorAll('table')){const card=t.closest('.card');let tit='';let e=t.previousElementSibling;while(e&&!/^H[23]$/.test(e.tagName))e=e.previousElementSibling;if(e)tit=e.textContent;else if(card&&card.querySelector('h2')&&card.querySelectorAll('table').length===1)tit=card.querySelector('h2').textContent;
+   if(y>H-30){doc.addPage();cab();y=26}
+   if(tit){doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(tit,10,y+2);doc.setFont('helvetica','normal');y+=5}
+   doc.autoTable({html:t,startY:y,margin:{left:10,right:10,top:24},theme:'grid',styles:{fontSize:wide?7:8,cellPadding:1.6,overflow:'linebreak'},headStyles:{fillColor:[29,106,57],textColor:255},footStyles:{fillColor:[234,240,228],textColor:20,fontStyle:'bold'},
+    didParseCell:d=>{const c=d.cell.raw;if(c&&c.classList&&c.classList.contains('num'))d.cell.styles.halign='right'},didDrawPage:d=>{if(d.pageNumber>1&&d.cursor&&d.cursor.y<30)cab()}});
+   y=doc.lastAutoTable.finalY+8}
+  const notes=[...M.querySelectorAll('.note')].map(n=>n.textContent.trim()).filter(Boolean);if(notes.length){if(y>H-25){doc.addPage();cab();y=26}doc.setFontSize(8);doc.setTextColor(100);notes.forEach(n=>{const ls=doc.splitTextToSize(n,W-20);doc.text(ls,10,y);y+=ls.length*3.6+1});doc.setTextColor(20)}
+  if(y>H-30){doc.addPage();cab();y=26}y=Math.max(y+14,H-28);doc.setDrawColor(120);doc.line(10,y,90,y);doc.line(W-90,y,W-10,y);doc.setFontSize(8);doc.text('Responsável pela fazenda',10,y+4);doc.text('Responsável técnico / contador',W-90,y+4);
+  const np=doc.internal.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`${h1} · ${sub} · página ${i} de ${np}`,W/2,H-6,{align:'center'})}
+  const nome=`AgroSafra - ${h1} - ${sub.split('·')[0].trim()}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|()]/g,'-');const blob=doc.output('blob');const file=new File([blob],nome,{type:'application/pdf'});
+  if(navigator.canShare&&matchMedia('(max-width:900px)').matches&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:h1});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF baixado: '+nome)
+ }catch(e){console.error(e);toast('Não consegui gerar o PDF ('+(e.message||e)+')')}finally{btn.disabled=false;btn.textContent=old}}
 function byCult(rows){const g={};rows.forEach(r=>{const k=cvName(r);const o=g[k]=g[k]||{cv:k,area:0,n:0,sc:0,aCol:0,prev:0};o.area+=r.area;o.n++;o.prev+=r.prev;if(r.col){o.sc+=r.sc;o.aCol+=r.area}});return Object.values(g).sort((a,b)=>b.area-a.area)}
 function donut(parts){let a0=-Math.PI/2;const tot=sum(parts.map(p=>p.v))||1;const R=80,r=48,c=100;
  if(parts.length===1)return `<svg viewBox="0 0 200 200" class="donut" role="img"><circle cx="100" cy="100" r="64" fill="none" stroke="${parts[0].c}" stroke-width="32"/></svg>`;
@@ -877,12 +906,18 @@ function vInd(){
   body=`<div class="kpis"><div class="kpi"><span>Custo total</span><b>${bk(cus)}</b></div><div class="kpi"><span>Por hectare</span><b>${brl(st.area?cus/st.area:0)}</b></div><div class="kpi"><span>Em sacas</span><b>${fn(D.preco&&st.area?cus/st.area/D.preco:0)} sc/ha</b><small>a ${brl(D.preco)}/sc</small></div></div>
   <div class="grid g2" style="align-items:start"><div class="card"><h2>Por categoria</h2>${tbl([['Categoria'],['Total',1],['R$/ha',1],['%',1]],cats.map(([c,v])=>[esc(c),brl(v),brl(st.area?v/st.area:0),fn(cus?v/cus*100:0,0)+'%']),['Total',brl(cus),brl(st.area?cus/st.area:0),'100%'])}</div>
   <div class="card"><h2>Por talhão</h2>${tbl([['Talhão'],['Área',1],['Total',1],['R$/ha',1]],D.rows.map(r=>[esc(r.nome),fn(r.area)+' ha',brl(r.custo),brl(r.custoHa)]).concat(D.fora>0.5?[['Sem talhão','',brl(D.fora),'']]:[]))}<p class="note">Custos gerais e de operações em vários talhões são divididos pela área.</p></div></div>`}
+ else if(k==='ctal'){const cats=Object.entries(D.cat).map(([c,o])=>[c,sum(Object.values(o))]).filter(c=>Math.abs(c[1])>0.005).sort((a,b)=>b[1]-a[1]).map(c=>c[0]);const cus=sum(D.rows.map(r=>r.custo))+D.fora;
+  const ls={};costLines(s.id).forEach(l=>lineShares(l).forEach(([t,v])=>{(ls[t]=ls[t]||[]).push({l,v})}));
+  const mat=tbl([['Talhão'],['Área',1],...cats.map(c=>[c,1]),['Total',1],['R$/ha',1],['sc/ha',1]],D.rows.map(r=>[esc(r.nome),fn(r.area)+' ha',...cats.map(c=>brl(D.cat[c][r.t.id]||0)),'<b>'+brl(r.custo)+'</b>',brl(r.custoHa),fn(D.preco?r.custoHa/D.preco:0,1)]).concat(D.fora>0.5?[['Sem talhão','',...cats.map(c=>brl(sum(Object.entries(D.cat[c]).filter(([k])=>!D.rows.some(r=>r.t.id===k)).map(([,v])=>v)))),brl(D.fora),'','']]:[]),['Total',fn(st.area)+' ha',...cats.map(c=>brl(sum(Object.values(D.cat[c])))),brl(cus),brl(st.area?cus/st.area:0),fn(D.preco&&st.area?cus/st.area/D.preco:0,1)]);
+  body=`<div class="kpis"><div class="kpi"><span>Custo total</span><b>${bk(cus)}</b><small>${D.rows.length} talhões</small></div><div class="kpi"><span>Por hectare</span><b>${brl(st.area?cus/st.area:0)}</b><small>${fn(st.area)} ha</small></div><div class="kpi"><span>Em sacas</span><b>${fn(D.preco&&st.area?cus/st.area/D.preco:0,1)} sc/ha</b><small>a ${brl(D.preco)}/sc</small></div></div>
+  <div class="card scroll"><h2>Custo por talhão e categoria</h2>${mat}<p class="note">Lançamentos de vários talhões ou gerais da safra são divididos pela área de cada talhão.</p></div>
+  ${D.rows.map(r=>{const it=(ls[r.t.id]||[]).sort((a,b)=>(a.l.data||'').localeCompare(b.l.data||''));return `<div class="card" style="margin-top:14px"><h2>${esc(r.nome)} · ${fn(r.area)} ha${r.cv?' · '+esc(r.cv):''}</h2>${it.length?tbl([['Data'],['Categoria'],['Descrição'],['Valor no talhão',1],['R$/ha',1]],it.map(({l,v})=>[dt(l.data),esc(l.categoria),esc(l.descricao||''),brl(v),brl(r.area?v/r.area:0)]),['Total','','',brl(r.custo),brl(r.custoHa)]):'<p class="mut">Nenhum custo neste talhão.</p>'}</div>`}).join('')}`}
  else if(k==='caderno'){const ids=new Set(st.tal.map(t=>t.id));const rs=[];
   S.data.manejos.filter(m=>m.safraId===s.id&&m.status!=='planejado').forEach(m=>(m.talhoes||[]).filter(t=>ids.has(t)).forEach(t=>rs.push({t:T(t)?.nome||'',m})));
   rs.sort((a,b)=>a.t.localeCompare(b.t,'pt',{numeric:true})||(a.m.data||'').localeCompare(b.m.data||''));
   body=`<div class="card">${rs.length?tbl([['Talhão'],['Data'],['Operação'],['Produtos e doses'],['Observações']],rs.map(({t,m})=>[esc(t),dt(m.data),esc(m.tipo),esc([m.cultivar?'Cultivar '+m.cultivar:'',...(m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),2)+' '+(p.unid||''):''))].filter(Boolean).join('; ')+(m.tipo==='Colheita'&&num(m.producao)?fn(num(m.producao),0)+' sc':'')),esc(m.obs||'')])):'<p class="mut">Nenhuma operação realizada nesta safra ainda.</p>'}</div>`}
  return `<div class="phead">${esc(farm().nome||'')} · ${esc(farm().municipio||'')} · gerado em ${dt(today())}</div>
- <div class="head"><div><button class="btn sm noprint" data-act="ind" data-id="" style="margin-bottom:6px">‹ Indicadores e relatórios</button><h1>${esc(def[0])}</h1><p>${esc(s.nome)} · ${fn(st.area)} ha</p></div><div class="row noprint"><button class="btn" data-act="indCopy">Copiar para planilha</button><button class="btn" data-act="indPrint">Imprimir / PDF</button></div></div>${body}`;
+ <div class="head"><div><button class="btn sm noprint" data-act="ind" data-id="" style="margin-bottom:6px">‹ Indicadores e relatórios</button><h1>${esc(def[0])}</h1><p>${esc(s.nome)} · ${fn(st.area)} ha</p></div><div class="row noprint"><button class="btn" data-act="indCopy">Copiar para planilha</button><button class="btn" data-act="indPrint">Imprimir</button><button class="btn pri" data-act="indPdf">Baixar PDF</button></div></div>${body}`;
 }
 
 /* ---------- máquinas e implementos ---------- */
@@ -1784,7 +1819,7 @@ document.addEventListener('click',async e=>{
  else if(a==='ind'){vInd.k=id;render();window.scrollTo(0,0)}
  else if(a==='goInd'){S.sid=id;mem.set('lavoura-sid',id);render()}
  else if(a==='indPm'){vInd.pm=id;render()}
- else if(a==='indPrint')window.print();
+ else if(a==='indPrint')window.print();else if(a==='indPdf')indPdf(el);
  else if(a==='indCopy'){const t=[...main.querySelectorAll('table.rt')].map(tb=>[...tb.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no Excel ou Google Planilhas.')}catch(err){open(`<h2>Copie o texto</h2><textarea style="min-height:240px" readonly>${esc(t)}</textarea><div class="foot"><div></div><button class="btn" data-close>Fechar</button></div>`);M.querySelector('[data-close]').onclick=close}}
  else if(a==='backup'||a==='csv'){
   let t;if(a==='backup'){t=JSON.stringify({fazenda:farm(),...S.data})}
