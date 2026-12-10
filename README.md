@@ -42,3 +42,7 @@ Com o emulador do Firebase (precisa de Java): `npm i firebase-tools @firebase/ru
 `firebase emulators:exec --project demo-lavoura --only firestore,storage "node testes/regras.test.mjs"` (casos de permissão).
 `testes/telas.test.cjs` percorre o app num navegador contra os emuladores (cadastro, convite, funcionário com abas limitadas, fotos).
 Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
+
+## Site de vendas e domínio
+- O site de apresentação fica em `site/` e é publicado no site `agrosafrapro` do mesmo projeto Firebase (o app continua no site padrão `agrosafra-9125a`). O mesmo workflow publica os dois.
+- Domínio: agrosafrapro.com.br (Registro.br). `www.agrosafrapro.com.br` aponta para o site de vendas e `app.agrosafrapro.com.br` para o app (domínios personalizados no console do Firebase Hosting).
