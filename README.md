@@ -35,7 +35,7 @@ Abas: inicio, mapa, safras, manejo, custos, financeiro (receitas e contas bancá
    - Enquanto não houver chave, dá para publicar sem a função: variable `DEPLOY_ONLY` = `hosting,firestore,storage`.
 
 ## Cobrança da assinatura (Asaas)
-Funções `cobranca-*` em `functions/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
+Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
 
 ```
 assinaturas/{uid}                 status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador

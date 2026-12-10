@@ -189,10 +189,4 @@ export const perguntarIA = onCall(
   }
 );
 
-// ---------- Cobrança da assinatura (Asaas) ----------
-// Publicadas como cobranca-minha, cobranca-assinar, cobranca-webhook etc. Deploy só delas: --only functions:cobranca
-import * as cob from "./cobranca.js";
-export const cobranca = {
-  minha: cob.minha, assinar: cob.assinar, alterarExtras: cob.alterarExtras, fatura: cob.fatura,
-  cancelar: cob.cancelar, contaNova: cob.contaNova, webhook: cob.webhook, verConta: cob.verConta,
-};
+// A cobrança (Asaas) fica no codebase separado functions-cobranca, para publicar sem a chave da Anthropic.
