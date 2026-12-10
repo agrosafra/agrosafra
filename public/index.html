@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AgroSafra · Gestão de Fazendas</title>
+<title>AgroSafraPro · Gestão de Fazendas</title>
 <meta name="theme-color" content="#040a28">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -31,7 +31,7 @@ h1{font-size:clamp(26px,4vw,36px);font-weight:700}h2{font-size:20px;font-weight:
 button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 .side{background:var(--gd);color:#eaf3ea;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
-/* barra lateral azul-marinho da marca AgroSafra */
+/* barra lateral azul-marinho da marca AgroSafraPro */
 :root[data-theme=dark] .side{background:#030820;border-right:1px solid var(--line)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .side{background:#030820;border-right:1px solid var(--line)}}
 .brand{display:flex;align-items:center;gap:10px;font:700 19px Archivo,sans-serif;margin:0 6px 18px}
@@ -226,7 +226,7 @@ body.locked .app{display:none}
 <body>
 <div class="app">
  <aside class="side">
-  <div class="brand"><img src="img/brand.png" alt=""><span>AgroSafra<small>Gestão de Fazendas</small></span></div>
+  <div class="brand"><img src="img/brand.png" alt=""><span>AgroSafraPro<small>Gestão de Fazendas</small></span></div>
   <nav class="nav" id="nav">
    <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
    <a href="#mapa" data-v="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mapa</a>
@@ -325,7 +325,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 const APPV='__APPV__';
 async function appNova(){if(APPV.startsWith('__'))return null;try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.v&&j.v!==APPV?j.v:null}catch(e){return null}}
 async function appUpd(){try{toast('Atualizando o aplicativo…')}catch(e){}try{if('serviceWorker' in navigator)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(window.caches)for(const k of await caches.keys())if(!/mapa|midia/.test(k))await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now()+location.hash)}
-let updShown=false;async function updCheck(){if(updShown)return;const v=await appNova();if(!v||updShown)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');b.innerHTML='<span>Nova versão do AgroSafra disponível.</span><button class="btn sm pri" data-upd="1">Atualizar agora</button><button class="x" aria-label="Fechar" data-updx="1">×</button>';document.body.appendChild(b)}
+let updShown=false;async function updCheck(){if(updShown)return;const v=await appNova();if(!v||updShown)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.setAttribute('role','status');b.innerHTML='<span>Nova versão do AgroSafraPro disponível.</span><button class="btn sm pri" data-upd="1">Atualizar agora</button><button class="x" aria-label="Fechar" data-updx="1">×</button>';document.body.appendChild(b)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-updx]')){e.target.closest('.updbar').remove();return}const u=e.target.closest('[data-upd]');if(!u)return;e.preventDefault();e.stopPropagation();appUpd()},true);
 setTimeout(updCheck,5000);setInterval(updCheck,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -455,7 +455,7 @@ function showAuth(mode,msg){
   recuperar:`<h1>Nova senha</h1><p class="mut">Mandamos um link para você criar uma senha nova.</p><form class="form" data-auth="recuperar"><label>E-mail<input type="email" name="email" required value="${em}"></label><button class="btn pri">Enviar link</button></form><div class="row alinks"><button class="lk" data-amode="entrar">Voltar</button></div>`,
   verificar:`<h1>Confirme seu e-mail</h1><p>Mandamos um link para <b>${em}</b>. Abra o e-mail (olhe também no spam), toque no link e depois volte aqui.</p><div class="form"><button class="btn pri" data-aact="jaConfirmei">Já confirmei</button><button class="btn" data-aact="reenviar">Mandar o e-mail de novo</button><button class="lk" data-aact="sair">Sair e usar outro e-mail</button></div>`
  }[mode];
- el.innerHTML=`<div class="abox"><div class="abrand"><img src="img/logo.jpg" alt="AgroSafra, Gestão de Fazendas"></div>${box}<p class="amsg" id="amsg" role="status">${esc(msg||'')}</p></div>`;
+ el.innerHTML=`<div class="abox"><div class="abrand"><img src="img/logo.jpg" alt="AgroSafraPro, Gestão de Fazendas"></div>${box}<p class="amsg" id="amsg" role="status">${esc(msg||'')}</p></div>`;
  const f=el.querySelector('input');f&&!f.value&&f.focus();
 }
 function hideAuth(){$('#auth').hidden=true;$('#auth').innerHTML='';document.body.classList.remove('locked')}
@@ -945,7 +945,7 @@ async function indPdf(btn){
   const wide=[...M.querySelectorAll('table')].some(t=>(t.rows[0]?.cells.length||0)>7);
   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:wide?'landscape':'portrait',unit:'mm',format:'a4'});const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   const f=farm(),logo=await imgData('/img/brand.png');
-  const cab=()=>{doc.setFillColor(4,10,40);doc.rect(0,0,W,18,'F');if(logo)try{doc.addImage(logo,'PNG',8,3,12,12)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('AgroSafra',23,9);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Gestão de Fazendas',23,13.5);
+  const cab=()=>{doc.setFillColor(4,10,40);doc.rect(0,0,W,18,'F');if(logo)try{doc.addImage(logo,'PNG',8,3,12,12)}catch(e){}doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('AgroSafraPro',23,9);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Gestão de Fazendas',23,13.5);
    doc.setFontSize(9);doc.text(`${f.nome||''}${f.municipio?' · '+f.municipio:''}`,W-8,9,{align:'right'});doc.text('Gerado em '+dt(today()),W-8,13.5,{align:'right'});doc.setTextColor(20)};
   cab();let y=28;doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(h1,10,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);doc.text(sub,10,y);doc.setTextColor(20);y+=6;
   const kp=[...M.querySelectorAll('.kpis .kpi')].map(k=>[k.querySelector('span')?.textContent||'',k.querySelector('b')?.textContent||'',k.querySelector('small')?.textContent||'']);
@@ -959,7 +959,7 @@ async function indPdf(btn){
   const notes=[...M.querySelectorAll('.note')].map(n=>n.textContent.trim()).filter(Boolean);if(notes.length){if(y>H-25){doc.addPage();cab();y=26}doc.setFontSize(8);doc.setTextColor(100);notes.forEach(n=>{const ls=doc.splitTextToSize(n,W-20);doc.text(ls,10,y);y+=ls.length*3.6+1});doc.setTextColor(20)}
   if(y>H-30){doc.addPage();cab();y=26}y=Math.max(y+14,H-28);doc.setDrawColor(120);doc.line(10,y,90,y);doc.line(W-90,y,W-10,y);doc.setFontSize(8);doc.text('Responsável pela fazenda',10,y+4);doc.text('Responsável técnico / contador',W-90,y+4);
   const np=doc.internal.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`${h1} · ${sub} · página ${i} de ${np}`,W/2,H-6,{align:'center'})}
-  const nome=`AgroSafra - ${h1} - ${sub.split('·')[0].trim()}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|()]/g,'-');const blob=doc.output('blob');const file=new File([blob],nome,{type:'application/pdf'});
+  const nome=`AgroSafraPro - ${h1} - ${sub.split('·')[0].trim()}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|()]/g,'-');const blob=doc.output('blob');const file=new File([blob],nome,{type:'application/pdf'});
   if(navigator.canShare&&matchMedia('(max-width:900px)').matches&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:h1});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF baixado: '+nome)
  }catch(e){console.error(e);toast('Não consegui gerar o PDF ('+(e.message||e)+')')}finally{btn.disabled=false;btn.textContent=old}}
@@ -1580,7 +1580,7 @@ function vFazenda(){
   <ul class="list team">${TEAM.membros.filter(m=>m.papel!=='suporte').sort((x,y)=>(y.papel==='admin')-(x.papel==='admin')||(x.nome||x.email||'').localeCompare(y.nome||y.email||'')).map(m=>`<li class="clk" data-act="membro" data-id="${esc(m.id)}"><span><b>${esc(m.nome||m.email)}</b>${m.id===f.dono?' <span class="tag">dono</span>':''}${m.id===ME.uid?' <span class="tag">você</span>':''}<small>${esc(m.email)}</small><small>${m.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(m))}</small></span></li>`).join('')}</ul>
   ${TEAM.convites.some(c=>c.papel!=='suporte')?`<h3 style="margin-top:14px">Convites esperando a pessoa criar a conta</h3><ul class="list team">${TEAM.convites.filter(c=>c.papel!=='suporte').map(c=>`<li><span>${esc(c.email)}<small>${c.papel==='admin'?'Administrador':'Funcionário'} · ${esc(tabsTxt(c))}</small></span><span class="row"><button class="btn sm" data-act="copyConv" data-id="${esc(c.id)}">Copiar convite</button><button class="btn sm del" data-act="cancConv" data-id="${esc(c.id)}">Cancelar</button></span></li>`).join('')}</ul>`:''}
   <p class="note">A pessoa cria a conta em ${esc(location.origin)} com o e-mail convidado e já entra nesta fazenda, vendo só as abas que você marcou.</p></div>`
-  :isSup()?`<div class="card"><h2>Seu acesso</h2><p><b>Suporte do AgroSafra</b> nesta fazenda até <b>${dth(r.ate)}</b>. ${r.edita?'Você pode ver e corrigir lançamentos.':'Você pode só ver, sem alterar.'}</p><p class="note">O dono liberou este acesso e vê no app cada vez que você abre a fazenda e cada alteração que fizer.</p></div>`
+  :isSup()?`<div class="card"><h2>Seu acesso</h2><p><b>Suporte do AgroSafraPro</b> nesta fazenda até <b>${dth(r.ate)}</b>. ${r.edita?'Você pode ver e corrigir lançamentos.':'Você pode só ver, sem alterar.'}</p><p class="note">O dono liberou este acesso e vê no app cada vez que você abre a fazenda e cada alteração que fizer.</p></div>`
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
@@ -1595,23 +1595,23 @@ function supCard(){
  const at=supVivo(sm)?sm:supVivo(sc)?sc:null;
  const log=[...(TEAM.acessos||[])].sort((a,b)=>b.em-a.em).slice(0,15);
  const acao=a=>a.acao==='salvou'||a.acao==='excluiu'?a.acao+' '+(a.col==='fazendas'?'a fazenda':'em '+(TABS[COLTAB[a.col]]||a.col)):a.acao;
- return `<div class="card"><h2>Suporte do AgroSafra</h2>
+ return `<div class="card"><h2>Suporte do AgroSafraPro</h2>
  ${at?`<p><span class="tag plan">liberado</span> até <b>${dth(at.ate)}</b> · ${at.edita?'pode ver e corrigir lançamentos':'só pode ver'}${sm&&sm===at?'':' <span class="mut">(ainda não abriu)</span>'}</p><div class="row"><button class="btn del" data-act="supFim">Encerrar acesso agora</button><button class="btn" data-act="supLib">Mudar prazo</button></div>`
- :`<p class="mut">Precisa de ajuda? Libere o suporte do AgroSafra para ver os dados desta fazenda pelo app por alguns dias. O acesso termina sozinho no prazo e você pode encerrar antes.</p><div class="row"><button class="btn pri" data-act="supLib">Liberar suporte</button></div>`}
+ :`<p class="mut">Precisa de ajuda? Libere o suporte do AgroSafraPro para ver os dados desta fazenda pelo app por alguns dias. O acesso termina sozinho no prazo e você pode encerrar antes.</p><div class="row"><button class="btn pri" data-act="supLib">Liberar suporte</button></div>`}
  ${log.length?`<h3 style="margin-top:14px">Acessos do suporte</h3><ul class="list">${log.map(a=>`<li><span>${esc(acao(a))}<small class="mut" style="display:block">${esc(a.nome||a.email||'')}</small></span><span class="mut">${dth(a.em)}</span></li>`).join('')}</ul>`:''}
  <p class="note">O suporte só entra com a sua liberação. Cada acesso e cada alteração ficam registrados aqui. Seus funcionários e outras fazendas não são afetados.</p></div>`}
 function fSuporte(){
  const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');const at=supVivo(sm)?sm:supVivo(sc)?sc:null;
  open(`<h2>Liberar suporte</h2><form class="form"><label>Por quanto tempo<select name="dias">${[[1,'1 dia'],[3,'3 dias'],[7,'7 dias'],[15,'15 dias'],[30,'30 dias']].map(([d,l])=>`<option value="${d}"${d===7?' selected':''}>${l}</option>`).join('')}</select></label>
  <label>O que o suporte pode fazer<select name="edita"><option value="">Só ver os dados</option><option value="1"${at?.edita?' selected':''}>Ver e corrigir lançamentos</option></select></label>
- <p class="note">Ao liberar, você autoriza o suporte do AgroSafra (${esc(SUPORTE)}) a acessar os dados desta fazenda, inclusive valores, só para ajudar você, até o fim do prazo. O suporte não mexe na equipe nem pode excluir a fazenda. Você pode encerrar a qualquer momento.</p>${foot()}</form>`,sh=>
+ <p class="note">Ao liberar, você autoriza o suporte do AgroSafraPro (${esc(SUPORTE)}) a acessar os dados desta fazenda, inclusive valores, só para ajudar você, até o fim do prazo. O suporte não mexe na equipe nem pode excluir a fazenda. Você pode encerrar a qualquer momento.</p>${foot()}</form>`,sh=>
  wire(sh,async fd=>{const {F,fs}=FBX;const ate=Date.now()+Number(fd.get('dias'))*86400000,edita=!!fd.get('edita');
   try{if(sm)await wait(F.setDoc(F.doc(fs,'fazendas',S.fid,'membros',sm.id),{uid:sm.uid,email:sm.email||SUPORTE,nome:sm.nome||'',papel:'suporte',abas:[],desde:sm.desde||Date.now(),ate,edita}));
    else await wait(F.setDoc(F.doc(fs,'fazendas',S.fid,'convites',SUPORTE),{email:SUPORTE,papel:'suporte',abas:[],ate,edita,fazenda:farm().nome||'',por:ME.email,criado:Date.now()}));
    toast('Suporte liberado até '+dth(ate))}catch(e){toast('Não foi possível liberar ('+errMsg(e)+')');throw e}}))}
 async function supFim(){const {F,fs}=FBX;const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');
  try{if(sm)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'membros',sm.id)));if(sc)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'convites',sc.id)));toast('Acesso do suporte encerrado')}catch(e){toast('Não foi possível encerrar ('+errMsg(e)+')')}}
-function convText(id){const c=TEAM.convites.find(x=>x.id===id)||{};return `Você foi convidado para a fazenda ${farm().nome||''} no app AgroSafra. Crie sua conta em ${location.origin} usando o e-mail ${c.email||id}.`}
+function convText(id){const c=TEAM.convites.find(x=>x.id===id)||{};return `Você foi convidado para a fazenda ${farm().nome||''} no app AgroSafraPro. Crie sua conta em ${location.origin} usando o e-mail ${c.email||id}.`}
 const abaChecks=sel=>`<div class="checks">${Object.entries(TABS).filter(([k])=>!tabOff(k)||(sel||[]).includes(k)).map(([k,v])=>`<label><input type="checkbox" name="aba" value="${k}"${(sel||[]).includes(k)?' checked':''}> ${v}</label>`).join('')}</div>`;
 const papelSel=p=>`<label>Tipo de acesso<select name="papel"><option value="func"${p!=='admin'?' selected':''}>Funcionário: só as abas marcadas</option><option value="admin"${p==='admin'?' selected':''}>Administrador: vê e altera tudo, inclusive a equipe</option></select></label>`;
 function papelWire(sh){const f=sh.querySelector('form'),bx=sh.querySelector('#abasBox');const up=()=>bx.hidden=f.papel.value==='admin';f.papel.addEventListener('change',up);up()}
@@ -1818,7 +1818,7 @@ function fVisita(id){
   const recStop=()=>{if(rec&&rec.mr.state!=='inactive')rec.mr.stop()};
   if(recB)recB.addEventListener('click',async()=>{
    if(rec){recStop();return}
-   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e.name==='NotAllowedError'?'Libere o microfone para o AgroSafra nas configurações do navegador.':'Não consegui abrir o microfone.');return}
+   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(e.name==='NotAllowedError'?'Libere o microfone para o AgroSafraPro nas configurações do navegador.':'Não consegui abrir o microfone.');return}
    const tp=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
    let mr;try{mr=tp?new MediaRecorder(stream,{mimeType:tp}):new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());toast('Este navegador não grava áudio. Use o Gravador do celular e envie o arquivo.');return}
    const parts=[],t0=Date.now();rec={mr,stream,t0};

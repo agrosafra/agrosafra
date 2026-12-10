@@ -1,5 +1,5 @@
 // Configuração pública do app (não é segredo: o Firebase protege os dados pelas regras de segurança).
-// Projeto Firebase: agrosafra-9125a (Console > Configurações do projeto > Seus apps > AgroSafra).
+// Projeto Firebase: agrosafra-9125a (Console > Configurações do projeto > Seus apps > AgroSafraPro).
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDzzzBwNYB66CO7Xl22LyvLFLdOr4eXQT8",
   authDomain: "agrosafra-9125a.firebaseapp.com",

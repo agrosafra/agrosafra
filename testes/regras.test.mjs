@@ -70,7 +70,7 @@ await t('func financeiro lança despesa',ok(setDoc(doc(D(func),'fazendas/f1/cust
 await t('func financeiro lê despesas',ok(getDoc(doc(D(func),'fazendas/f1/custos/desp1'))));
 await t('func financeiro NÃO lê manejo',no(getDoc(doc(D(func),'fazendas/f1/manejos/qualquer'))));
 await t('func financeiro NÃO lança chuva',no(setDoc(doc(D(func),'fazendas/f1/chuvas/c9'),{mm:1})));
-// suporte do AgroSafra (acesso por prazo, liberado pelo dono)
+// suporte do AgroSafraPro (acesso por prazo, liberado pelo dono)
 const sup=U('sup','suporte@x.com');const H=86400000;
 await t('dono NÃO libera suporte por mais de 31 dias',no(setDoc(doc(D(dono),'fazendas/f1/convites/suporte@x.com'),{email:'suporte@x.com',papel:'suporte',abas:[],ate:Date.now()+40*H,edita:false})));
 await t('dono libera suporte por 7 dias (só ver)',ok(setDoc(doc(D(dono),'fazendas/f1/convites/suporte@x.com'),{email:'suporte@x.com',papel:'suporte',abas:[],ate:Date.now()+7*H,edita:false})));

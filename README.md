@@ -1,4 +1,4 @@
-# AgroSafra · Gestão de Fazendas (versão com login)
+# AgroSafraPro · Gestão de Fazendas (versão com login)
 
 App de gestão da fazenda: custos, mapa com satélite, safras, manejo, diesel, chuva, visitas do agrônomo, romaneios (leitura por IA) e conciliação bancária. Funciona no PC e no celular, com contas por e-mail: administradores veem tudo, funcionários só as abas liberadas.
 
