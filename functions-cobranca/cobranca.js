@@ -45,7 +45,7 @@ export function somaCiclo(data, ciclo) {
   return d.toISOString().slice(0, 10);
 }
 
-async function precos() {
+export async function precos() {
   const c = await db().doc("config/cobranca").get();
   return { ...PRECOS_PADRAO, ...(c.exists ? c.data() : {}) };
 }
@@ -57,7 +57,7 @@ export function valorPlano(P, ciclo, extras, fundador) {
   return r2((fundador ? P.fundador : P.mensal) + n * P.extraMensal);
 }
 
-const isento = (email) => ISENTOS.value().toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(String(email || "").toLowerCase());
+export const isento = (email) => ISENTOS.value().toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(String(email || "").toLowerCase());
 
 // Cria a assinatura de teste (ou de cortesia) se a pessoa ainda não tem
 async function garantir(uid, email) {
@@ -99,7 +99,7 @@ async function asaas(metodo, caminho, corpo) {
   return j;
 }
 
-function quem(req) {
+export function quem(req) {
   if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre com sua conta.");
   return { uid: req.auth.uid, email: req.auth.token.email };
 }

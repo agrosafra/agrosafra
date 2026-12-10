@@ -52,6 +52,14 @@ Para ligar (uma vez):
 
 Para testar sem cobrar de verdade: conta em sandbox.asaas.com, chave do sandbox e parâmetro `ASAAS_AMBIENTE=sandbox` (arquivo `functions/.env`).
 
+## Marketing (captação de clientes)
+Funções `marketing-*` em `functions-cobranca/marketing.js` (publicadas junto com a cobrança).
+- O formulário do site (`site/index.html`) manda o pedido para `marketing-contato`, que grava em `contatos/{id}` com a origem da visita (`?origem=`, `?utm_source=`, `?ref=` ou o site de onde a pessoa veio). Se a função falhar, o site abre o e-mail como antes.
+- O site mostra quantas vagas de fundador restam (`marketing-vagas`).
+- No app, a conta da empresa (`COBRANCA_ISENTOS`, hoje agrosafrax@gmail.com) vê o menu **Marketing**: contatos com etapa (Novo, Conversando, Em teste, Assinante, Perdido), anotações e botão de WhatsApp com mensagem pronta; e as contas do app com situação do teste, fazendas e talhões cadastrados (parado = em teste há mais de 2 dias sem talhão).
+- `contatos` não tem regra no Firestore: só as funções leem e gravam.
+- Links para divulgar com origem: `https://www.agrosafrapro.com.br/?origem=instagram`, `?origem=whatsapp`, `?origem=google`, `?origem=evento&cupom=nome-do-evento`.
+
 ## Primeiro acesso
 Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail e cadastrar a fazenda. Quem cria a fazenda é o dono (administrador fixo). Em **Fazenda > Equipe** o administrador convida pessoas por e-mail, escolhe o papel e as abas; a pessoa cria a conta com aquele e-mail e entra direto.
 
