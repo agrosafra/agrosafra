@@ -11,7 +11,7 @@
 //   config/cobranca            (opcional, pelo console) troca preços sem mexer no código: { mensal, anual, extraMensal, extraAnual,
 //                              fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias }
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
-import * as functionsV1 from "firebase-functions/v1";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
@@ -230,9 +230,12 @@ export const cancelar = onCall(optsAsaas, async (req) => {
   return { ok: true };
 });
 
-// Toda conta nova ganha o teste grátis (sem cartão)
-export const contaNova = functionsV1.region(REGIAO).auth.user().onCreate(async (u) => {
-  await garantir(u.uid, u.email);
+// Quem cria a primeira fazenda ganha o teste grátis (sem cartão). Garante o documento mesmo se o app não chamar cobranca-minha.
+export const fazendaNova = onDocumentCreated({ document: "fazendas/{fid}", region: REGIAO }, async (ev) => {
+  const dono = ev.data && ev.data.get("dono");
+  if (!dono) return;
+  const u = await getAuth().getUser(dono).catch(() => null);
+  if (u) await garantir(u.uid, u.email);
 });
 
 // ---------- Avisos do Asaas ----------
