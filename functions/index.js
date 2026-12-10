@@ -188,3 +188,5 @@ export const perguntarIA = onCall(
     return { resposta, usadas: usadas + 1, cota };
   }
 );
+
+// A cobrança (Asaas) fica no codebase separado functions-cobranca, para publicar sem a chave da Anthropic.

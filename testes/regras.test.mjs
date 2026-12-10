@@ -97,6 +97,28 @@ await t('suporte vencido NÃO lê fazenda',no(getDoc(doc(D(sup),'fazendas/f1')))
 await t('suporte vencido NÃO lê custos',no(getDocs(collection(D(sup),'fazendas/f1/custos'))));
 await t('suporte vencido NÃO lê foto',no(getBytes(ref(sup.storage(),'fazendas/f1/arquivos/s.txt'))));
 await t('dono encerra suporte',ok(deleteDoc(doc(D(dono),'fazendas/f1/membros/sup'))));
+// assinatura (cobrança): vencida = somente leitura
+const setAss=(d)=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'assinaturas/dono'),d));
+await t('dono NÃO grava a própria assinatura',no(setDoc(doc(D(dono),'assinaturas/dono'),{status:'ativa',ate:Date.now()+9e9})));
+await setAss({status:'teste',ate:Date.now()+86400000});
+await t('teste em dia: dono grava custo',ok(setDoc(doc(D(dono),'fazendas/f1/custos/a1'),{valor:1})));
+await t('quem está logado lê a situação da assinatura',ok(getDoc(doc(D(func),'assinaturas/dono'))));
+await t('ninguém lê os dados do Asaas',no(getDoc(doc(D(dono),'assinaturas/dono/privado/asaas'))));
+await setAss({status:'atrasada',ate:Date.now()-1000});
+await t('vencida: dono ainda lê custos',ok(getDocs(collection(D(dono),'fazendas/f1/custos'))));
+await t('vencida: dono NÃO grava custo',no(setDoc(doc(D(dono),'fazendas/f1/custos/a2'),{valor:1})));
+await t('vencida: dono NÃO edita lançamento',no(setDoc(doc(D(dono),'fazendas/f1/custos/a1'),{valor:2})));
+await t('vencida: func NÃO lança receita',no(setDoc(doc(D(func),'fazendas/f1/receitas/a3'),{valor:1})));
+await t('vencida: func ainda lê receitas',ok(getDocs(collection(D(func),'fazendas/f1/receitas'))));
+await t('vencida: dono NÃO edita a fazenda',no(setDoc(doc(D(dono),'fazendas/f1'),{nome:'F1x',dono:'dono'})));
+await t('vencida: dono NÃO convida funcionário',no(setDoc(doc(D(dono),'fazendas/f1/convites/novo@x.com'),{email:'novo@x.com',papel:'func',abas:[],fazenda:'F1',por:'dono@x.com',criado:1})));
+await t('vencida: dono ainda libera suporte',ok(setDoc(doc(D(dono),'fazendas/f1/convites/suporte2@x.com'),{email:'suporte2@x.com',papel:'suporte',abas:[],ate:Date.now()+3600000,edita:false,fazenda:'F1',por:'dono@x.com',criado:1})));
+await t('vencida: dono ainda exclui lançamento',ok(deleteDoc(doc(D(dono),'fazendas/f1/custos/a1'))));
+await t('vencida: dono NÃO cria outra fazenda',no(setDoc(doc(D(dono),'fazendas/f7'),{nome:'F7',dono:'dono'})));
+await t('vencida: fazenda de outro dono (sem assinatura) segue liberada',ok(setDoc(doc(D(fora),'fazendas/fz'),{nome:'Z',dono:'fora'})));
+await setAss({status:'ativa',ate:Date.now()+30*86400000});
+await t('paga: dono volta a gravar',ok(setDoc(doc(D(dono),'fazendas/f1/custos/a4'),{valor:1})));
+await env.withSecurityRulesDisabled(c=>Promise.all([deleteDoc(doc(c.firestore(),'assinaturas/dono')),deleteDoc(doc(c.firestore(),'fazendas/f1/convites/suporte2@x.com'))]));
 // remoção
 await t('adm2 remove func',ok(deleteDoc(doc(D(adm2),'fazendas/f1/membros/func'))));
 await t('func removido NÃO lê mais',no(getDoc(doc(D(func),'fazendas/f1'))));

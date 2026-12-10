@@ -34,6 +34,24 @@ Abas: inicio, mapa, safras, manejo, custos, financeiro (receitas e contas bancá
 3. **Leitura de romaneio e nota fiscal por IA**: criar uma chave em console.anthropic.com e guardar no projeto com `firebase functions:secrets:set ANTHROPIC_API_KEY` (ou pelo Secret Manager do Google Cloud, nome `ANTHROPIC_API_KEY`). Até lá, o app avisa que a leitura não está ativa e os romaneios são lançados à mão.
    - Enquanto não houver chave, dá para publicar sem a função: variable `DEPLOY_ONLY` = `hosting,firestore,storage`.
 
+## Cobrança da assinatura (Asaas)
+Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
+
+```
+assinaturas/{uid}                 status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
+assinaturas/{uid}/privado/asaas   customer, subscription  (só as funções)
+config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
+```
+
+Para ligar (uma vez):
+1. Asaas > Integrações > **Chaves de API** > gerar chave. Colar no Google Cloud > Secret Manager como `ASAAS_API_KEY` (nunca no chat nem no código).
+2. Inventar uma senha longa e guardar no Secret Manager como `ASAAS_WEBHOOK_TOKEN`.
+3. Publicar as funções: variable `DEPLOY_ONLY` = `hosting,firestore,storage,functions:cobranca` (ou rodar o workflow com isso).
+4. Asaas > Integrações > **Webhooks** > novo: URL `https://southamerica-east1-<projeto>.cloudfunctions.net/cobranca-webhook`, token = o mesmo do passo 2, envio sequencial, eventos de **Cobranças** e **Assinaturas**.
+5. `public/config.js`: `cobranca: true`.
+
+Para testar sem cobrar de verdade: conta em sandbox.asaas.com, chave do sandbox e parâmetro `ASAAS_AMBIENTE=sandbox` (arquivo `functions/.env`).
+
 ## Primeiro acesso
 Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail e cadastrar a fazenda. Quem cria a fazenda é o dono (administrador fixo). Em **Fazenda > Equipe** o administrador convida pessoas por e-mail, escolhe o papel e as abas; a pessoa cria a conta com aquele e-mail e entra direto.
 
@@ -42,3 +60,7 @@ Com o emulador do Firebase (precisa de Java): `npm i firebase-tools @firebase/ru
 `firebase emulators:exec --project demo-lavoura --only firestore,storage "node testes/regras.test.mjs"` (casos de permissão).
 `testes/telas.test.cjs` percorre o app num navegador contra os emuladores (cadastro, convite, funcionário com abas limitadas, fotos).
 Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
+
+## Site de vendas e domínio
+- O site de apresentação fica em `site/` e é publicado no site `agrosafrapro` do mesmo projeto Firebase (o app continua no site padrão `agrosafra-9125a`). O mesmo workflow publica os dois.
+- Domínio: agrosafrapro.com.br (Registro.br). `www.agrosafrapro.com.br` aponta para o site de vendas e `app.agrosafrapro.com.br` para o app (domínios personalizados no console do Firebase Hosting).

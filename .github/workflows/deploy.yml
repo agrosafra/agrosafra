@@ -13,6 +13,8 @@ jobs:
           node-version: 22
       - run: npm ci
         working-directory: functions
+      - run: npm ci
+        working-directory: functions-cobranca
       - name: Gerar config.js com os dados do projeto
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG || vars.FIREBASE_WEB_CONFIG }}
@@ -26,11 +28,11 @@ jobs:
           V="${GITHUB_SHA::7}"
           sed -i "s/__APPV__/$V/g" public/index.html
           echo "{\"v\":\"$V\"}" > public/version.json
-      - name: Publicar (site, regras e função)
+      - name: Publicar (app, site de vendas, regras e função)
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'agrosafra-9125a' }}
-          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage' }}
+          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage,functions:cobranca' }}
         run: |
           echo "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
