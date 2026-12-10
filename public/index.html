@@ -176,8 +176,8 @@ td.xc,th.xc{width:1%;white-space:nowrap;text-align:end}.xc input{width:20px;heig
  #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
  .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:10;padding:6px max(6px,env(safe-area-inset-left)) max(14px,calc(8px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));flex-direction:row;overscroll-behavior:contain;touch-action:pan-x}
  .brand,.status{display:none}
- .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.nav .nfaz{display:none}
- .nav a{flex-direction:column;justify-content:center;gap:4px;font-size:12px;min-height:60px;padding:8px 2px;text-align:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}.nav svg{width:23px;height:23px}
+ .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.nav .nfaz{display:none}
+ .nav a{flex-direction:column;justify-content:center;gap:4px;font-size:12px;min-height:60px;min-width:72px;padding:8px 6px;text-align:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}.nav svg{width:23px;height:23px}
  .g2{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:600px){
