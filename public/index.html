@@ -373,7 +373,7 @@ function startData(){
  sampler=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.iaRomaneio===false?null:{async json(_p,o){const b=o.images[0];const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(b)});
   const r=await FN.httpsCallable(fns,'lerDocumento',{timeout:120000})({fid:S.fid,imagem:b64,tipo:b.type||'image/jpeg',doc:o.doc||'romaneio'});return r.data}};
  readyTm=setTimeout(()=>{if(!S.ready){setStatus('Sem conexão');main.innerHTML='<div class="empty"><h2>Não foi possível alcançar os dados ainda.</h2><p>Verifique a internet. A página continua tentando.</p></div>'}},12000);
- (navigator.onLine?claimInvites():Promise.resolve()).finally(subFarms);setTimeout(qFlush,4000);
+ (navigator.onLine?claimInvites():Promise.resolve()).finally(subFarms);setTimeout(qFlush,4000);setTimeout(avEntrou,6000);
 }
 async function claimInvites(){
  const {F,fs}=FBX;const em=(ME.email||'').toLowerCase();let n=0;
@@ -1635,7 +1635,7 @@ function mkWa(c){const n=mkNum(c.fone);if(!n)return '';
  return `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}">WhatsApp</a>`}
 function vMkt(){
  if(!MK.d&&!MK.loading&&!MK.err)setTimeout(mkLoad);
- const head=`<div class="head"><div><h1>Marketing</h1><p>Contatos que chegaram pelo site e contas em teste grátis</p></div><div class="row"><button class="btn" data-mk="novo">Novo contato</button><button class="btn" data-mk="load"${MK.loading?' disabled':''}>${MK.loading?'Atualizando…':'Atualizar'}</button></div></div>`;
+ const head=`<div class="head"><div><h1>Marketing</h1><p>Contatos que chegaram pelo site e contas em teste grátis</p></div><div class="row"><button class="btn" data-mk="avisos">Avisos no celular</button><button class="btn" data-mk="novo">Novo contato</button><button class="btn" data-mk="load"${MK.loading?' disabled':''}>${MK.loading?'Atualizando…':'Atualizar'}</button></div></div>`;
  if(MK.err)return head+`<div class="card"><p>Não consegui carregar: ${esc(MK.err)}.</p></div>`;
  if(!MK.d)return head+`<div class="card"><p class="mut">Carregando…</p></div>`;
  const {contatos,contas,fundador}=MK.d,agora=MK.d.agora||Date.now(),sem=agora-7*864e5;
@@ -1663,11 +1663,54 @@ function fMkt(id){const c=(MK.d?.contatos||[]).find(x=>x.id===id)||{etapa:'novo'
  sh=>wire(sh,async fd=>{try{await mkCall('salvar',{id:id||'',etapa:fd.get('etapa'),nota:fd.get('nota'),dados:{nome:fd.get('nome'),fone:fd.get('fone'),email:fd.get('email'),cidade:fd.get('cidade'),area:fd.get('area'),origem:fd.get('origem')}});mkLoad()}catch(e){toast(e.message||'Não foi possível salvar');throw e}},
   async()=>{await mkCall('salvar',{id,excluir:true});mkLoad()}))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;e.preventDefault();const k=b.dataset.mk;
- if(k==='load')mkLoad();else if(k==='aba'){MK.aba=b.dataset.id;render()}else if(k==='edit')fMkt(b.dataset.id);else if(k==='novo')fMkt('')});
+ if(k==='load')mkLoad();else if(k==='aba'){MK.aba=b.dataset.id;render()}else if(k==='edit')fMkt(b.dataset.id);else if(k==='novo')fMkt('');else if(k==='avisos')fAvisos()});
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.matches('[data-mkf]')){MK.etapa=t.value;render();return}
  if(!t.matches('[data-mket]'))return;const id=t.dataset.mket,c=(MK.d?.contatos||[]).find(x=>x.id===id);
  try{await mkCall('salvar',{id,etapa:t.value});if(c)c.etapa=t.value;toast('Etapa: '+MK_ET[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
+/* ---------- Avisos no celular do dono (funções avisos-*; quem mostra a notificação é o sw.js) ----------
+   A conta da empresa liga os avisos em Marketing > Avisos no celular: conta nova, fazenda nova, pedido de teste no site e app instalado.
+   Qualquer conta: ao abrir o app instalado pela primeira vez neste aparelho, avisa (avisos-instalou). */
+const AVK='agrosafra-aviso-token',AVI='agrosafra-instalou',AVR='agrosafra-aviso-renovado';
+const avPlat=()=>{const u=navigator.userAgent;return /iPhone|iPod/.test(u)?'iphone':/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ipad':/Android/.test(u)?'android':/Macintosh/.test(u)?'mac':'pc'};
+const avNome=()=>({iphone:'iPhone',ipad:'iPad',android:'Android',mac:'Mac',pc:'Computador'}[avPlat()])+(/Edg\//.test(navigator.userAgent)?' · Edge':/Chrome\//.test(navigator.userAgent)?' · Chrome':/Firefox\//.test(navigator.userAgent)?' · Firefox':/Safari\//.test(navigator.userAgent)?' · Safari':'');
+const avStand=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const avSup=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
+const avCall=(n,d)=>FBX.FN.httpsCallable(FBX.fns,'avisos-'+n,{timeout:60000})(d||{}).then(r=>r.data);
+async function avToken(){
+ const MS=await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging.js');
+ if(!(await MS.isSupported()))throw new Error('este navegador não recebe avisos');
+ const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error('o app ainda está carregando, tente de novo')),15000))]);
+ return MS.getToken(MS.getMessaging(FBX.app),{serviceWorkerRegistration:reg})}
+async function avEntrou(){
+ if(!ME||!FBX||!FBX.FN)return;
+ // App instalado aberto pela primeira vez neste aparelho
+ if(avStand()&&!mem.get(AVI)&&!isMkt()){try{await avCall('instalou',{plataforma:avPlat()});mem.set(AVI,String(Date.now()))}catch(e){console.warn('instalou',e.code||e)}}
+ // Conta da empresa: renova o token uma vez por dia (o navegador pode trocar)
+ const ant=mem.get(AVK);
+ if(isMkt()&&ant&&avSup()&&Notification.permission==='granted'&&Date.now()-num(mem.get(AVR))>864e5){
+  try{const t=await avToken();if(t){await avCall('ligar',{token:t,antigo:t!==ant?ant:'',aparelho:avNome()});mem.set(AVK,t);mem.set(AVR,String(Date.now()))}}catch(e){console.warn('aviso renovar',e.code||e)}}
+}
+function fAvisos(){
+ const ios=['iphone','ipad'].includes(avPlat()),lig=avSup()&&Notification.permission==='granted'&&!!mem.get(AVK);
+ const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
+ let corpo,bts='';
+ if(!avSup()&&ios&&!avStand())corpo=`<p>No iPhone, os avisos só funcionam com o AgroSafra <b>instalado na tela inicial</b> (iOS 16.4 ou mais novo).</p><ol style="margin:8px 0 0 18px"><li>Toque em <b>Instalar</b> no menu e siga os passos do Safari.</li><li>Abra o AgroSafra <b>pelo ícone</b> da tela inicial e entre com ${esc(SUPORTE)}.</li><li>Volte aqui em Marketing &gt; Avisos no celular e toque em Ligar.</li></ol>`,bts=`<button type="button" class="btn pri" data-inst>Instalar</button>`;
+ else if(!avSup())corpo=`<p>Este navegador não recebe avisos. No Android e no computador use o <b>Chrome</b> ou o <b>Edge</b>; no iPhone, o app instalado na tela inicial.</p>`;
+ else if(Notification.permission==='denied')corpo=`<p>Os avisos estão <b>bloqueados</b> neste aparelho. Libere nas configurações: ${ios?'Ajustes &gt; Notificações &gt; AgroSafra':avPlat()==='android'?'toque no cadeado ao lado do endereço (ou segure o ícone do app &gt; Informações do app) &gt; Notificações &gt; Permitir':'clique no cadeado ao lado do endereço &gt; Notificações &gt; Permitir'}. Depois volte aqui.</p>`;
+ else if(lig)corpo=`<p class="ok" style="background:#e6f2ea;color:#14532d;border-radius:12px;padding:12px;margin:0">Avisos <b>ligados</b> neste aparelho (${esc(avNome())}).</p>`,bts=`<button type="button" class="btn" data-av="off">Desligar neste aparelho</button><button type="button" class="btn pri" data-av="teste">Mandar um teste</button>`;
+ else corpo=`<p>Toque em <b>Ligar</b> e depois em <b>Permitir</b> quando o aparelho perguntar.</p>`,bts=`<button type="button" class="btn pri" data-av="on">Ligar avisos neste aparelho</button>`;
+ open(`<h2>Avisos no celular</h2>${corpo}<p class="note">Você recebe uma notificação quando:</p>${lista}<p class="note">Ligue em cada aparelho onde quer receber (celular, computador). Só a conta ${esc(SUPORTE)} recebe.</p><p class="note" id="avMsg" role="status"></p><div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn" data-close>Fechar</button>${bts}</div>`,sh=>{
+  sh.querySelector('[data-close]').onclick=close;
+  const msg=t=>{const e=sh.querySelector('#avMsg');if(e)e.textContent=t};
+  sh.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const k=b.dataset.av;b.disabled=true;
+   try{
+    if(k==='on'){const p=await Notification.requestPermission();if(p!=='granted'){fAvisos();return}msg('Ligando…');
+     const t=await avToken();const ant=mem.get(AVK);const r=await avCall('ligar',{token:t,antigo:ant&&ant!==t?ant:'',aparelho:avNome(),testar:true});
+     mem.set(AVK,t);mem.set(AVR,String(Date.now()));fAvisos();toast(r&&r.testeFalhou?'Ligado, mas o teste não chegou ('+r.testeFalhou+')':'Avisos ligados. Deve chegar um teste agora.')}
+    else if(k==='teste'){msg('Enviando…');const r=await avCall('testar');msg(r.enviados?`Enviado para ${r.enviados} aparelho${r.enviados>1?'s':''}.`:'Nenhum aparelho recebeu. Desligue e ligue de novo.')}
+    else if(k==='off'){const t=mem.get(AVK);try{if(t)await avCall('desligar',{token:t})}finally{try{localStorage.removeItem(AVK)}catch(e){}}fAvisos();toast('Avisos desligados neste aparelho')}
+   }catch(e){console.warn('avisos',e);msg('Não deu certo: '+(e.code==='functions/not-found'?'as funções de aviso ainda não foram publicadas':(e.message||e.code||'erro')));b.disabled=false}})})}
 /* ---------- Assinatura AgroSafraPro (cobrança pelo Asaas, funções cobranca-*) ---------- */
 const COB=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.cobranca);
 const ASS={me:null,loading:0,err:null,d:{},un:{}};

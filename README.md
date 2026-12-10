@@ -60,6 +60,13 @@ Funções `marketing-*` em `functions-cobranca/marketing.js` (publicadas junto c
 - `contatos` não tem regra no Firestore: só as funções leem e gravam.
 - Links para divulgar com origem: `https://www.agrosafrapro.com.br/?origem=instagram`, `?origem=whatsapp`, `?origem=google`, `?origem=evento&cupom=nome-do-evento`.
 
+## Avisos no celular do dono
+Funções `avisos-*` em `functions-cobranca/avisos.js` (publicadas junto com a cobrança), pelo Firebase Cloud Messaging.
+- A conta da empresa (`COBRANCA_ISENTOS`) liga em **Marketing > Avisos no celular**, em cada aparelho onde quer receber. O token fica em `avisosAparelhos/{hash}` (sem regra: só as funções).
+- Avisa quando: alguém cria conta (teste grátis começa), cadastra fazenda, pede teste pelo site, ou abre o app instalado pela primeira vez num aparelho (`avisos-instalou`, um aviso por conta e tipo de aparelho, registro em `avisosInstalou/{uid}`).
+- A mensagem vai só com `data` (titulo, corpo, url, tag) e quem mostra a notificação é o `public/sw.js`. Tocar na notificação abre o app em Marketing.
+- iPhone: só recebe com o app instalado na tela inicial e aberto pelo ícone (iOS 16.4 ou mais novo). Android e computador: Chrome ou Edge.
+
 ## Primeiro acesso
 Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail e cadastrar a fazenda. Quem cria a fazenda é o dono (administrador fixo). Em **Fazenda > Equipe** o administrador convida pessoas por e-mail, escolhe o papel e as abas; a pessoa cria a conta com aquele e-mail e entra direto.
 
