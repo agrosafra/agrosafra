@@ -9,5 +9,6 @@ window.FIREBASE_CONFIG = {
   appId: "1:403218777196:web:b42c708b7646c804cf0449",
   regiao: "southamerica-east1",   // onde roda a função de leitura de romaneio/nota
   iaRomaneio: false,              // ligar (true) depois de cadastrar a chave da Anthropic e publicar a função
+  cobranca: false,                // ligar (true) depois de publicar as funções cobranca-* com as chaves do Asaas
   arcgisKey: ""                   // chave da ArcGIS Location Platform para o satélite (opcional)
 };

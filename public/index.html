@@ -349,13 +349,13 @@ const isDono=()=>!!ME&&farm().dono===ME.uid;
 const fbReady=new Promise(r=>{if(window.FB)r();else addEventListener('fb-ready',r,{once:true});setTimeout(r,15000)});
 function setStatus(t){$('#status').textContent=t}
 const wait=(p,ms=2500)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
-const errMsg=e=>{const c=e&&e.code||'';return c.includes('permission')?'Seu acesso não permite esta alteração.':c.includes('unavailable')?'Sem internet agora. Fica salvo e envia quando voltar.':(c||e?.message||'erro')};
+const errMsg=e=>{const c=e&&e.code||'';return c.includes('permission')?(typeof farmLocked==='function'&&farmLocked()?'A fazenda está em modo somente leitura (assinatura vencida).':'Seu acesso não permite esta alteração.'):c.includes('unavailable')?'Sem internet agora. Fica salvo e envia quando voltar.':(c||e?.message||'erro')};
 async function init(){
  await fbReady;FBX=window.FB;
  if(!FBX||FBX.erro){main.innerHTML=`<div class="empty card" style="max-width:620px;margin:6vh auto"><h2>O app ainda não foi configurado</h2><p>Falta o arquivo config.js com os dados do projeto Firebase${FBX&&FBX.erro?' ('+esc(FBX.erro)+')':''}.</p></div>`;setStatus('Sem configuração');return}
  FBX.A.onAuthStateChanged(FBX.auth,u=>{ME=u;if(!u){stopAll();showAuth('entrar')}else if(!u.emailVerified){stopAll();showAuth('verificar')}else{hideAuth();startData()}});
 }
-function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Object.values(farmSubs).forEach(u=>u());farmSubs={};farmDocs={};farmSeen={};ROLES={};roleSig='';S.farms=[];S.fid=null;S.ready=false;COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[],acessos:[]};clearTimeout(readyTm)}
+function stopAll(){unsF.forEach(u=>u());unsF=[];unsC.forEach(u=>u());unsC=[];Object.values(farmSubs).forEach(u=>u());farmSubs={};farmDocs={};farmSeen={};ROLES={};roleSig='';S.farms=[];S.fid=null;S.ready=false;COLS.forEach(c=>S.data[c]=[]);TEAM={membros:[],convites:[],acessos:[]};clearTimeout(readyTm);assStop()}
 function startData(){
  stopAll();const {F,fs,ST,st,FN,fns}=FBX;S.mode='db';setStatus(ME.email);
  db=true;
@@ -665,7 +665,8 @@ function render(){
  sf.innerHTML=S.farms.map(f=>`<option value="${esc(f.id)}"${f.id===S.fid?' selected':''}>${esc(f.nome)}</option>`).join('')||'<option>—</option>';
  ss.innerHTML=sortedSafras().map(s=>`<option value="${esc(s.id)}"${s.id===S.sid?' selected':''}>${esc(s.nome)}</option>`).join('')+`<option value=""${!S.sid?' selected':''}>Todas as safras</option>`;
  $('#top').style.display=S.farms.length?'':'none';
- main.innerHTML=S.farms.length?VIEWS[v]():vBoasVindas();
+ if(S.fid)assWatch();
+ main.innerHTML=S.farms.length?assBanner()+VIEWS[v]():vBoasVindas();
  mountMap();
 }
 function vBoasVindas(){return `<div class="card" style="max-width:620px;margin:4vh auto"><h1>Vamos começar pela sua fazenda</h1><p class="mut">Cadastre a fazenda e depois os talhões, a safra e as operações. Tudo fica salvo e abre no PC e no celular.</p>
@@ -1584,7 +1585,7 @@ function vFazenda(){
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
- <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div></div>
+ <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div>${assCard()}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':ROLES[x.id]?.papel==='suporte'?'<span class="tag plan">suporte até '+dth(ROLES[x.id].ate)+'</span> ':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
  <p class="note">Os dados ficam salvos na nuvem e aparecem no PC e no celular. Sem sinal, o app continua funcionando e envia quando a internet voltar.</p></div>
  ${adm?abasCard():''}${supCard()}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
@@ -1611,6 +1612,62 @@ function fSuporte(){
    toast('Suporte liberado até '+dth(ate))}catch(e){toast('Não foi possível liberar ('+errMsg(e)+')');throw e}}))}
 async function supFim(){const {F,fs}=FBX;const sm=TEAM.membros.find(m=>m.papel==='suporte'),sc=TEAM.convites.find(c=>c.papel==='suporte');
  try{if(sm)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'membros',sm.id)));if(sc)await wait(F.deleteDoc(F.doc(fs,'fazendas',S.fid,'convites',sc.id)));toast('Acesso do suporte encerrado')}catch(e){toast('Não foi possível encerrar ('+errMsg(e)+')')}}
+/* ---------- Assinatura AgroSafraPro (cobrança pelo Asaas, funções cobranca-*) ---------- */
+const COB=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.cobranca);
+const ASS={me:null,loading:0,err:null,d:{},un:{}};
+const callF=(n,d,t)=>FBX.FN.httpsCallable(FBX.fns,'cobranca-'+n,{timeout:t||60000})(d||{}).then(r=>r.data);
+const dd=ms=>new Date(num(ms)).toLocaleDateString('pt-BR');
+async function assMe(force){if(!COB||ASS.loading||(!force&&(ASS.me||ASS.err)))return;ASS.loading=1;try{ASS.me=await callF('minha');ASS.err=null}catch(e){ASS.err=e.code||'erro';console.warn('assinatura',e.code)}finally{ASS.loading=0}if(view()==='fazenda')render()}
+function assWatch(){const d=farm().dono;if(!d||ASS.un[d]||!FBX)return;const {F,fs}=FBX;ASS.un[d]=F.onSnapshot(F.doc(fs,'assinaturas',d),s=>{ASS.d[d]=s.exists()?s.data():null;if(d===ME?.uid&&ASS.me)ASS.me={...ASS.me,...(ASS.d[d]||{})};render()},()=>{})}
+function assStop(){Object.values(ASS.un).forEach(u=>u());ASS.un={};ASS.d={};ASS.me=null;ASS.err=null}
+const assLib=a=>!a||num(a.ate)>Date.now();
+const farmLocked=()=>{const d=farm().dono;return !!d&&!assLib(ASS.d[d])};
+function assBanner(){
+ if(!S.fid)return '';const a=ASS.d[farm().dono];if(!a)return '';
+ const dono=isDono(),dias=Math.ceil((num(a.ate)-Date.now())/864e5);
+ if(!assLib(a))return `<div class="banner"><b>Fazenda em modo somente leitura.</b> ${dono?`${a.status==='teste'?'O teste grátis terminou':'A assinatura venceu'}. Nada foi apagado: para voltar a lançar, ${COB?`<button class="lk" data-act="${a.valor&&a.status!=='cancelada'?'assPagar':'assinar'}">${a.valor&&a.status!=='cancelada'?'pague a fatura':'assine o AgroSafraPro'}</button>`:'fale com o suporte'}.`:'A assinatura do dono da fazenda venceu. Você continua vendo tudo, mas só dá para lançar quando ele regularizar.'}</div>`;
+ if(dono&&COB&&a.status==='teste'&&dias<=3)return `<div class="banner">Teste grátis: ${dias<=1?'último dia':'faltam '+dias+' dias'} (até ${dd(a.ate)}). <button class="lk" data-act="assinar">Assinar o AgroSafraPro</button></div>`;
+ if(dono&&COB&&a.status==='atrasada')return `<div class="banner">A fatura da assinatura está atrasada. As fazendas continuam liberadas até ${dd(a.ate)}. <button class="lk" data-act="assPagar">Pagar agora</button></div>`;
+ return ''}
+function assCard(){
+ if(!COB)return '';const a=ASS.me;
+ if(!a){assMe();return `<div class="card"><h2>Assinatura</h2><p class="mut">${ASS.err?'Não foi possível carregar agora. <button class="lk" data-act="assRe">Tentar de novo</button>':'Carregando…'}</p></div>`}
+ if(a.status==='cortesia')return `<div class="card"><h2>Assinatura</h2><p><span class="tag plan">cortesia</span> Esta conta não paga assinatura.</p></div>`;
+ const lib=num(a.ate)>Date.now(),ate=lib?'liberada até <b>'+dd(a.ate)+'</b>':'fazendas em modo somente leitura';
+ const st={teste:`Teste grátis até <b>${dd(a.ate)}</b>${a.valor?'. Assinatura feita, a primeira fatura vence no fim do teste':''}`,ativa:`<span class="tag plan">ativa</span> paga até <b>${dd(a.ate)}</b>`,aguardando:'Aguardando o pagamento da fatura · '+ate,atrasada:'<span class="tag">fatura atrasada</span> '+ate,cancelada:'Cancelada · '+ate,estornada:'Pagamento estornado · '+ate}[a.status]||ate;
+ const tem=a.valor&&a.status!=='cancelada';
+ return `<div class="card"><h2>Assinatura AgroSafraPro</h2><p>${st}</p>
+ ${a.valor?`<p>${a.ciclo==='YEARLY'?'Plano anual':'Plano mensal'}: <b>${brl(a.valor)}</b>${a.ciclo==='YEARLY'?' por ano':' por mês'}${a.fundador&&!a.fundadorEncerrado?' <span class="tag plan">fundador</span>':''}</p>`:''}
+ <p class="mut">Pessoas nas suas fazendas, além de você: <b>${num(a.acessosUsados)}</b> de ${num(a.acessosLimite)}${a.extras?' (com '+a.extras+' acesso(s) extra)':''}.</p>
+ <div class="row">${tem?`<button class="btn pri" data-act="assPagar">Ver fatura / pagar</button><button class="btn" data-act="assExtras">Acessos extras</button><button class="btn" data-act="assinar">Mudar plano</button><button class="btn del" data-act="assCanc">Cancelar assinatura</button>`:`<button class="btn pri" data-act="assinar">Assinar</button>`}</div>
+ <p class="note">Pagamento por Pix, boleto ou cartão, pelo Asaas. Se a assinatura vencer, nada é apagado: as fazendas ficam só para consulta até o pagamento.</p></div>`}
+function fAssinar(){const a=ASS.me;if(!a){assMe(true);toast('Carregando a assinatura, tente de novo em instantes.');return}const P=a.precos,fund=!!(a.fundador&&!a.fundadorEncerrado||!a.fundador&&a.fundadorDisponivel),inc=P.acessosInclusos-1;
+ open(`<h2>Assinar o AgroSafraPro</h2><form class="form">
+ <label>Plano<select name="ciclo"><option value="MONTHLY"${a.ciclo!=='YEARLY'?' selected':''}>Mensal</option><option value="YEARLY"${a.ciclo==='YEARLY'?' selected':''}>Anual (paga 10 meses, usa 12)</option></select></label>
+ <label>Acessos extras (o plano já inclui você e mais ${inc} pessoa${inc===1?'':'s'})<input name="extras" type="number" min="0" max="50" value="${a.valor?num(a.extras):Math.max(0,num(a.acessosUsados)-inc)}"></label>
+ <p id="assVal" class="banner"></p>
+ <label>Nome completo ou razão social (sai na fatura)<input name="nome" required minlength="3" value="${esc(ME?.displayName||'')}"></label>
+ <div class="f2"><label>CPF ou CNPJ<input name="doc" required inputmode="numeric" autocomplete="off"></label><label>Celular com DDD (opcional)<input name="cel" inputmode="tel" autocomplete="tel"></label></div>
+ <p class="note">${a.status==='teste'&&num(a.ate)>Date.now()?'A primeira fatura vence no fim do teste grátis ('+dd(a.ate)+'). ':a.valor&&num(a.ate)>Date.now()?'O plano novo começa quando terminar o período já pago ('+dd(a.ate)+'). ':''}Você escolhe Pix, boleto ou cartão na página da fatura do Asaas. O CPF/CNPJ vai só para o Asaas emitir a cobrança.</p>
+ <div class="foot"><div></div><div class="row"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Continuar para o pagamento</button></div></div></form>`,sh=>{
+ const f=sh.querySelector('form');const val=()=>{const c=f.ciclo.value,n=Math.max(0,Math.floor(num(f.extras.value))),fu=fund&&c!=='YEARLY';const v=c==='YEARLY'?P.anual+n*P.extraAnual:(fu?P.fundador:P.mensal)+n*P.extraMensal;
+  sh.querySelector('#assVal').innerHTML=`Total: <b>${brl(v)}</b>${c==='YEARLY'?' por ano':' por mês'}${fu?` <span class="tag plan">fundador</span> por ${P.fundadorMeses} meses, depois ${brl(P.mensal+n*P.extraMensal)} por mês`:''}`};
+ f.oninput=val;val();sh.querySelector('[data-close]').onclick=close;
+ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.pri');b.disabled=true;b.textContent='Gerando a fatura…';
+  try{const r=await callF('assinar',{ciclo:f.ciclo.value,extras:num(f.extras.value),nome:f.nome.value,cpfCnpj:f.doc.value,celular:f.cel.value},90000);ASS.me=null;ASS.err=null;assMe(true);assLink(r.link)}
+  catch(err){b.disabled=false;b.textContent='Continuar para o pagamento';toast(err.message||'Não foi possível assinar agora')}}})}
+function assLink(l){if(!l||!l.url){close();toast('Assinatura feita. A fatura aparece em instantes em Fazenda > Assinatura.');return}
+ open(`<h2>Fatura da assinatura</h2><p>Valor <b>${brl(l.valor)}</b>, vencimento <b>${dt(l.vencimento)}</b>.</p><p class="mut">Na página do Asaas você escolhe Pix, boleto ou cartão. Assim que o pagamento cair, o app libera sozinho.</p><div class="foot"><div></div><div class="row"><button class="btn" data-close>Fechar</button><a class="btn pri" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir a fatura</a></div></div>`);M.querySelector('[data-close]').onclick=close}
+async function assPagar(){toast('Buscando a fatura…');try{const r=await callF('fatura');if(r.link)assLink(r.link);else if(ASS.me&&!ASS.me.valor||ASS.me?.status==='cancelada')fAssinar();else toast('Nenhuma fatura em aberto agora.')}catch(e){toast(e.message||'Não foi possível buscar a fatura')}}
+function fExtras(){const a=ASS.me;if(!a)return;const P=a.precos;
+ open(`<h2>Acessos extras</h2><form class="form"><label>Quantos acessos extras<input name="extras" type="number" min="0" max="50" value="${num(a.extras)}"></label><p id="exV" class="banner"></p><p class="note">Cada acesso extra é mais uma pessoa (funcionário, agrônomo, sócio) em qualquer uma das suas fazendas. O valor novo vale a partir da próxima fatura.</p>
+ <div class="foot"><div></div><div class="row"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`,sh=>{const f=sh.querySelector('form');
+ const val=()=>{const n=Math.max(0,Math.floor(num(f.extras.value)));sh.querySelector('#exV').innerHTML=`${n} × ${brl(a.ciclo==='YEARLY'?P.extraAnual:P.extraMensal)} = <b>${brl(n*(a.ciclo==='YEARLY'?P.extraAnual:P.extraMensal))}</b> ${a.ciclo==='YEARLY'?'por ano':'por mês'} além do plano`};f.oninput=val;val();
+ sh.querySelector('[data-close]').onclick=close;
+ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.pri');b.disabled=true;try{const r=await callF('alterarExtras',{extras:num(f.extras.value)});ASS.me=null;ASS.err=null;assMe(true);close();toast('Acessos extras: '+r.extras+'. Nova mensalidade '+brl(r.valor))}catch(err){b.disabled=false;toast(err.message||'Não foi possível mudar')}}})}
+async function assCanc(el){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo para cancelar';return}
+ el.disabled=true;try{await callF('cancelar');ASS.me=null;ASS.err=null;assMe(true);toast('Assinatura cancelada. Nenhuma cobrança nova será feita.')}catch(e){el.disabled=false;toast(e.message||'Não foi possível cancelar')}}
+const assLimite=()=>COB&&isDono()&&ASS.me&&ASS.me.status!=='cortesia'&&num(ASS.me.acessosUsados)>=num(ASS.me.acessosLimite);
 function convText(id){const c=TEAM.convites.find(x=>x.id===id)||{};return `Você foi convidado para a fazenda ${farm().nome||''} no app AgroSafra. Crie sua conta em ${location.origin} usando o e-mail ${c.email||id}.`}
 const abaChecks=sel=>`<div class="checks">${Object.entries(TABS).filter(([k])=>!tabOff(k)||(sel||[]).includes(k)).map(([k,v])=>`<label><input type="checkbox" name="aba" value="${k}"${(sel||[]).includes(k)?' checked':''}> ${v}</label>`).join('')}</div>`;
 const papelSel=p=>`<label>Tipo de acesso<select name="papel"><option value="func"${p!=='admin'?' selected':''}>Funcionário: só as abas marcadas</option><option value="admin"${p==='admin'?' selected':''}>Administrador: vê e altera tudo, inclusive a equipe</option></select></label>`;
@@ -1620,8 +1677,10 @@ function fConvite(){
  <div id="abasBox"><b style="font-size:14px">O que o funcionário pode ver e lançar</b>${abaChecks(['inicio','diesel','chuva','aplicacoes'].filter(t=>!tabOff(t)))}<p class="note">Ele só enxerga no menu os itens marcados; o resto some para ele. Talhões e safras aparecem para todos. Sem Financeiro/Custos ele não vê valores em reais. Abas escondidas da fazenda não aparecem aqui.</p></div>${foot()}</form>`,sh=>{papelWire(sh);
  wire(sh,async fd=>{const em=String(fd.get('email')).trim().toLowerCase();
   if(TEAM.membros.some(m=>(m.email||'').toLowerCase()===em)){toast('Essa pessoa já está na equipe.');throw new Error('dup')}
+  if(assLimite()){toast('Seu plano já tem '+ASS.me.acessosLimite+' pessoa(s) além de você. Adicione um acesso extra em Fazenda > Assinatura.');throw new Error('limite')}
   const papel=fd.get('papel'),abas=papel==='admin'?[]:fd.getAll('aba');
   try{await wait(FBX.F.setDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',em),{email:em,papel,abas,fazenda:farm().nome||'',por:ME.email,criado:Date.now()}))}catch(e){toast('Não foi possível convidar ('+errMsg(e)+')');throw e}
+  if(ASS.me)ASS.me.acessosUsados=num(ASS.me.acessosUsados)+1;
   setTimeout(()=>{open(`<h2>Convite criado</h2><p>Mande esta mensagem para a pessoa:</p><textarea readonly style="min-height:110px">${esc(convText(em))}</textarea><div class="foot"><div></div><div class="row"><button class="btn" data-close>Fechar</button><button class="btn pri" id="cpc">Copiar</button></div></div>`);M.querySelector('[data-close]').onclick=close;M.querySelector('#cpc').onclick=async()=>{try{await navigator.clipboard.writeText(convText(em));toast('Copiado')}catch(e){}}},50)})})}
 function fMembro(id){
  const m=TEAM.membros.find(x=>x.id===id);if(!m)return;const dono=id===farm().dono,eu=id===ME.uid;
@@ -1902,6 +1961,7 @@ document.addEventListener('click',async e=>{
  if(a==='selT')selT(id);
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
+ else if(a==='assinar')fAssinar();else if(a==='assPagar')assPagar();else if(a==='assExtras')fExtras();else if(a==='assCanc')assCanc(el);else if(a==='assRe'){ASS.err=null;assMe(true)}
  else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
