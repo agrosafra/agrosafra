@@ -246,6 +246,7 @@ body.locked .app{display:none}
    <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
+   <a href="#" data-v="instalar" data-inst="1" id="navInst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>Instalar o app</a>
    <a href="#" data-v="atualizar" data-upd="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</a>
   </nav>
   <div class="status" id="status">Conectando…</div>
@@ -659,7 +660,7 @@ const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCus
 function view(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
- const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=!(a.dataset.v==='fazenda'||a.dataset.v==='atualizar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
+ const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=!(a.dataset.v==='fazenda'||a.dataset.v==='atualizar'||a.dataset.v==='instalar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
  document.body.className=(document.body.classList.contains('locked')?'locked ':'')+(S.fid?Object.keys(TABS).filter(t=>!can(t)).map(t=>'no-'+t).concat(Object.keys(MENU_TABS).filter(tabOff).map(t=>'off-'+t)).join(' '):'');
  const sf=$('#selFarm'),ss=$('#selSafra');
  sf.innerHTML=S.farms.map(f=>`<option value="${esc(f.id)}"${f.id===S.fid?' selected':''}>${esc(f.nome)}</option>`).join('')||'<option>—</option>';
@@ -2053,6 +2054,68 @@ $('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
  try{const found=parseGeo(await f.text(),f.name);found.length?fImport(found):toast('Nenhum polígono encontrado no arquivo.')}catch(err){toast('Não consegui ler o arquivo.')}});
 window.addEventListener('hashchange',render);
 init();
+}
+</script>
+<div class="inst" id="inst" hidden role="dialog" aria-modal="true" aria-labelledby="instT"></div>
+<style>
+.inst{position:fixed;inset:0;z-index:90;background:rgba(4,10,40,.72);display:grid;grid-template-columns:minmax(0,440px);justify-content:center;align-items:end;padding:16px}
+@media(min-width:700px){.inst{align-items:center}}
+.inst .ib{background:var(--card,#fff);color:var(--ink,#14201a);border-radius:20px;max-width:440px;width:100%;padding:22px;display:grid;gap:14px;max-height:90vh;overflow:auto}
+.inst .ih{display:flex;gap:12px;align-items:center}
+.inst .ih img{width:56px;height:56px;border-radius:14px;flex:none}
+.inst h2{margin:0;font-size:22px}
+.inst ol{margin:0;padding-left:22px;display:grid;gap:10px}
+.inst li{line-height:1.45}
+.inst .ico{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid var(--line,#ddd);border-radius:8px;vertical-align:middle;margin:0 2px}
+.inst .ico svg{width:18px;height:18px}
+.inst .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.inst .tabs button{flex:1;min-width:0;padding:0 8px}
+.inst .ib *{min-width:0}
+.inst .tabs .on{background:var(--gd,#040a28);color:#fff;border-color:var(--gd,#040a28)}
+.inst .ok{background:#e6f2ea;color:#14532d;border-radius:12px;padding:12px}
+.inst .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<script>
+{
+const box=document.getElementById('inst');
+const ua=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/.test(ua);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let pedido=null,feito=false,aba=isIOS?'iphone':isAndroid?'android':'pc';
+const shareIco='<span class="ico" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span>';
+const dotsIco='<span class="ico" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span>';
+const instIco='<span class="ico" aria-label="Instalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6M9 10.5l3 3 3-3M8 21h8"/></svg></span>';
+const plusIco='<span class="ico" aria-label="Adicionar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>';
+function corpo(){
+ if(feito||standalone())return '<p class="ok">Pronto! O ícone do AgroSafra está na tela inicial. Abra por ele para usar como aplicativo.</p>';
+ if(aba==='iphone')return `<ol><li>Abra esta página no <b>Safari</b>.</li><li>Toque em ${shareIco} <b>Compartilhar</b>. Nas versões novas do iPhone ele fica no menu ${dotsIco} ao lado do endereço.</li><li>Role e toque em ${plusIco} <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. O ícone aparece na tela inicial.</li></ol>`;
+ if(pedido)return `<p>Toque no botão abaixo e confirme. O ícone vai direto para a tela inicial${aba==='pc'?' ou para a área de trabalho':''}.</p><button class="btn pri" id="instGo" type="button">Instalar o AgroSafra</button>`;
+ if(aba==='android')return `<ol><li>Abra esta página no <b>Chrome</b>.</li><li>Toque no menu ${dotsIco} no canto de cima.</li><li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li><li>Confirme em <b>Instalar</b>. O ícone aparece na tela inicial.</li></ol>`;
+ const mac=/Macintosh/.test(ua)&&!/Chrome|Edg|Firefox/.test(ua), ff=/Firefox/.test(ua);
+ if(mac)return `<ol><li>No Safari, clique em <b>Arquivo</b> no menu de cima.</li><li>Clique em <b>Adicionar ao Dock</b> e depois em <b>Adicionar</b>.</li><li>O AgroSafra aparece no Dock e no Launchpad, como um programa.</li></ol><p class="note">Precisa do macOS Sonoma ou mais novo. Também dá para instalar pelo Chrome.</p>`;
+ if(ff)return `<p>O Firefox não instala aplicativos de site. Abra <b>${location.host}</b> no <b>Chrome</b> ou no <b>Edge</b> e clique em Instalar.</p>`;
+ return `<ol><li>Use o <b>Chrome</b> ou o <b>Edge</b>.</li><li>Clique no ícone de instalar ${instIco} no fim da barra de endereço. Se não aparecer, abra o menu ${dotsIco} e procure <b>Instalar AgroSafra</b> (no Chrome fica em <b>Transmitir, salvar e compartilhar</b>).</li><li>Confirme em <b>Instalar</b>. O AgroSafra abre em janela própria e ganha atalho na área de trabalho e no menu Iniciar.</li></ol>`;
+}
+function abre(){
+ box.innerHTML=`<div class="ib"><div class="ih"><img src="img/icone-192.png" alt=""><div><h2 id="instT">Instalar o AgroSafra</h2><span>Fica com ícone na tela inicial ou na área de trabalho, como um programa.</span></div></div>
+ <div class="tabs"><button type="button" class="btn sm ${aba==='android'?'on':''}" data-ia="android">Android</button><button type="button" class="btn sm ${aba==='iphone'?'on':''}" data-ia="iphone">iPhone</button><button type="button" class="btn sm ${aba==='pc'?'on':''}" data-ia="pc">Computador</button></div>
+ ${corpo()}<div class="row"><button type="button" class="btn" data-ix="1">Fechar</button></div></div>`;
+ box.hidden=false;
+}
+function fecha(){box.hidden=true;const u=new URL(location.href);if(u.searchParams.has('instalar')){u.searchParams.delete('instalar');history.replaceState(null,'',u.pathname+u.search+u.hash)}}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;if(!box.hidden&&aba!=='iphone')abre()});
+window.addEventListener('appinstalled',()=>{feito=true;pedido=null;if(!box.hidden)abre()});
+box.addEventListener('click',async e=>{
+ if(e.target===box||e.target.closest('[data-ix]'))return fecha();
+ const t=e.target.closest('[data-ia]');if(t){aba=t.dataset.ia;return abre()}
+ if(e.target.closest('#instGo')&&pedido){const p=pedido;pedido=null;p.prompt();try{const r=await p.userChoice;if(r.outcome==='accepted')feito=true}catch(err){}abre()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)fecha()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-inst]');if(!a)return;e.preventDefault();e.stopPropagation();abre()},true);
+const nav=document.getElementById('navInst');if(nav&&standalone())nav.remove();
+const q=new URLSearchParams(location.search).get('instalar');
+if(q!==null){if(q==='android'||q==='iphone'||q==='pc')aba=isIOS?'iphone':isAndroid?'android':'pc';if(standalone())fecha();else abre()}
 }
 </script>
 </body>
