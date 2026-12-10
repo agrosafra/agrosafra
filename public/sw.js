@@ -1,4 +1,4 @@
-// AgroSafra: guarda o app no aparelho para abrir e funcionar sem internet.
+// AgroSafraPro: guarda o app no aparelho para abrir e funcionar sem internet.
 // Página e config: busca na rede primeiro (para pegar versão nova) e cai no que está guardado sem sinal.
 // Bibliotecas (Firebase, Leaflet): guardadas na primeira visita. Satélite: guarda só os pedaços já vistos.
 // Dados (Firestore) não passam por aqui: o próprio Firebase guarda e envia quando o sinal volta.

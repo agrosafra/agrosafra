@@ -5,7 +5,7 @@ service firebase.storage {
       function mem() {
         return firestore.get(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid)).data;
       }
-      // Suporte do AgroSafra só enquanto o prazo liberado pelo dono valer; só altera se ele permitiu
+      // Suporte do AgroSafraPro só enquanto o prazo liberado pelo dono valer; só altera se ele permitiu
       function member() {
         return request.auth != null && request.auth.token.email_verified == true
           && firestore.exists(/databases/(default)/documents/fazendas/$(fid)/membros/$(request.auth.uid))

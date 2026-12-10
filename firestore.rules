@@ -5,7 +5,7 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function myEmail() { return request.auth.token.email.lower(); }
     function memPath(fid) { return /databases/$(database)/documents/fazendas/$(fid)/membros/$(me()); }
-    // Suporte do AgroSafra: acesso liberado pelo dono por prazo (campo ate, em ms); vencido = sem acesso
+    // Suporte do AgroSafraPro: acesso liberado pelo dono por prazo (campo ate, em ms); vencido = sem acesso
     function memOk(fid) { let r = get(memPath(fid)).data; return r.papel != 'suporte' || r.ate > request.time.toMillis(); }
     function isMember(fid) { return signed() && exists(memPath(fid)) && memOk(fid); }
     function supOk(d) { return d.papel != 'suporte' || (d.ate is int && d.ate <= request.time.toMillis() + 31 * 86400000 && d.edita is bool); }
