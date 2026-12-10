@@ -19,7 +19,7 @@ service cloud.firestore {
     function liberada(fid) { return liberadaDe(farm(fid).dono); }
     function farmAfter(fid) { return getAfter(/databases/$(database)/documents/fazendas/$(fid)).data; }
     function tabOf(col) {
-      return col == 'manejos' ? 'manejo' : (col == 'chuvas' ? 'chuva' : (col == 'extrato' ? 'banco' : (col == 'talhoes' ? 'mapa' : ((col == 'receitas' || col == 'contas') ? 'financeiro' : ((col == 'insumos' || col == 'estoque') ? 'estoque' : col)))));
+      return col == 'manejos' ? 'manejo' : (col == 'chuvas' ? 'chuva' : (col == 'extrato' ? 'banco' : (col == 'talhoes' ? 'mapa' : ((col == 'receitas' || col == 'contas') ? 'financeiro' : ((col == 'insumos' || col == 'estoque') ? 'estoque' : (col == 'fiscal' ? 'notas' : col))))));
     }
     // Aplicações grava operações (manejos) e consulta o estoque; Financeiro lança despesas (custos)
     function extraTab(col) {
@@ -82,10 +82,11 @@ service cloud.firestore {
         allow read: if !(col in ['membros', 'convites', 'acessos', 'uso'])
           && ((col in ['talhoes', 'safras'] && isMember(fid)) || canTab(fid, tabOf(col)) || canTab(fid, extraTab(col))
               || (col in ['insumos', 'estoque'] && canTab(fid, 'aplicacoes')));
-        allow create, update: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
+        // fiscal/emitente (dados do emitente, numeração e NSU): só as funções fiscal-* gravam
+        allow create, update: if !(col in ['membros', 'convites', 'acessos', 'uso', 'fiscal']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
           && liberada(fid);
         // Excluir continua possível para o dono mesmo com a assinatura vencida (ex.: apagar a fazenda e os dados)
-        allow delete: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
+        allow delete: if !(col in ['membros', 'convites', 'acessos', 'uso', 'fiscal']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
           && (liberada(fid) || farm(fid).dono == me());
       }
     }
