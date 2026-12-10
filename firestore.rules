@@ -12,6 +12,11 @@ service cloud.firestore {
     function role(fid) { return get(memPath(fid)).data; }
     function isAdmin(fid) { return isMember(fid) && role(fid).papel == 'admin'; }
     function farm(fid) { return get(/databases/$(database)/documents/fazendas/$(fid)).data; }
+    // Assinatura do dono (gravada só pelas funções de cobrança). Vencida = fazenda em modo somente leitura.
+    // Sem documento = conta antiga, ainda liberada (as contas novas ganham o documento do teste grátis ao serem criadas).
+    function assinPath(uid) { return /databases/$(database)/documents/assinaturas/$(uid); }
+    function liberadaDe(uid) { return !exists(assinPath(uid)) || get(assinPath(uid)).data.ate > request.time.toMillis(); }
+    function liberada(fid) { return liberadaDe(farm(fid).dono); }
     function farmAfter(fid) { return getAfter(/databases/$(database)/documents/fazendas/$(fid)).data; }
     function tabOf(col) {
       return col == 'manejos' ? 'manejo' : (col == 'chuvas' ? 'chuva' : (col == 'extrato' ? 'banco' : (col == 'talhoes' ? 'mapa' : ((col == 'receitas' || col == 'contas') ? 'financeiro' : ((col == 'insumos' || col == 'estoque') ? 'estoque' : col)))));
@@ -39,18 +44,19 @@ service cloud.firestore {
     // Fazenda
     match /fazendas/{fid} {
       allow read: if isMember(fid);
-      allow create: if signed() && request.resource.data.dono == me();
-      allow update: if isAdmin(fid) && request.resource.data.dono == resource.data.dono;
+      allow create: if signed() && request.resource.data.dono == me() && liberadaDe(me());
+      allow update: if isAdmin(fid) && request.resource.data.dono == resource.data.dono && liberada(fid);
       allow delete: if signed() && resource.data.dono == me();
 
       // Equipe
       match /membros/{uid} {
         allow read: if uid == me() && signed() || isAdmin(fid);
         allow create: if signed() && validMember(uid) && (
-          isAdmin(fid)
+          (isAdmin(fid) && (liberada(fid) || request.resource.data.papel == 'suporte'))
           || (uid == me() && request.resource.data.papel == 'admin' && farmAfter(fid).dono == me())
           || (uid == me() && inviteOk(fid)));
         allow update: if isAdmin(fid) && validMember(uid)
+          && (liberada(fid) || request.resource.data.papel == 'suporte')
           && (uid != farm(fid).dono || request.resource.data.papel == 'admin');
         allow delete: if (isAdmin(fid) && uid != farm(fid).dono) || (signed() && uid == me());
       }
@@ -59,6 +65,7 @@ service cloud.firestore {
       match /convites/{email} {
         allow read, delete: if isAdmin(fid) || (signed() && email == myEmail());
         allow create, update: if isAdmin(fid) && request.resource.data.email == email
+          && (liberada(fid) || request.resource.data.papel == 'suporte')
           && request.resource.data.papel in ['admin', 'func', 'suporte'] && request.resource.data.abas is list
           && supOk(request.resource.data);
       }
@@ -75,8 +82,17 @@ service cloud.firestore {
         allow read: if !(col in ['membros', 'convites', 'acessos', 'uso'])
           && ((col in ['talhoes', 'safras'] && isMember(fid)) || canTab(fid, tabOf(col)) || canTab(fid, extraTab(col))
               || (col in ['insumos', 'estoque'] && canTab(fid, 'aplicacoes')));
-        allow write: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)));
+        allow create, update: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
+          && liberada(fid);
+        // Excluir continua possível para o dono mesmo com a assinatura vencida (ex.: apagar a fazenda e os dados)
+        allow delete: if !(col in ['membros', 'convites', 'acessos', 'uso']) && (canTabW(fid, tabOf(col)) || canTabW(fid, extraTab(col)))
+          && (liberada(fid) || farm(fid).dono == me());
       }
+    }
+
+    // Assinatura: qualquer pessoa logada vê a situação (para o app mostrar o aviso de somente leitura); só as funções gravam
+    match /assinaturas/{uid} {
+      allow read: if signed();
     }
 
     // Consultas de "minhas fazendas" e "meus convites"
