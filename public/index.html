@@ -223,6 +223,19 @@ body.locked .app{display:none}
 .mkg{display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:start}
 @media (max-width:900px){.mkg{grid-template-columns:minmax(0,1fr)}}
 .mkg select[data-mket]{min-width:140px}.mkg td:nth-child(3){white-space:nowrap}.mkw a.btn{text-decoration:none;color:inherit}
+.aplLeg{gap:14px;margin-bottom:12px;font-size:14px}.aplLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.aplGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.apc{display:grid;gap:10px;cursor:pointer;align-content:start}.apc:hover{border-color:var(--g)}
+.aplSeq{display:flex;gap:4px}.aplSeq span{flex:1;height:8px;border-radius:4px}
+.aplLn{font-size:14px;color:var(--mut)}.aplLn b{color:var(--ink)}.aplLn b.neg{color:var(--hot)}
+.aplFt{justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-size:14px}.aplFt .lk{padding:0;text-decoration:none}
+.aplB{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}
+.aplL .list li.on{background:var(--soft);box-shadow:inset 4px 0 var(--g);padding-left:12px}
+.aplIt{display:grid;grid-template-columns:74px 20px minmax(0,1fr);gap:10px}
+.aplDt{display:flex;flex-direction:column;font-size:15px;line-height:1.3;padding-top:12px}.aplDt .mut{font-size:13px}
+.aplMk{display:flex;flex-direction:column;align-items:center;padding-top:16px}.aplMk i{width:14px;height:14px;border-radius:50%;flex:none}.aplMk::after{content:'';flex:1;width:2px;background:var(--line);margin-top:4px}
+.aplIt>.card{margin-bottom:12px;padding:12px 14px}.aplIt.pl>.card{border-style:dashed}.aplIt>.card:hover{border-color:var(--g)}
+@media (max-width:900px){.aplB{grid-template-columns:minmax(0,1fr)}.aplB>.aplL{display:none}.aplIt{grid-template-columns:46px 14px minmax(0,1fr);gap:8px}.aplDt{font-size:14px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1165,18 +1178,66 @@ function fEntrada(id,insId){
    await put('estoque',{id,tipo:aj?'ajuste':'compra',data:fd.get('data'),insumoId:iid,qtd:q,preco:pr,valor:aj?0:+(q*pr).toFixed(2),fornecedor:aj?'':fd.get('fornecedor').trim(),nf:aj?'':fd.get('nf').trim(),pago,pagoEm:pago?(e.pagoEm||fd.get('data')):'',venc:pago?'':(fd.get('venc')||fd.get('data')),contaId:money&&!aj?fd.get('contaId'):(e.contaId||''),obs:aj?fd.get('obs'):'',descricao:'Compra de '+(i.nome||'insumo')+' · '+fq(q,i.unid),criado:e.criado||Date.now()})},()=>del('estoque',id))})}
 
 /* ---------- aplicações de defensivos ---------- */
+const APL_CLS={'Herbicida':'#d9a521','Inseticida':'#c4521d','Fungicida':'#2f7fc1','Dessecação':'#8d6e63','Foliar / nutrição':'#3aa36a','Tratamento de sementes':'#7e57c2','Outro':'#8a978e'};
+const aplCls=m=>APL_CLS[m.classe]?m.classe:m.tipo==='Dessecação'?'Dessecação':m.tipo==='Tratamento de sementes'?'Tratamento de sementes':'Outro';
+const aplHa=m=>sum((m.produtos||[]).map(p=>num(p.dose)*num(p.preco)));
+const aplProd=m=>(m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join(' + ');
+const aplCond=m=>[m.maquina,m.operador,num(m.calda)?'calda '+fn(num(m.calda))+' L/ha':'',num(m.vento)?'vento '+fn(num(m.vento))+' km/h':'',num(m.temp)?fn(num(m.temp))+' °C':'',num(m.umid)?'umidade '+fn(num(m.umid),0)+'%':''].filter(Boolean).join(' · ');
+const diasDe=d=>d?Math.round((Date.parse(today())-Date.parse(d))/864e5):null;
+const haDias=n=>n==null?'':n===0?'hoje':n<0?'em '+(-n)+(n===-1?' dia':' dias'):'há '+n+(n===1?' dia':' dias');
+function aplTals(){const s=safra(S.sid);return S.data.talhoes.filter(t=>!s||(s.talhoes||[]).includes(t.id)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}))}
+// Aplicações de um talhão na safra escolhida: realizadas (mais nova primeiro), planejadas e custo no talhão.
+function aplTal(t){
+ const ms=S.data.manejos.filter(m=>APL_TIPOS.includes(m.tipo)&&(!S.sid||m.safraId===S.sid)&&(m.talhoes||[]).includes(t.id)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ const real=ms.filter(m=>m.status!=='planejado'),plan=ms.filter(m=>m.status==='planejado').sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+ const fr=m=>{const a=sum((m.talhoes||[]).map(i=>num(T(i)?.area)));return a?Math.min(1,manArea(m)/a):1};
+ return {ms,real,plan,cha:sum(real.map(aplHa)),tot:sum(real.map(m=>aplHa(m)*num(t.area)*fr(m))),ult:real[0],prox:plan[0]}}
+function aplPlantio(t){const s=safra(S.sid);if(!s)return null;return S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Plantio'&&m.status!=='planejado'&&(m.talhoes||[]).includes(t.id)).map(m=>m.data).filter(Boolean).sort()[0]||null}
 function vApl(){
  const money=showMoney();const ms=S.data.manejos.filter(m=>APL_TIPOS.includes(m.tipo)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
- const f=vApl.f||'';const ls=ms.filter(m=>!f||(f==='planejado'?m.status==='planejado':m.status!=='planejado'));const real=ms.filter(m=>m.status!=='planejado');
- const s=safra(S.sid),area=s?stats(s).area:0,cus=sum(real.map(manIns));
- const chip=(k,t)=>`<button class="btn sm ${f===k?'pri':''}" data-act="aplF" data-id="${k}">${t}</button>`;
- return `<div class="head"><div><h1>Aplicações</h1><p>Defensivos aplicados ${S.sid?'na safra '+esc(s?.nome||''):'em todas as safras'}</p></div><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>
- <div class="kpis"><div class="kpi"><span>Realizadas</span><b>${real.length}</b><small>${fn(sum(real.map(manArea)))} ha aplicados</small></div><div class="kpi"><span>Planejadas</span><b>${ms.length-real.length}</b></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${bk(cus)}</b><small>${area?brl(cus/area)+'/ha da safra':''}</small></div>`:''}<div class="kpi"><span>Última</span><b>${real[0]?dt(real[0].data):'—'}</b><small>${real[0]?esc(tl(real[0].talhoes)):''}</small></div></div>
- <div class="row" style="margin-bottom:12px">${chip('','Todas')}${chip('feito','Realizadas')}${chip('planejado','Planejadas')}</div>
- <div class="card scroll">${ls.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Talhões</th><th>Produtos e doses</th><th>Alvo</th><th class="num">Área</th>${money?'<th class="num">Custo</th>':''}<th>Situação</th><th class="xc"></th></tr></thead><tbody>${ls.map(m=>`<tr class="clk" data-act="aplic" data-id="${esc(m.id)}"><td>${dt(m.data)}</td><td><b>${esc(m.tipo)}</b></td><td>${esc(tl(m.talhoes))}</td><td>${esc((m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join('; '))}</td><td>${esc(m.alvo||'')}</td><td class="num">${fn(manArea(m))} ha</td>${money?`<td class="num">${brl(manIns(m))}</td>`:''}<td><span class="tag ${m.status==='planejado'?'plan':''}">${m.status==='planejado'?'Planejada':'Realizada'}</span></td><td class="xc">${delBtn('manejos',m.id)}</td></tr>`).join('')}</tbody></table>`
- :`<div class="empty"><h2>Nenhuma aplicação</h2><p>Registre cada pulverização com os produtos e doses. O estoque baixa sozinho e o custo vai para a safra.</p><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>`}</div>`;
-}
-function fAplic(id){
+ const real=ms.filter(m=>m.status!=='planejado');const s=safra(S.sid),area=s?stats(s).area:0,cus=sum(real.map(manIns));
+ const t=vApl.t&&T(vApl.t);if(vApl.m!=='lista'&&t)return vAplTal(t,money);
+ const modo=`<div class="row" style="margin-bottom:12px"><button class="btn sm ${vApl.m!=='lista'?'pri':''}" data-act="aplM" data-id="">Por talhão</button><button class="btn sm ${vApl.m==='lista'?'pri':''}" data-act="aplM" data-id="lista">Lista de todas</button></div>`;
+ const head=`<div class="head"><div><h1>Aplicações</h1><p>${vApl.m==='lista'?'Defensivos aplicados':'Por talhão'} · ${S.sid?'safra '+esc(s?.nome||''):'todas as safras'}</p></div><div class="row">${vApl.m!=='lista'&&ms.length?'<button class="btn" data-act="aplPdf" data-id="">PDF por talhão</button>':''}<button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div></div>
+ <div class="kpis"><div class="kpi"><span>Realizadas</span><b>${real.length}</b><small>${fn(sum(real.map(manArea)))} ha aplicados</small></div><div class="kpi"><span>Planejadas</span><b>${ms.length-real.length}</b></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${bk(cus)}</b><small>${area?brl(cus/area)+'/ha da safra':''}</small></div>`:''}<div class="kpi"><span>Última</span><b>${real[0]?dt(real[0].data):'—'}</b><small>${real[0]?esc(tl(real[0].talhoes)):''}</small></div></div>${modo}`;
+ const vazio=`<div class="empty"><h2>Nenhuma aplicação</h2><p>Registre cada pulverização com os produtos e doses. O estoque baixa sozinho e o custo vai para a safra.</p><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>`;
+ if(vApl.m==='lista'){
+  const f=vApl.f||'';const ls=ms.filter(m=>!f||(f==='planejado'?m.status==='planejado':m.status!=='planejado'));
+  const chip=(k,tt)=>`<button class="btn sm ${f===k?'pri':''}" data-act="aplF" data-id="${k}">${tt}</button>`;
+  return head+`<div class="row" style="margin-bottom:12px">${chip('','Todas')}${chip('feito','Realizadas')}${chip('planejado','Planejadas')}</div>
+ <div class="card scroll">${ls.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Talhões</th><th>Produtos e doses</th><th>Alvo</th><th class="num">Área</th>${money?'<th class="num">Custo</th>':''}<th>Situação</th><th class="xc"></th></tr></thead><tbody>${ls.map(m=>`<tr class="clk" data-act="aplic" data-id="${esc(m.id)}"><td>${dt(m.data)}</td><td><b>${esc(m.tipo)}</b></td><td>${esc(tl(m.talhoes))}</td><td>${esc((m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join('; '))}</td><td>${esc(m.alvo||'')}</td><td class="num">${fn(manArea(m))} ha</td>${money?`<td class="num">${brl(manIns(m))}</td>`:''}<td><span class="tag ${m.status==='planejado'?'plan':''}">${m.status==='planejado'?'Planejada':'Realizada'}</span></td><td class="xc">${delBtn('manejos',m.id)}</td></tr>`).join('')}</tbody></table>`:vazio}</div>`}
+ const tals=aplTals();if(!tals.length)return head+`<div class="card"><div class="empty"><h2>Nenhum talhão nesta safra</h2><p>Desenhe os talhões no Mapa e coloque-os na safra para ver as aplicações de cada um.</p></div></div>`;
+ const cls=[...new Set(ms.map(aplCls))];
+ const leg=cls.length?`<div class="row aplLeg mut">${Object.keys(APL_CLS).filter(c=>cls.includes(c)).map(c=>`<span><i style="background:${APL_CLS[c]}"></i>${c==='Outro'?'Sem finalidade':c}</span>`).join('')}</div>`:'';
+ const cards=tals.map(t=>{const a=aplTal(t),d=diasDe(a.ult?.data);const seq=[...a.ms].reverse();
+  return `<div class="card apc clk" data-act="aplT" data-id="${esc(t.id)}"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h3><span class="dot" style="background:${colOf(cultOf(t))}"></span> ${esc(t.nome)}</h3><span class="mut">${[cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha'].filter(Boolean).map(esc).join(' · ')}</span></div>${a.ult?`<span class="tag ${d>=15?'plan':''}">${haDias(d)}</span>`:''}</div>
+  <div class="aplSeq">${seq.length?seq.map(m=>`<span title="${esc(dt(m.data)+' · '+aplCls(m))}" style="background:${APL_CLS[aplCls(m)]};opacity:${m.status==='planejado'?.35:1}"></span>`).join(''):'<span style="background:var(--line)"></span>'}</div>
+  <div class="aplLn">${a.ult?`<b>Última:</b> ${dt(a.ult.data).slice(0,5)} · ${esc(aplCls(a.ult)==='Outro'?a.ult.tipo:aplCls(a.ult))} · ${esc(aplProd(a.ult)||'sem produtos')}`:'Nenhuma aplicação realizada'}</div>
+  <div class="aplLn">${a.prox?`<b class="neg">Próxima:</b> ${dt(a.prox.data).slice(0,5)} · ${esc(aplCls(a.prox)==='Outro'?a.prox.tipo:aplCls(a.prox))} · ${esc(aplProd(a.prox)||'sem produtos')}`:'Nenhuma planejada'}</div>
+  <div class="row aplFt"><span class="mut">${a.real.length} ${a.real.length===1?'aplicação':'aplicações'}${money&&a.real.length?' · '+brl(a.cha)+'/ha':''}</span><span class="lk">Abrir caderno ›</span></div></div>`}).join('');
+ return head+leg+`<div class="aplGrid">${cards}</div>`}
+function vAplTal(t,money){
+ const s=safra(S.sid),a=aplTal(t),pl=aplPlantio(t),dap=diasDe(pl);
+ const lista=aplTals();if(!lista.includes(t))lista.unshift(t);
+ const li=lista.map(x=>{const b=aplTal(x),d=diasDe(b.ult?.data);return `<li class="clk${x===t?' on':''}" data-act="aplT" data-id="${esc(x.id)}"><span><b>${esc(x.nome)}</b><br><span class="mut">${fn(num(x.area))} ha · ${b.real.length} ${b.real.length===1?'aplicação':'aplicações'}</span></span>${b.ult?`<span class="tag ${d>=15?'plan':''}">${d===0?'hoje':d>0?d+' d':'—'}</span>`:''}</li>`}).join('');
+ const tlh=a.ms.map(m=>{const pln=m.status==='planejado',c=APL_CLS[aplCls(m)],d=diasDe(m.data),cond=aplCond(m);
+  return `<div class="aplIt${pln?' pl':''}"><div class="aplDt"><b>${dt(m.data).slice(0,5)}</b><span class="mut">${pln?'planejada':haDias(d)}</span></div><div class="aplMk"><i style="background:${c};${pln?'outline:2px dashed '+c+';outline-offset:2px;opacity:.55':''}"></i></div>
+  <div class="card clk" data-act="aplic" data-id="${esc(m.id)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}${m.alvo?` <span class="mut">· ${esc(m.alvo)}</span>`:''}${pln?' <span class="tag plan">Planejada</span>':''}</b>${money?`<span class="num"><b>${brl(aplHa(m))}/ha</b></span>`:''}</div>
+  <div style="font-size:15px;margin-top:4px">${esc(aplProd(m)||'Sem produtos')}${(m.produtos||[]).length?' <span class="mut">por ha</span>':''}</div>${cond?`<div class="mut" style="font-size:13px;margin-top:4px">${esc(cond)}</div>`:''}${m.obs?`<div class="mut" style="font-size:13px;margin-top:2px">${esc(m.obs)}</div>`:''}</div></div>`}).join('');
+ // tabela só para o PDF do talhão (fica fora da tela)
+ return `<div class="head"><div><h1>Aplicações</h1><p>Talhão ${esc(t.nome)} · ${S.sid?'safra '+esc(s?.nome||''):'todas as safras'}</p></div><div class="row"><button class="btn" data-act="aplT" data-id="">‹ Todos os talhões</button></div></div>
+ <div class="aplB"><div class="card aplL"><h3 style="margin-bottom:6px">Talhões</h3><ul class="list">${li}</ul></div>
+ <div><div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h2>${esc(t.nome)}</h2><span class="mut">${[cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha',pl?'plantio '+dt(pl)+(dap>=0?' · '+dap+' dias':''):''].filter(Boolean).map(esc).join(' · ')}</span></div><div class="row">${a.ms.length?`<button class="btn sm" data-act="aplPdf" data-id="${esc(t.id)}">PDF do talhão</button>`:''}<button class="btn sm pri" data-act="aplNT" data-id="${esc(t.id)}">+ Aplicação neste talhão</button></div></div>
+ <div class="kpis" style="margin:12px 0 0"><div class="kpi"><span>Realizadas</span><b>${a.real.length}</b><small>${a.ult?'última '+haDias(diasDe(a.ult.data)):''}</small></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${brl(a.cha)}/ha</b><small>${bk(a.tot)} no talhão</small></div>`:''}<div class="kpi"><span>Próxima</span><b class="${a.prox?'neg':''}">${a.prox?dt(a.prox.data).slice(0,5):'—'}</b><small>${a.prox?esc(aplCls(a.prox)==='Outro'?a.prox.tipo:aplCls(a.prox)):'nenhuma planejada'}</small></div></div></div>
+ ${a.ms.length?`<div class="aplTl">${tlh}</div>`:`<div class="card"><div class="empty"><h2>Nenhuma aplicação neste talhão</h2><p>Lance a primeira e ela aparece aqui, com produtos, doses e custo.</p><button class="btn pri" data-act="aplNT" data-id="${esc(t.id)}">+ Aplicação neste talhão</button></div></div>`}</div></div>`}
+// PDF: monta tabelas fora da tela (um talhão ou todos) e usa o mesmo gerador dos relatórios.
+async function aplPdf(btn,tid){
+ const money=showMoney(),s=safra(S.sid),tals=tid?[T(tid)].filter(Boolean):aplTals();
+ const box=document.createElement('div');box.style.cssText='position:absolute;left:-20000px;top:0;width:1100px';
+ box.innerHTML=tals.map(t=>{const a=aplTal(t);if(!a.ms.length)return '';const ms=[...a.ms].reverse();
+  return `<h3>${esc(t.nome)} · ${esc([cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha'].filter(Boolean).join(' · '))}${money?' · '+brl(a.cha)+'/ha realizado':''}</h3><table><thead><tr><th>Data</th><th>Situação</th><th>Aplicação</th><th>Produtos e doses por ha</th><th>Alvo</th><th>Condições</th>${money?'<th class="num">R$/ha</th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td>${dt(m.data)}</td><td>${m.status==='planejado'?'Planejada':'Realizada'}</td><td>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}</td><td>${esc(aplProd(m))}</td><td>${esc(m.alvo||'')}</td><td>${esc(aplCond(m))}</td>${money?`<td class="num">${brl(aplHa(m))}</td>`:''}</tr>`).join('')}</tbody></table>`}).join('');
+ main.appendChild(box);try{await indPdf(btn)}finally{box.remove()}}
+function fAplic(id,preT){
  const m=S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id||'',produtos:[{}]};
  const sObj=safra(m.safraId);const money=showMoney();
  const insOpts=sel=>[...S.data.insumos].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.nome)}</option>`).join('');
@@ -1184,7 +1245,7 @@ function fAplic(id){
  const maqs=S.data.maquinas.filter(x=>x.situacao!=='Vendida').map(x=>x.nome);
  open(`<h2>${id?'Editar aplicação':'Nova aplicação'}</h2><form class="form">
  <div class="f2"><label>Tipo<select name="tipo">${APL_TIPOS.map(t=>`<option${t===m.tipo?' selected':''}>${t}</option>`).join('')}</select></label><label>Data<input type="date" name="data" value="${esc(m.data)}"></label><label>Situação<select name="status"><option value="realizado">Realizada</option><option value="planejado"${m.status==='planejado'?' selected':''}>Planejada</option></select></label></div>
- <label>Safra<select name="safraId">${safraOpts(m.safraId)}</select></label>
+ <div class="f2"><label>Finalidade<select name="classe"><option value="">—</option>${Object.keys(APL_CLS).filter(c=>c!=='Outro').map(c=>`<option${c===m.classe?' selected':''}>${c}</option>`).join('')}</select></label><label>Safra<select name="safraId">${safraOpts(m.safraId)}</select></label></div>
  <div><b style="font-size:14px">Talhões</b>${talChecks(m.talhoes||[])}</div>
  <div class="f2"><label>Área aplicada (ha)<input name="area" inputmode="decimal" value="${esc(m.area||'')}"></label><label>Alvo<input name="alvo" value="${esc(m.alvo)}" placeholder="Praga, doença ou planta daninha"></label></div>
  <div><b style="font-size:14px">Produtos e doses por hectare</b><div id="pw" class="grid" style="gap:8px;margin-top:6px">${(m.produtos?.length?m.produtos:[{}]).map(row).join('')}</div><button type="button" class="btn sm" id="addP" style="margin-top:6px">+ Produto</button></div>
@@ -1205,10 +1266,10 @@ function fAplic(id){
   sh.querySelector('#addP').onclick=()=>{pw.insertAdjacentHTML('beforeend',row({}));calc()};
   pw.addEventListener('click',e=>{if(e.target.dataset.rm!==undefined){e.target.closest('.prod').remove();calc()}});
   f.addEventListener('input',calc);f.addEventListener('change',calc);
-  if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
+  if(!id&&preT)f.querySelectorAll('[name=t]').forEach(i=>i.checked=i.value===preT);else if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
   f.safraId.addEventListener('change',()=>{const s=safra(f.safraId.value);if(s)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(s.talhoes||[]).includes(i.value));calc()});
   calc();
-  wire(sh,async fd=>{await put('manejos',{...(id?m:{}),id,tipo:fd.get('tipo'),data:fd.get('data'),status:fd.get('status'),safraId:fd.get('safraId')||'',talhoes:fd.getAll('t'),area:num(fd.get('area')),produtos:rd(),servico:num(m.servico),producao:0,alvo:fd.get('alvo').trim(),maquina:fd.get('maquina').trim(),operador:fd.get('operador').trim(),calda:num(fd.get('calda')),vento:num(fd.get('vento')),temp:num(fd.get('temp')),umid:num(fd.get('umid')),obs:fd.get('obs')})},()=>del('manejos',id));
+  wire(sh,async fd=>{await put('manejos',{...(id?m:{}),id,tipo:fd.get('tipo'),data:fd.get('data'),status:fd.get('status'),classe:fd.get('classe')||'',safraId:fd.get('safraId')||'',talhoes:fd.getAll('t'),area:num(fd.get('area')),produtos:rd(),servico:num(m.servico),producao:0,alvo:fd.get('alvo').trim(),maquina:fd.get('maquina').trim(),operador:fd.get('operador').trim(),calda:num(fd.get('calda')),vento:num(fd.get('vento')),temp:num(fd.get('temp')),umid:num(fd.get('umid')),obs:fd.get('obs')})},()=>del('manejos',id));
  })}
 
 /* ---------- financeiro ---------- */
@@ -2055,6 +2116,7 @@ document.addEventListener('click',async e=>{
  else if(a==='maqF'){vMaq.f=id;render()}
  else if(a==='insumo')fInsumo(id||undefined);else if(a==='entrada')fEntrada(id||null);else if(a==='estF'){vEst.f=id;render()}
  else if(a==='aplic')fAplic(id||undefined);else if(a==='aplF'){vApl.f=id;render()}
+ else if(a==='aplT'){vApl.t=id||null;render();window.scrollTo(0,0)}else if(a==='aplM'){vApl.m=id;render()}else if(a==='aplNT')fAplic(undefined,id);else if(a==='aplPdf')aplPdf(el,id);
  else if(a==='ind'){vInd.k=id;render();window.scrollTo(0,0)}
  else if(a==='goInd'){S.sid=id;mem.set('lavoura-sid',id);render()}
  else if(a==='indPm'){vInd.pm=id;render()}
