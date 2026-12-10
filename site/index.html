@@ -161,6 +161,8 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border
 .fund{background:var(--gold);color:#1b1503;border-radius:14px;padding:16px 18px}
 .fund b{font-size:18px}
 .fund p{font-size:15px;margin-top:4px}
+.fund .vagas{display:inline-block;margin-top:8px;background:#1b1503;color:var(--gold);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 form{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(20px,3vw,32px);display:grid;gap:14px}
 form h3{font-size:24px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -328,13 +330,15 @@ footer a{color:#d7dbea}
         <div><b>R$ 12,90</b><span>por mês para cada acesso a mais</span></div>
         <div><b>R$ 29,90</b><span>pacote extra de IA: mais 100 romaneios e 50 perguntas</span></div>
       </div>
-      <div class="fund"><b>Preço de fundador: R$ 39,90 por mês</b><p>Para as 100 primeiras fazendas, travado por 12 meses. E todo mundo começa com 7 dias grátis, sem cartão.</p></div>
+      <div class="fund"><b>Preço de fundador: R$ 39,90 por mês</b><p>Para as 100 primeiras fazendas, travado por 12 meses. E todo mundo começa com 7 dias grátis, sem cartão.</p><span class="vagas" id="vagas" hidden></span></div>
     </div>
     <form id="contato" novalidate>
       <h3>Pedir teste grátis</h3>
       <div class="two"><label for="f-nome">Seu nome<input id="f-nome" name="nome" autocomplete="name" required></label><label for="f-fone">WhatsApp<input id="f-fone" name="fone" type="tel" autocomplete="tel" inputmode="tel"></label></div>
+      <label for="f-email">E-mail<input id="f-email" name="email" type="email" autocomplete="email" inputmode="email"></label>
       <div class="two"><label for="f-cidade">Município e estado<input id="f-cidade" name="cidade"></label><label for="f-area">Área plantada (ha)<input id="f-area" name="area" inputmode="decimal"></label></div>
       <label for="f-msg">O que mais você quer controlar?<textarea id="f-msg" name="msg" placeholder="Ex.: custo por talhão, diesel, contas a pagar"></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
       <button class="btn green" type="submit">Enviar pedido</button>
       <p id="ok" role="status"></p>
       <p class="small">Ou escreva direto para <b>agrosafrax@gmail.com</b></p>
@@ -436,16 +440,37 @@ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platfor
 if(ios)document.getElementById('btnIphone').classList.add('voce');
 if(and){document.getElementById('btnAndroid').classList.add('voce');document.getElementById('passosIos').hidden=true}
 if(!ios&&!and){document.getElementById('btnPc').classList.add('voce');document.getElementById('passosIos').hidden=true}
+// Marketing: guarda de onde a pessoa veio (primeira visita) e manda o pedido para o sistema
+const MKT='https://southamerica-east1-agrosafra-9125a.cloudfunctions.net/marketing-';
+const qs=new URLSearchParams(location.search);
+let org={};try{org=JSON.parse(localStorage.getItem('as-origem')||'{}')}catch(e){}
+const q1=qs.get('origem')||qs.get('utm_source')||qs.get('ref');
+if(q1||!org.origem){let ref='';try{ref=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):''}catch(e){}
+ if(/agrosafrapro/.test(ref))ref='';
+ org={origem:q1||ref||'direto',campanha:qs.get('utm_campaign')||qs.get('cupom')||'',pagina:location.pathname+location.search};
+ try{localStorage.setItem('as-origem',JSON.stringify(org))}catch(e){}}
+fetch(MKT+'vagas').then(r=>r.json()).then(d=>{if(d&&d.restantes>0){const e=document.getElementById('vagas');e.textContent=d.restantes===1?'Resta 1 vaga':'Restam '+d.restantes+' de '+d.vagas+' vagas';e.hidden=false}}).catch(()=>{});
 const f=document.getElementById('contato'),ok=document.getElementById('ok');
-f.addEventListener('submit',e=>{
+f.addEventListener('submit',async e=>{
  e.preventDefault();
  const v=n=>f.elements[n].value.trim();
  if(!v('nome')){ok.textContent='Escreva o seu nome para a gente saber com quem falar.';ok.className='on';f.elements.nome.focus();return}
- const corpo=`Nome: ${v('nome')}\nWhatsApp: ${v('fone')}\nMunicípio: ${v('cidade')}\nÁrea: ${v('area')} ha\n\n${v('msg')}`;
- const url='mailto:agrosafrax@gmail.com?subject='+encodeURIComponent('Teste grátis AgroSafraPro: '+v('nome'))+'&body='+encodeURIComponent(corpo);
- ok.textContent='Abrimos o seu e-mail com o pedido pronto. Se ele não abrir, mande estes dados para agrosafrax@gmail.com.';
- ok.className='on';
- try{location.href=url}catch(err){}
+ if(!v('fone')&&!v('email')){ok.textContent='Deixe o seu WhatsApp ou e-mail para a gente responder.';ok.className='on';f.elements.fone.focus();return}
+ const bt=f.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Enviando…';
+ const dados={nome:v('nome'),fone:v('fone'),email:v('email'),cidade:v('cidade'),area:v('area'),msg:v('msg'),site:v('site'),...org};
+ try{
+  const r=await fetch(MKT+'contato',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+  if(!r.ok)throw new Error(r.status);
+  ok.textContent='Pedido recebido! Vamos chamar você no WhatsApp ou no e-mail em breve. Se quiser começar agora, crie a sua conta no app: são 7 dias grátis, sem cartão.';
+  ok.className='on';f.reset();bt.textContent='Enviado';
+ }catch(err){
+  bt.disabled=false;bt.textContent='Enviar pedido';
+  const corpo=`Nome: ${v('nome')}\nWhatsApp: ${v('fone')}\nE-mail: ${v('email')}\nMunicípio: ${v('cidade')}\nÁrea: ${v('area')} ha\n\n${v('msg')}`;
+  const url='mailto:agrosafrax@gmail.com?subject='+encodeURIComponent('Teste grátis AgroSafraPro: '+v('nome'))+'&body='+encodeURIComponent(corpo);
+  ok.textContent='Não consegui enviar pelo site agora. Abrimos o seu e-mail com o pedido pronto; se ele não abrir, mande estes dados para agrosafrax@gmail.com.';
+  ok.className='on';
+  try{location.href=url}catch(e2){}
+ }
 });
 }
 </script>
