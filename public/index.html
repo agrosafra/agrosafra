@@ -247,6 +247,7 @@ body.locked .app{display:none}
    <a href="#romaneios" data-v="romaneios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16V7h11v9M13 10h4l3 3v3h-7M6 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1"/></svg>Romaneios</a>
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
    <a href="#contratos" data-v="contratos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg>Comercialização</a>
+   <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Notas fiscais</a>
    <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#marketing" data-v="marketing" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Marketing</a>
@@ -338,9 +339,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 
 /* ---------- armazenamento (Firebase) ---------- */
 let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
-const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia','contratos'];
-const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
-const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia',contratos:'contratos'};
+const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia','contratos','notas'];
+const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',ia:'IA Agro',banco:'Banco'};
+const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia',contratos:'contratos',notas:'notas'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
 const isSup=()=>role()?.papel==='suporte';
@@ -661,7 +662,7 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,ia:vIA,banco:vBanco,fazenda:vFazenda,marketing:vMkt};
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,notas:vNotas,ia:vIA,banco:vBanco,fazenda:vFazenda,marketing:vMkt};
 function view(){const h=location.hash.slice(1);if(h==='marketing')return isMkt()?h:'inicio';const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
@@ -778,7 +779,7 @@ function vCom(){
  <div class="kpi"><span>Receita contratada</span><b>${bk(X.rec)}</b><small>${X.prev&&X.pm?'se vender o resto a '+brl(X.pm)+': '+bk(X.rec+X.aVender*X.pm):''}</small></div></div>
  <div class="card" style="margin-bottom:14px"><h2>Produção da safra</h2><div style="display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--soft);margin:10px 0 6px">${seg(X.scF,'#1d6a39','Vendido com preço')}${seg(X.scA,'#7cb342','Vendido a fixar')}${seg(X.scB,'#e3b83c','Barter')}${seg(X.aVender,'#c9d3c3','A vender')}</div>
  <div class="legend"><span><i class="dot" style="background:#1d6a39"></i> Vendido com preço ${scs0(X.scF)}</span><span><i class="dot" style="background:#7cb342"></i> A fixar ${scs0(X.scA)}</span><span><i class="dot" style="background:#e3b83c"></i> Barter ${scs0(X.scB)}</span><span><i class="dot" style="background:#c9d3c3"></i> A vender ${scs0(X.aVender)}</span></div></div>
- <div class="card scroll"><h2>Contratos</h2>${cs.length?tbl([['Data'],['Comprador'],['Tipo'],['Sacas',1],['Preço',1],['Valor',1],['Entrega'],['Entregue',1],['']],cs.map(c=>{const e=X.ent(c),sc=num(c.sacas);return [`<span class="clk" data-act="contrato" data-id="${esc(c.id)}">${dt(c.data)}</span>`,`<span class="clk" data-act="contrato" data-id="${esc(c.id)}"><b>${esc(c.comprador||'')}</b>${c.numero?' <span class="mut">nº '+esc(c.numero)+'</span>':''}</span>`,c.tipo==='afixar'?'<span class="tag plan">a fixar</span>':'<span class="tag">preço fixo</span>',scs0(sc)+(c.grao&&c.grao!==s.cultura?' '+esc(c.grao):''),c.tipo==='afixar'?'—':brl(num(c.preco)),c.tipo==='afixar'?'—':brl(sc*num(c.preco)),(c.entregaIni?dt(c.entregaIni):'')+(c.entregaFim?' a '+dt(c.entregaFim):'')+(c.local?'<small class="mut" style="display:block">'+esc(c.local)+'</small>':''),`${scs0(e)} <small class="mut">(${fn(sc?e/sc*100:0,0)}%)</small>`,e<sc?`<button class="btn sm" data-act="contEnt" data-id="${esc(c.id)}">Entreguei</button>`:'<span class="tag">entregue</span>']}),['Total','','',scs0(X.scF+X.scA),X.pm?brl(X.pm):'',brl(X.rec),'',scs0(sum(X.cs.map(X.ent))),'']):'<div class="empty"><h2>Nenhum contrato ainda</h2><p>Lance cada venda de grãos: comprador, sacas, preço e entrega. O app soma o que já foi vendido e mostra quanto falta vender.</p></div>'}
+ <div class="card scroll"><h2>Contratos</h2>${cs.length?tbl([['Data'],['Comprador'],['Tipo'],['Sacas',1],['Preço',1],['Valor',1],['Entrega'],['Entregue',1],['']],cs.map(c=>{const e=X.ent(c),sc=num(c.sacas);return [`<span class="clk" data-act="contrato" data-id="${esc(c.id)}">${dt(c.data)}</span>`,`<span class="clk" data-act="contrato" data-id="${esc(c.id)}"><b>${esc(c.comprador||'')}</b>${c.numero?' <span class="mut">nº '+esc(c.numero)+'</span>':''}</span>`,c.tipo==='afixar'?'<span class="tag plan">a fixar</span>':'<span class="tag">preço fixo</span>',scs0(sc)+(c.grao&&c.grao!==s.cultura?' '+esc(c.grao):''),c.tipo==='afixar'?'—':brl(num(c.preco)),c.tipo==='afixar'?'—':brl(sc*num(c.preco)),(c.entregaIni?dt(c.entregaIni):'')+(c.entregaFim?' a '+dt(c.entregaFim):'')+(c.local?'<small class="mut" style="display:block">'+esc(c.local)+'</small>':''),`${scs0(e)} <small class="mut">(${fn(sc?e/sc*100:0,0)}%)</small>`,e<sc?`<button class="btn sm" data-act="contEnt" data-id="${esc(c.id)}">Entreguei</button>${can('notas')&&!tabOff('notas')?`<button class="btn sm" data-act="nfEmitir" data-id="${esc(c.id)}">Nota</button>`:''}`:'<span class="tag">entregue</span>']}),['Total','','',scs0(X.scF+X.scA),X.pm?brl(X.pm):'',brl(X.rec),'',scs0(sum(X.cs.map(X.ent))),'']):'<div class="empty"><h2>Nenhum contrato ainda</h2><p>Lance cada venda de grãos: comprador, sacas, preço e entrega. O app soma o que já foi vendido e mostra quanto falta vender.</p></div>'}
  <p class="note">"A vender" = produção prevista (romaneios e meta de produtividade) menos contratos e barter da safra. Contratos com preço fixo podem lançar a receita no Financeiro como "a receber".</p></div>`}
 function fContrato(id){const s0=safra(S.sid)||sortedSafras()[0];const c=S.data.contratos.find(x=>x.id===id)||{data:today(),tipo:'fixo',safraId:s0?.id||'',grao:s0?.cultura||'Soja'};
  open(`<h2>${id?'Contrato de venda':'Novo contrato de venda'}</h2><form class="form"><div class="f2"><label>Data<input type="date" name="data" value="${esc(c.data)}"></label><label>Safra<select name="safraId">${safraOpts(c.safraId)}</select></label></div>
@@ -886,8 +887,211 @@ function vCustos(){
  <div class="card"><h2>Por categoria</h2><div class="bars">${cl.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><span class="t"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="num">${brl(v)}</span></div>`).join('')||'<p class="mut">—</p>'}</div>${tot?`<p class="note">${cl.map(([k,v])=>esc(k)+' '+fn(v/tot*100,0)+'%').join(' · ')}</p>`:''}</div></div></div>`;
 }
 
+/* ---------- Notas fiscais (NF-e de venda de grãos e notas recebidas), funções fiscal-* (Notaas) ---------- */
+const NF={fid:null,em:null,st:null,carregando:false,f:'',busy:false};
+const fisc=(n,d,t)=>FBX.FN.httpsCallable(FBX.fns,'fiscal-'+n,{timeout:t||120000})({fid:S.fid,...(d||{})}).then(r=>r.data);
+const fiscErr=e=>{const c=e&&e.code||'';return c==='functions/not-found'||c==='functions/unavailable'||(c==='functions/internal'&&/not.?found|internal/i.test(e.message||''))?'O serviço de notas fiscais ainda não foi ligado no servidor.':(e&&e.message)||'Não deu certo'};
+const soD=s=>String(s||'').replace(/\D/g,'');
+const docFmt=s=>{const d=soD(s);return d.length===14?d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):String(s||'')};
+const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const NCM_GRAO={Soja:'12019000',Milho:'10059010','Algodão':'52010020','Feijão':'07133399',Gergelim:'12074090',Sorgo:'10079000',Trigo:'10019900'};
+const CSTS=[['51','51 · Diferimento'],['00','00 · Tributada'],['20','20 · Com redução da base'],['40','40 · Isenta'],['41','41 · Não tributada'],['50','50 · Suspensão'],['90','90 · Outras']];
+// Operações mais comuns do produtor. Os impostos variam com o caso: confira com o contador.
+const OPS=[
+ {k:'vmt',t:'Venda dentro do estado',natOp:'Venda de produção do estabelecimento',cfop:'5101',cst:'51'},
+ {k:'vfora',t:'Venda para outro estado',natOp:'Venda de produção do estabelecimento',cfop:'6101',cst:'00'},
+ {k:'exp',t:'Venda com fim específico de exportação',natOp:'Remessa com fim específico de exportação',cfop:'5501',cst:'41'},
+ {k:'arm',t:'Remessa para armazém (depósito)',natOp:'Remessa para depósito fechado ou armazém geral',cfop:'5905',cst:'50'},
+ {k:'outra',t:'Outra (preencho tudo)',natOp:'',cfop:'',cst:'90'}];
+const NSTAT={autorizada:['Autorizada',''],processando:['Processando','plan'],rejeitada:['Rejeitada','warn'],erro:['Erro','warn'],denegada:['Denegada','warn'],cancelada:['Cancelada','warn'],resumo:['Só o resumo','plan'],completa:['Recebida',''],importada:['Importada','']};
+const nTag=n=>{const s=NSTAT[n.status]||[n.status||'—',''];return `<span class="tag ${s[1]}">${esc(s[0])}</span>${n.ambiente==='homologacao'?' <span class="tag plan">teste</span>':''}`};
+async function nfLoad(force){if(!S.fid||(!force&&NF.fid===S.fid)||NF.carregando)return;NF.carregando=true;NF.fid=S.fid;
+ try{const d=await FBX.F.getDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'fiscal','emitente'));NF.em=d.exists()?d.data():null}catch(e){NF.em=null}
+ try{NF.st=await fisc('status',{},30000)}catch(e){NF.st={erro:fiscErr(e)}}
+ NF.carregando=false;if(view()==='notas')render()}
+const nfLancada=n=>S.data.custos.some(c=>c.notaId===n.id)||S.data.estoque.some(c=>c.notaId===n.id)||n.lancada;
+function vNotas(){
+ if(NF.fid!==S.fid)setTimeout(()=>nfLoad());
+ const ns=[...S.data.notas].sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
+ const ano=today().slice(0,4),em=NF.em,st=NF.st,f=NF.f;
+ const said=ns.filter(n=>n.tipo==='saida'&&n.status==='autorizada'),ent=ns.filter(n=>n.tipo==='entrada'&&n.status!=='cancelada');
+ const said1=said.filter(n=>(n.data||'').startsWith(ano)),aLanc=ent.filter(n=>n.status!=='resumo'&&!nfLancada(n));
+ const ls=ns.filter(n=>!f||(f==='saida'&&n.tipo==='saida')||(f==='entrada'&&n.tipo==='entrada')||(f==='lancar'&&aLanc.includes(n)));
+ const chip=(k,t)=>`<button class="btn sm ${f===k?'pri':''}" data-act="nfF" data-id="${k}">${t}</button>`;
+ const pronto=st&&st.ligado&&st.emitente&&st.cert;
+ let aviso='';
+ if(!st)aviso='<div class="banner">Verificando o serviço de notas fiscais…</div>';
+ else if(st.erro||!st.ligado)aviso=`<div class="banner"><b>Emissão e busca automática ainda desligadas.</b> ${esc(st.erro&&st.ligado!==false?st.erro:'Falta ligar a conta do serviço fiscal no servidor.')} Enquanto isso, dá para <b>importar o XML</b> das notas que chegam por e-mail.</div>`;
+ else if(!st.emitente)aviso=`<div class="banner"><b>Falta cadastrar o emitente.</b> ${isAdmin()?'Preencha CPF, inscrição estadual e endereço da fazenda e envie o certificado digital A1.':'Peça ao administrador da fazenda para cadastrar os dados do emitente.'} ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Dados do emitente</button>':''}</div>`;
+ else if(!st.cert)aviso=`<div class="banner"><b>Falta o certificado digital A1.</b> ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Enviar certificado</button>':'Peça ao administrador da fazenda.'}</div>`;
+ else if(em&&em.ambiente!=='producao')aviso=`<div class="banner">Modo de <b>teste</b> (homologação): as notas não têm valor fiscal. Quando estiver tudo certo, mude para produção em ${isAdmin()?'<button class="lk" data-act="nfEm">Dados do emitente</button>':'Dados do emitente'}.</div>`;
+ const venc=st&&st.cert&&st.cert.validade?Math.round((Date.parse(st.cert.validade)-Date.now())/864e5):null;
+ if(venc!=null&&venc<30)aviso+=`<div class="banner">${venc<0?'O certificado digital venceu':'O certificado digital vence em '+venc+' dias'}. Renove e envie o novo em Dados do emitente.</div>`;
+ return `<div class="head"><div><h1>Notas fiscais</h1><p>Notas de venda de grãos e notas recebidas (compras)</p></div><div class="row"><button class="btn" data-act="nfXml">Importar XML</button>${pronto?'<button class="btn" data-act="nfBuscar">Buscar notas na SEFAZ</button>':''}<button class="btn pri" data-act="nfEmitir">+ Emitir nota de venda</button></div></div>
+ ${aviso}
+ <div class="kpis"><div class="kpi"><span>Vendas faturadas em ${ano}</span><b>${bk(sum(said1.map(n=>num(n.valor))))}</b><small>${said1.length} nota${said1.length===1?'':'s'} · ${scs0(sum(said1.map(n=>num(n.sacas))))}</small></div>
+ <div class="kpi"><span>Notas recebidas</span><b>${ent.length}</b><small>${bk(sum(ent.map(n=>num(n.valor))))} em compras</small></div>
+ <div class="kpi"><span>A lançar</span><b class="${aLanc.length?'neg':''}">${aLanc.length}</b><small>recebidas que não estão no Financeiro nem no Estoque</small></div>
+ ${em?`<div class="kpi"><span>Série das notas</span><b>${esc(em.serie||'')}</b><small>${String(em.cpfCnpj||'').length===11?'produtor pessoa física':'empresa'}${em.buscado?' · busca em '+dth(em.buscado):''}</small></div>`:''}</div>
+ <div class="row" style="margin-bottom:12px">${chip('','Todas')}${chip('saida','Emitidas')}${chip('entrada','Recebidas')}${chip('lancar','A lançar')}${isAdmin()?'<button class="btn sm" data-act="nfEm" style="margin-left:auto">Dados do emitente</button>':''}</div>
+ <div class="card scroll">${ls.length?`<table class="stack"><thead><tr><th>Data</th><th>Nº</th><th>Tipo</th><th>Cliente / fornecedor</th><th>Produtos</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${ls.map(n=>{const quem=n.tipo==='saida'?n.dest:n.emit;return `<tr class="clk" data-act="nota" data-id="${esc(n.id)}"><td>${dt(n.data)}</td><td>${esc(n.numero||'—')}</td><td>${n.tipo==='saida'?'Venda':'Compra'}</td><td><b>${esc(quem&&quem.nome||'')}</b> <span class="mut">${esc(docFmt(quem&&quem.doc))}</span></td><td>${esc((n.itens||[]).map(i=>i.descricao).join('; ').slice(0,80)||'—')}</td><td class="num">${brl(num(n.valor))}</td><td>${nTag(n)}${n.tipo==='entrada'&&n.status!=='resumo'&&n.status!=='cancelada'?(nfLancada(n)?' <span class="tag">lançada</span>':' <span class="tag warn">a lançar</span>'):''}</td></tr>`}).join('')}</tbody></table>`
+ :`<div class="empty"><h2>${ns.length?'Nada neste filtro':'Nenhuma nota ainda'}</h2><p>Emita a nota de venda dos grãos direto do contrato, ou traga as notas de compra pelo XML ou pela busca na SEFAZ.</p></div>`}</div>
+ <p class="note">As notas recebidas (compras de insumos, peças, serviços) vêm da SEFAZ pelo seu CPF ou CNPJ: a busca automática roda a cada 4 horas. Toque na nota para lançar no Financeiro ou dar entrada no Estoque. Os impostos das notas de venda vêm com sugestões comuns em MT: confira com o seu contador antes de emitir em produção.</p>`;
+}
+/* leitura do XML no aparelho (mesmos campos de functions-fiscal/nfe.js) */
+function lerXmlNF(txt){const x=new DOMParser().parseFromString(txt,'text/xml');const g=(el,t)=>el&&el.getElementsByTagName(t)[0]||null,v=(el,t)=>(g(el,t)?.textContent||'').trim();
+ const inf=g(x,'infNFe');if(!inf)throw new Error('Este arquivo não é o XML de uma NF-e.');
+ const ide=g(inf,'ide'),emit=g(inf,'emit'),dest=g(inf,'dest'),tot=g(inf,'ICMSTot'),prot=g(x,'infProt');
+ const chave=soD(v(prot,'chNFe')||inf.getAttribute('Id'));
+ return {chave,numero:v(ide,'nNF'),serie:v(ide,'serie'),data:(v(ide,'dhEmi')||v(ide,'dEmi')).slice(0,10),natOp:v(ide,'natOp'),tpNF:num(v(ide,'tpNF')),ambiente:v(ide,'tpAmb')==='1'?'producao':'homologacao',
+  emit:{doc:v(emit,'CNPJ')||v(emit,'CPF'),nome:v(emit,'xNome'),ie:v(emit,'IE'),uf:v(g(emit,'enderEmit'),'UF'),mun:v(g(emit,'enderEmit'),'xMun')},
+  dest:{doc:v(dest,'CNPJ')||v(dest,'CPF')||v(dest,'idEstrangeiro'),nome:v(dest,'xNome'),ie:v(dest,'IE'),uf:v(g(dest,'enderDest'),'UF'),mun:v(g(dest,'enderDest'),'xMun')},
+  valor:+v(tot,'vNF')||0,itens:[...inf.getElementsByTagName('det')].map(d=>{const p=g(d,'prod');return {codigo:v(p,'cProd'),descricao:v(p,'xProd'),ncm:v(p,'NCM'),cfop:v(p,'CFOP'),unid:v(p,'uCom'),qtd:+v(p,'qCom')||0,vUnit:+v(p,'vUnCom')||0,valor:+v(p,'vProd')||0}}),
+  dups:[...inf.getElementsByTagName('dup')].map(d=>({n:v(d,'nDup'),venc:v(d,'dVenc'),valor:+v(d,'vDup')||0})),infCpl:v(g(inf,'infAdic'),'infCpl').slice(0,2000),protocolo:v(prot,'nProt'),autorizada:['100','150'].includes(v(prot,'cStat'))}}
+function nfImportar(){const i=document.createElement('input');i.type='file';i.accept='.xml,text/xml,application/xml';i.multiple=true;
+ i.onchange=async()=>{let n=0,rep=0,err=0;const meu=soD(NF.em&&NF.em.cpfCnpj);
+  for(const f of i.files){try{const txt=await f.text();const d=lerXmlNF(txt);if(d.chave.length!==44)throw new Error('sem chave');
+    if(S.data.notas.some(x=>x.chave===d.chave||x.id===d.chave)){rep++;continue}
+    const saida=!!meu&&soD(d.emit.doc)===meu;
+    await put('notas',{id:d.chave,...d,tipo:saida?'saida':'entrada',origem:'xml',status:saida&&d.autorizada?'autorizada':'importada',xml:txt.length<300000?txt:'',criado:Date.now()});n++}catch(e){err++}}
+  toast([n?n+' nota'+(n>1?'s importadas':' importada'):'',rep?rep+' já estava'+(rep>1?'m':'')+' no app':'',err?err+' arquivo'+(err>1?'s':'')+' não é XML de NF-e':''].filter(Boolean).join(' · ')||'Nada importado')};i.click()}
+async function nfBuscar(el){if(NF.busy)return;NF.busy=true;if(el){el.disabled=true;el.textContent='Buscando…'}
+ try{const r=await fisc('buscar',{},300000);toast(r.novas?r.novas+' nota'+(r.novas>1?'s novas':' nova'):'Nenhuma nota nova'+(r.completas?' · '+r.completas+' completada'+(r.completas>1?'s':''):''));nfLoad(true)}catch(e){toast(fiscErr(e))}
+ finally{NF.busy=false;if(el){el.disabled=false;el.textContent='Buscar notas na SEFAZ'}}}
+function baixarB64(nome,tipo,b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+const catNCM=ncm=>{const n=soD(ncm);return /^3808/.test(n)?'Defensivos':/^(3101|3102|3103|3104|3105|2510|2521)/.test(n)?'Fertilizantes':/^(1201|1005|1209|1007|0713|1001)/.test(n)?'Sementes':/^2710/.test(n)?'Combustível':/^(84|87|40|73)/.test(n)?'Máquinas e serviços':'Outros'};
+const tipoNCM=ncm=>({Defensivos:'Defensivo',Fertilizantes:'Fertilizante',Sementes:'Semente'})[catNCM(ncm)]||'Outro';
+const unNF=u=>{const x=String(u||'').toLowerCase();return /^l|lt|litro/.test(x)?'L':/^(kg|quilo)/.test(x)?'kg':/^(sc|saco)/.test(x)?'sc':/^t(on)?$/.test(x)?'t':'un'};
+function fNota(id){const n=S.data.notas.find(x=>x.id===id);if(!n)return;const sai=n.tipo==='saida',quem=sai?n.dest:n.emit,lan=nfLancada(n);
+ const cts=S.data.custos.filter(c=>c.notaId===n.id),ests=S.data.estoque.filter(c=>c.notaId===n.id);
+ const it=(n.itens||[]).map((i,k)=>[esc(i.descricao),esc(i.ncm||''),fq(num(i.qtd),i.unid),brl(num(i.valor)),!sai&&n.status!=='cancelada'?(ests.some(e=>e.notaItem===k)?'<span class="tag">no estoque</span>':`<button class="btn sm" data-n2="est" data-k="${k}">Estoque</button>`):'']);
+ open(`<h2>${sai?'Nota de venda':'Nota recebida'} ${n.numero?'nº '+esc(n.numero):''}</h2><p class="mut">${dt(n.data)} · ${nTag(n)}${n.chave?'<br><span style="font-size:12px;word-break:break-all">Chave '+esc(n.chave)+'</span>':''}</p>
+ ${n.motivo&&n.status!=='autorizada'?`<div class="banner" style="margin-top:8px">${esc(n.motivo)}</div>`:''}
+ <ul class="list"><li><span>${sai?'Comprador':'Fornecedor'}</span><span><b>${esc(quem&&quem.nome||'')}</b> ${esc(docFmt(quem&&quem.doc))}</span></li>${n.natOp?`<li><span>Natureza</span><span>${esc(n.natOp)}</span></li>`:''}<li><span>Valor</span><span class="num"><b>${brl(num(n.valor))}</b></span></li>${(n.dups||[]).length?`<li><span>Vencimentos</span><span>${n.dups.map(d=>dt(d.venc)+' '+brl(d.valor)).join(' · ')}</span></li>`:''}${n.contratoId?`<li><span>Contrato</span><span>${esc((S.data.contratos.find(c=>c.id===n.contratoId)||{}).comprador||'(excluído)')}</span></li>`:''}</ul>
+ ${n.status==='resumo'?'<p class="note">A SEFAZ mandou só o resumo. O app já deu ciência da nota e os produtos chegam na próxima busca (até 4 horas).</p>':''}
+ ${it.length?tbl([['Produto'],['NCM'],['Qtd.',1],['Valor',1],['']],it):''}
+ ${!sai&&lan?`<p class="note">Lançada: ${cts.length?cts.length+' lançamento'+(cts.length>1?'s':'')+' no Financeiro':''}${cts.length&&ests.length?' e ':''}${ests.length?ests.length+' entrada'+(ests.length>1?'s':'')+' no Estoque':''}${n.lancada&&!cts.length&&!ests.length?'marcada como lançada':''}.</p>`:''}
+ ${n.infCpl?`<p class="note">${esc(n.infCpl)}</p>`:''}
+ <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">
+ ${n.nuvemId||n.nuvemDocId?'<button class="btn sm" data-n2="pdf">Baixar DANFE (PDF)</button><button class="btn sm" data-n2="xml">Baixar XML</button>':n.xml?'<button class="btn sm" data-n2="xmlLocal">Baixar XML</button>':''}
+ ${sai&&n.status==='processando'?'<button class="btn sm" data-n2="atu">Atualizar situação</button>':''}
+ ${sai&&['rejeitada','erro'].includes(n.status)&&n.pedido?'<button class="btn sm pri" data-n2="corrigir">Corrigir e reenviar</button>':''}
+ ${sai&&n.pedido?'<button class="btn sm" data-n2="copiar">Nova nota igual</button>':''}
+ ${sai&&n.status==='autorizada'&&n.nuvemId?'<button class="btn sm del" data-n2="canc">Cancelar nota</button>':''}
+ ${!sai&&n.status!=='resumo'&&n.status!=='cancelada'&&can('financeiro')?'<button class="btn sm pri" data-n2="fin">Lançar no Financeiro</button>':''}
+ ${!sai&&!lan&&n.status!=='cancelada'?'<button class="btn sm" data-n2="marcar">Já lancei por fora</button>':''}
+ ${!sai&&n.origem==='sefaz'&&n.status!=='cancelada'?'<button class="btn sm" data-n2="conf">Confirmar operação</button><button class="btn sm" data-n2="desc">Não reconheço</button>':''}
+ ${n.origem==='xml'||(['rejeitada','erro'].includes(n.status))?'<button class="btn sm del" data-n2="excluir">Excluir</button>':''}</div>
+ ${n.manifestacao?`<p class="note">Manifestação: ${esc({confirmacao:'operação confirmada',desconhecimento:'operação desconhecida',nao_realizada:'operação não realizada',ciencia:'ciência'}[n.manifestacao.tipo]||n.manifestacao.tipo)} (${esc(n.manifestacao.status||'')}).</p>`:''}
+ <div class="foot"><div></div><button class="btn" data-close>Fechar</button></div>`,sh=>{sh.querySelector('[data-close]').onclick=close;
+ sh.addEventListener('click',async e=>{const b=e.target.closest('[data-n2]');if(!b)return;const k=b.dataset.n2;
+  const busy=async(f)=>{b.disabled=true;try{await f()}catch(err){toast(fiscErr(err))}finally{b.disabled=false}};
+  if(k==='pdf'||k==='xml')busy(async()=>{const r=await fisc('arquivo',{id:n.id,tipo:k});baixarB64(r.nome,r.tipo,r.base64);toast('Baixado: '+r.nome)});
+  else if(k==='xmlLocal')baixarB64(`NFe-${n.numero||n.chave}.xml`,'application/xml',btoa(unescape(encodeURIComponent(n.xml))));
+  else if(k==='atu')busy(async()=>{const r=await fisc('atualizar',{id:n.id});toast(NSTAT[r.status]?.[0]||r.status);close();fNota(n.id)});
+  else if(k==='corrigir'){close();fEmitir(null,n.pedido,n.id)}
+  else if(k==='copiar'){close();fEmitir(null,n.pedido)}
+  else if(k==='canc')pedeTexto('Cancelar a nota nº '+esc(n.numero),'A SEFAZ só aceita cancelar até 24 horas depois da autorização. Escreva o motivo (mínimo 15 letras).',15,async j=>{const r=await fisc('cancelar',{id:n.id,justificativa:j},180000);toast(r.ok?'Nota cancelada':'Cancelamento enviado. Toque em Atualizar daqui a pouco.')});
+  else if(k==='conf')busy(async()=>{await fisc('manifestar',{id:n.id,tipo:'confirmacao'});toast('Operação confirmada na SEFAZ');close()});
+  else if(k==='desc')pedeTexto('Não reconheço esta nota','Se a compra não é sua, deixe em branco (fica "desconheço a operação"). Se a compra existiu mas não aconteceu (devolvida, desistência), escreva o motivo com pelo menos 15 letras.',0,async j=>{await fisc('manifestar',{id:n.id,tipo:j?'nao_realizada':'desconhecimento',justificativa:j});toast('Manifestação enviada para a SEFAZ')});
+  else if(k==='marcar'){await put('notas',{...n,lancada:true});close();toast('Marcada como lançada')}
+  else if(k==='excluir'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para excluir';return}await del('notas',n.id);close();toast('Excluída')}
+  else if(k==='fin'){const ds=(n.dups||[]).filter(d=>d.venc&&num(d.valor)>0).sort((a,b)=>a.venc.localeCompare(b.venc));const cat=catNCM((n.itens||[])[0]?.ncm);
+   const desc=('NF '+(n.numero||'')+': '+(n.itens||[]).map(i=>i.descricao).join(', ')).slice(0,110)+' · '+(n.emit?.nome||'');
+   close();fCusto(null,{data:ds[0]?.venc||n.data||today(),descricao:desc,valor:num(n.valor),categoria:cat,nf:{fornecedor:n.emit?.nome||'',cnpj:docFmt(n.emit?.doc),numero:n.numero||''},notaId:n.id,pago:!ds.length||ds[0].venc<=today(),...(ds.length>1?{rep:'parc',np:ds.length}:{})})}
+  else if(k==='est'){const i=(n.itens||[])[+b.dataset.k];if(!i)return;const nome=String(i.descricao||'').trim();
+   const m=S.data.insumos.find(x=>(x.nome||'').toLowerCase()===nome.toLowerCase());
+   close();fEntrada(null,m?m.id:'',{data:n.data||today(),qtd:num(i.qtd),preco:num(i.vUnit),fornecedor:n.emit?.nome||'',nf:n.numero||'',notaId:n.id,notaItem:+b.dataset.k,pago:!(n.dups||[]).some(d=>d.venc>today()),venc:((n.dups||[])[0]||{}).venc||'',...(m?{}:{nnome:nome,ntipo:tipoNCM(i.ncm),nunid:unNF(i.unid)})})}
+ })})}
+function pedeTexto(tit,txt,min,ok){open(`<h2>${tit}</h2><p class="mut">${esc(txt)}</p><form class="form"><label>Motivo<textarea name="t" ${min?'required minlength="'+min+'"':''}></textarea></label><div class="foot"><div></div><div class="row"><button type="button" class="btn" data-close>Voltar</button><button class="btn pri">Enviar</button></div></div></form>`,sh=>{const f=sh.querySelector('form');sh.querySelector('[data-close]').onclick=close;
+ f.onsubmit=async e=>{e.preventDefault();const j=f.t.value.trim();if(j&&j.length<15){toast('Escreva pelo menos 15 letras');return}const b=f.querySelector('.pri');b.disabled=true;try{await ok(j);close()}catch(err){toast(fiscErr(err));b.disabled=false}}})}
+/* ---------- emitir NF-e de venda ---------- */
+const viaCep=async cep=>{const c=soD(cep);if(c.length!==8)return null;try{const r=await fetch('https://viacep.com.br/ws/'+c+'/json/');const j=await r.json();return j.erro?null:j}catch(e){return null}};
+const cnpjPub=async d=>{try{const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+soD(d));return r.ok?await r.json():null}catch(e){return null}};
+function endBox(p,e){e=e||{};return `<div class="f2"><label>CEP<input name="${p}CEP" inputmode="numeric" value="${esc(e.CEP||'')}" placeholder="Preenche o endereço"></label><label>Município<input name="${p}xMun" value="${esc(e.xMun||'')}" readonly placeholder="pelo CEP"></label><label>UF<select name="${p}UF">${UFS.map(u=>`<option${u===(e.UF||'MT')?' selected':''}>${u}</option>`).join('')}</select></label><label>Cód. IBGE<input name="${p}cMun" inputmode="numeric" value="${esc(e.cMun||'')}" maxlength="7"></label></div>
+ <div class="f2"><label>Endereço<input name="${p}xLgr" value="${esc(e.xLgr||'')}" placeholder="Rua, rodovia, estrada"></label><label>Número / km<input name="${p}nro" value="${esc(e.nro||'')}" placeholder="SN"></label><label>Bairro<input name="${p}xBairro" value="${esc(e.xBairro||'')}" placeholder="Zona rural"></label></div>`}
+const endGet=(fd,p)=>({CEP:soD(fd.get(p+'CEP')),xMun:String(fd.get(p+'xMun')||'').trim(),UF:fd.get(p+'UF'),cMun:soD(fd.get(p+'cMun')),xLgr:String(fd.get(p+'xLgr')||'').trim(),nro:String(fd.get(p+'nro')||'').trim()||'SN',xBairro:String(fd.get(p+'xBairro')||'').trim()});
+function endWire(f,p){const c=f[p+'CEP'];c.addEventListener('change',async()=>{const j=await viaCep(c.value);if(!j){toast('CEP não encontrado. Preencha o município e o código IBGE.');f[p+'xMun'].readOnly=false;return}
+ f[p+'xMun'].value=j.localidade||'';f[p+'UF'].value=j.uf||'MT';f[p+'cMun'].value=j.ibge||'';if(j.logradouro&&!f[p+'xLgr'].value)f[p+'xLgr'].value=j.logradouro;if(j.bairro&&!f[p+'xBairro'].value)f[p+'xBairro'].value=j.bairro;f.dispatchEvent(new Event('change'))})}
+function fEmitente(){if(!isAdmin()){toast('Só o administrador da fazenda.');return}const e=NF.em||{ambiente:'homologacao',serie:'',email:ME.email||'',nome:ME.displayName||''};const st=NF.st||{};
+ open(`<h2>Dados do emitente</h2><p class="mut">Quem emite as notas da fazenda (produtor rural pessoa física ou empresa).</p><form class="form">
+ <div class="f2"><label>CPF ou CNPJ<input name="cpfCnpj" required inputmode="numeric" value="${esc(docFmt(e.cpfCnpj))}"></label><label>Inscrição estadual de produtor<input name="ie" required inputmode="numeric" value="${esc(e.ie||'')}"></label></div>
+ <label>Nome (como na inscrição estadual)<input name="nome" required value="${esc(e.nome||'')}"></label>
+ <div class="f2"><label>E-mail<input type="email" name="email" required value="${esc(e.email||'')}"></label><label>Telefone<input name="fone" inputmode="tel" value="${esc(e.fone||'')}"></label></div>
+ <b style="font-size:14px">Endereço da propriedade (como na inscrição estadual)</b>${endBox('e',e.end)}
+ <div class="f2"><label>Ambiente<select name="ambiente"><option value="homologacao">Teste (homologação, sem valor fiscal)</option><option value="producao"${e.ambiente==='producao'?' selected':''}>Produção (notas valem de verdade)</option></select></label><label>Série<input name="serie" inputmode="numeric" placeholder="920" value="${esc(e.serie||'')}"></label></div><p class="note">Produtor pessoa física (CPF) usa série de 920 a 969; em branco fica 920. O número de cada nota a Notaas controla sozinha.</p>
+ <p class="note">Se você já emitiu NF-e com esta inscrição (por exemplo pela NFA-e da SEFAZ ou outro programa), use uma série diferente ou continue a numeração da última nota.</p>
+ ${foot()}</form>
+ <div class="card" style="margin-top:14px"><h2>Certificado digital A1</h2><p class="mut">${st.cert?`Enviado: ${esc(st.cert.nome||'')}, válido até ${esc(dt((st.cert.validade||'').slice(0,10)))}.`:'Ainda não enviado. Precisa ser A1 (arquivo .pfx ou .p12) do mesmo CPF/CNPJ do emitente.'}</p>
+ <form id="fCert" class="form"><div class="f2"><label>Arquivo .pfx<input type="file" name="pfx" accept=".pfx,.p12,application/x-pkcs12"></label><label>Senha do certificado<input type="password" name="senha" autocomplete="off"></label></div><button class="btn">Enviar certificado</button>
+ <p class="note">O arquivo e a senha vão direto para o serviço fiscal (Notaas), que assina as notas. Eles não ficam guardados no AgroSafra. Salve os dados acima antes de enviar o certificado.</p></form></div>`,sh=>{const f=sh.querySelector('form');endWire(f,'e');
+ wire(sh,async fd=>{const em={cpfCnpj:soD(fd.get('cpfCnpj')),ie:soD(fd.get('ie')),nome:String(fd.get('nome')).trim(),email:String(fd.get('email')).trim(),fone:soD(fd.get('fone')),end:endGet(fd,'e'),ambiente:fd.get('ambiente'),serie:num(fd.get('serie'))||0};
+  toast('Salvando no serviço fiscal…');try{await fisc('configurar',{emitente:em})}catch(err){toast(fiscErr(err));throw err}await nfLoad(true)});
+ const fc=sh.querySelector('#fCert');fc.onsubmit=async ev=>{ev.preventDefault();const fl=fc.pfx.files[0];if(!fl){toast('Escolha o arquivo .pfx');return}if(!fc.senha.value){toast('Digite a senha do certificado');return}
+  const b=fc.querySelector('button');b.disabled=true;b.textContent='Enviando…';
+  try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(fl)});
+   const r=await fisc('certificado',{arquivo:b64,senha:fc.senha.value});fc.senha.value='';toast('Certificado aceito, válido até '+dt((r.validade||'').slice(0,10)));close();nfLoad(true)}
+  catch(err){toast(fiscErr(err))}finally{b.disabled=false;b.textContent='Enviar certificado'}}})}
+function fEmitir(contratoId,pre,notaId){
+ if(!NF.st||!NF.st.ligado||!NF.st.emitente||!NF.st.cert){toast(NF.st&&NF.st.ligado?'Cadastre o emitente e o certificado primeiro.':'O serviço de notas fiscais ainda não foi ligado.');if(isAdmin()&&NF.st&&NF.st.ligado)fEmitente();return}
+ const em=NF.em||{},ufE=(em.end&&em.end.UF)||'MT';const p=pre||{};const d=p.dest||{},it=p.item||{},fr=p.frete||{},pg=p.pagamento||{};
+ const cs=[...S.data.contratos].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ const c0=S.data.contratos.find(c=>c.id===(contratoId||p.contratoId));
+ open(`<h2>${notaId?'Corrigir e reenviar nota':'Emitir nota de venda'}</h2>${em.ambiente!=='producao'?'<div class="banner">Modo de teste: a nota não tem valor fiscal.</div>':''}<form class="form">
+ <label>Contrato de venda<select name="contratoId"><option value="">Sem contrato</option>${cs.map(c=>`<option value="${esc(c.id)}"${c===c0?' selected':''}>${esc(c.comprador||'')} · ${scs0(num(c.sacas))} ${esc(c.grao||'')}${c.numero?' · nº '+esc(c.numero):''}</option>`).join('')}</select></label>
+ <label>Operação<select name="op">${OPS.map(o=>`<option value="${o.k}"${o.k===(p.op||'vmt')?' selected':''}>${o.t}</option>`).join('')}</select></label>
+ <b style="font-size:14px">Comprador / destinatário</b>
+ <div class="f2"><label>CPF ou CNPJ<input name="ddoc" required inputmode="numeric" value="${esc(docFmt(d.doc))}"></label><label>Nome / razão social<input name="dnome" required value="${esc(d.nome||(c0&&c0.comprador)||'')}"></label></div>
+ <div class="f2"><label>Inscrição estadual<select name="dind"><option value="1">Tem IE (contribuinte)</option><option value="2"${d.indIEDest==2?' selected':''}>Isento de IE</option><option value="9"${d.indIEDest==9?' selected':''}>Não contribuinte</option></select></label><label id="lie">Nº da IE<input name="die" inputmode="numeric" value="${esc(d.ie||'')}"></label><label>E-mail (recebe a nota)<input type="email" name="demail" value="${esc(d.email||'')}"></label></div>
+ ${endBox('d',d.end)}
+ <b style="font-size:14px">Produto</b>
+ <div class="f2"><label>Grão<select name="grao">${GRAOS.filter(g=>g!=='Outro').map(g=>`<option${g===(it.grao||(c0&&c0.grao)||'Soja')?' selected':''}>${g}</option>`).join('')}</select></label><label>NCM<input name="ncm" inputmode="numeric" value="${esc(it.ncm||'')}" maxlength="8"></label><label>Descrição na nota<input name="desc" value="${esc(it.descricao||'')}" placeholder="Ex.: SOJA EM GRAOS"></label></div>
+ <div class="f2"><label>Peso líquido (kg)<input name="kg" required inputmode="decimal" value="${esc(it.kg?fn(num(it.kg),0):'')}"></label><label>Preço por saca de 60 kg (R$)<input name="preco" required inputmode="decimal" value="${esc(it.precoSaca?fn(num(it.precoSaca),2):c0&&c0.preco?fn(num(c0.preco),2):'')}"></label></div>
+ <div class="total" id="etot"></div>
+ <details${notaId||p.op==='outra'?' open':''}><summary><b style="font-size:14px">Natureza, CFOP e ICMS</b> <span class="mut">(sugestão pela operação, confira com o contador)</span></summary>
+ <div class="f2"><label>Natureza da operação<input name="natOp" value="${esc(p.natOp||'')}"></label><label>CFOP<input name="cfop" inputmode="numeric" maxlength="4" value="${esc(it.cfop||'')}"></label></div>
+ <div class="f2"><label>ICMS (CST)<select name="cst">${CSTS.map(([k,t])=>`<option value="${k}"${k===(it.cst||'51')?' selected':''}>${t}</option>`).join('')}</select></label><label id="lpi">Alíquota ICMS (%)<input name="pICMS" inputmode="decimal" value="${esc(it.pICMS!=null?fn(num(it.pICMS),2):'')}"></label><label id="lrb">Redução da base (%)<input name="pRedBC" inputmode="decimal" value="${esc(it.pRedBC!=null?fn(num(it.pRedBC),2):'')}"></label></div></details>
+ <b style="font-size:14px">Transporte</b>
+ <div class="f2"><label>Frete<select name="mod">${[[1,'Por conta do comprador (FOB)'],[0,'Por conta do vendedor (CIF)'],[2,'De terceiros'],[9,'Sem frete']].map(([k,t])=>`<option value="${k}"${k==(fr.mod??1)?' selected':''}>${t}</option>`).join('')}</select></label><label>Placa<input name="placa" value="${esc(fr.placa||'')}" placeholder="ABC1D23"></label><label>UF da placa<select name="ufPlaca"><option value="">—</option>${UFS.map(u=>`<option${u===fr.ufPlaca?' selected':''}>${u}</option>`).join('')}</select></label></div>
+ <div class="f2"><label>Transportadora: CPF/CNPJ<input name="tdoc" inputmode="numeric" value="${esc(docFmt(fr.transp&&fr.transp.doc))}"></label><label>Nome<input name="tnome" value="${esc(fr.transp&&fr.transp.nome||'')}"></label></div>
+ <b style="font-size:14px">Pagamento</b>
+ <div class="f2"><label>Vencimento<input type="date" name="venc" value="${esc(pg.venc||(c0&&c0.pagamento)||'')}"></label><label>Forma<select name="tPag">${[['18','Transferência / TED'],['20','Pix'],['15','Boleto'],['01','Dinheiro'],['99','Outros']].map(([k,t])=>`<option value="${k}"${k===(pg.tPag||'18')?' selected':''}>${t}</option>`).join('')}</select></label></div>
+ <label>Informações complementares<textarea name="infCpl" placeholder="Ex.: número do contrato, romaneio, ICMS diferido conforme a legislação de MT, Funrural…">${esc(p.infCpl||(c0&&c0.numero?'Contrato nº '+c0.numero:''))}</textarea></label>
+ <label class="chk" id="lent"><input type="checkbox" name="ent" checked> Registrar estas sacas como entrega no contrato</label>
+ <p class="note">Ao enviar, a nota vai para a SEFAZ e não dá para editar depois: só cancelar (até 24 horas) ou emitir outra.</p>
+ <div class="foot"><div></div><div class="row"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Enviar para a SEFAZ</button></div></div></form>`,sh=>{
+  const f=sh.querySelector('form'),$$=q=>sh.querySelector(q);endWire(f,'d');
+  const opSet=()=>{const o=OPS.find(x=>x.k===f.op.value)||OPS[0];
+   const fora=f.dUF.value&&f.dUF.value!==ufE;f.natOp.value=o.natOp;f.cfop.value=o.cfop?(fora?'6':'5')+o.cfop.slice(1):'';f.cst.value=o.cst;if(o.cst==='00'&&!f.pICMS.value)f.pICMS.value='12'};
+  const upd=()=>{const g=f.grao.value;if(!f.ncm.value||Object.values(NCM_GRAO).includes(f.ncm.value))f.ncm.value=NCM_GRAO[g]||'';
+   if(f.cfop.value&&f.dUF.value){const want=f.dUF.value===ufE?'5':'6';if(f.cfop.value[0]!==want&&/^[56]/.test(f.cfop.value))f.cfop.value=want+f.cfop.value.slice(1)}
+   $$('#lie').hidden=f.dind.value!=='1';const cst=f.cst.value;$$('#lpi').hidden=!['00','20'].includes(cst);$$('#lrb').hidden=cst!=='20';
+   const c=S.data.contratos.find(x=>x.id===f.contratoId.value);$$('#lent').hidden=!c;
+   const kg=num(f.kg.value),pr=num(f.preco.value);$$('#etot').textContent=kg&&pr?`${fn(kg/60,2)} sc × ${brl(pr)} = ${brl(Math.round(kg*pr/60*100)/100)}`:''};
+  f.contratoId.addEventListener('change',()=>{const c=S.data.contratos.find(x=>x.id===f.contratoId.value);if(!c)return;if(!f.dnome.value)f.dnome.value=c.comprador||'';if(c.numero&&!f.infCpl.value)f.infCpl.value='Contrato nº '+c.numero;if(c.grao&&GRAOS.includes(c.grao))f.grao.value=c.grao;if(c.preco)f.preco.value=fn(num(c.preco),2);if(c.pagamento)f.venc.value=c.pagamento;
+   const prev=S.data.notas.filter(n=>n.contratoId===c.id&&n.pedido).sort((a,b)=>(b.criado||0)-(a.criado||0))[0];if(prev&&!f.ddoc.value){close();fEmitir(c.id,{...prev.pedido,item:{...prev.pedido.item,kg:''}});return}upd()});
+  f.ddoc.addEventListener('change',async()=>{const dd=soD(f.ddoc.value);f.ddoc.value=docFmt(dd);if(dd.length!==14)return;const j=await cnpjPub(dd);if(!j)return;
+   const cc=S.data.contratos.find(x=>x.id===f.contratoId.value);if(!f.dnome.value||f.dnome.value===(cc&&cc.comprador))f.dnome.value=j.razao_social||f.dnome.value;
+   if(!f.dCEP.value&&j.cep){f.dCEP.value=j.cep;f.dxLgr.value=[j.descricao_tipo_de_logradouro,j.logradouro].filter(Boolean).join(' ');f.dnro.value=j.numero||'';f.dxBairro.value=j.bairro||'';f.dCEP.dispatchEvent(new Event('change'))}
+   if(!f.demail.value&&j.email)f.demail.value=String(j.email).toLowerCase()});
+  f.op.addEventListener('change',opSet);f.addEventListener('input',upd);f.addEventListener('change',upd);if(!p.op)opSet();upd();
+  sh.querySelector('[data-close]').onclick=close;
+  f.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(f);const bt=f.querySelector('.btn.pri');
+   const c=S.data.contratos.find(x=>x.id===fd.get('contratoId'));const kg=num(fd.get('kg'));
+   const pedido={op:fd.get('op'),natOp:String(fd.get('natOp')||'').trim(),contratoId:c?c.id:'',safraId:c?c.safraId:(S.sid||''),
+    dest:{doc:soD(fd.get('ddoc')),nome:String(fd.get('dnome')).trim(),indIEDest:num(fd.get('dind')),ie:soD(fd.get('die')),email:String(fd.get('demail')||'').trim(),end:endGet(fd,'d')},
+    item:{grao:fd.get('grao'),ncm:soD(fd.get('ncm')),descricao:String(fd.get('desc')||'').trim(),kg,precoSaca:num(fd.get('preco')),cfop:soD(fd.get('cfop')),cst:fd.get('cst'),pICMS:num(fd.get('pICMS')),pRedBC:num(fd.get('pRedBC'))},
+    frete:{mod:num(fd.get('mod')),placa:String(fd.get('placa')||'').trim(),ufPlaca:fd.get('ufPlaca'),transp:{doc:soD(fd.get('tdoc')),nome:String(fd.get('tnome')||'').trim()}},
+    pagamento:{venc:fd.get('venc'),tPag:fd.get('tPag')},infCpl:String(fd.get('infCpl')||'').trim()};
+   if(!pedido.natOp||!pedido.item.cfop){toast('Preencha a natureza e o CFOP (em Natureza, CFOP e ICMS).');f.querySelector('details').open=true;return}
+   bt.disabled=true;bt.textContent='Enviando para a SEFAZ…';
+   try{const r=await fisc('emitir',{notaId:notaId||'',pedido},180000);
+    if(r.status==='autorizada'&&c&&fd.get('ent'))await put('contratos',{...c,entregas:[...(c.entregas||[]),{data:today(),sc:Math.round(kg/60*100)/100,nf:String(r.numero||'')}]});
+    toast(r.status==='autorizada'?'Nota nº '+r.numero+' autorizada':r.status==='processando'?'Nota enviada, aguardando a SEFAZ':'A SEFAZ não autorizou: veja o motivo');close();setTimeout(()=>fNota(r.id),400)}
+   catch(err){toast(fiscErr(err));bt.disabled=false;bt.textContent='Enviar para a SEFAZ'}}})}
+
 /* ---------- abas escondidas do menu ---------- */
-const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',ia:'IA Agro',banco:'Banco'};
+const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',ia:'IA Agro',banco:'Banco'};
 // Pedido do Danilo (07/12/2026): Manejo e Custos saem do menu. Os dados continuam salvos; dá para voltar em Fazenda > Abas do menu.
 const tabOff=t=>t!=='inicio'&&t!=='fazenda'&&(farm().ocultas||['manejo','custos']).includes(t);
 function abasCard(){const off=farm().ocultas||['manejo','custos'];
@@ -1142,13 +1346,13 @@ function fInsumo(id){
  ${id?'<button type="button" class="btn sm" data-ent>+ Entrada deste produto</button>':''}${foot(id)}</form>`,sh=>{
   const b=sh.querySelector('[data-ent]');if(b)b.onclick=()=>{close();fEntrada(null,id)};
   wire(sh,async fd=>{await put('insumos',{id,nome:fd.get('nome').trim(),tipo:fd.get('tipo'),unid:fd.get('unid'),minimo:num(fd.get('minimo')),ativo:fd.get('ativo').trim(),carencia:num(fd.get('carencia')),criado:i.criado||Date.now()})},()=>del('insumos',id))})}
-function fEntrada(id,insId){
- const e=S.data.estoque.find(x=>x.id===id)||{tipo:'compra',data:today(),insumoId:insId||'',pago:true};const money=showMoney();
+function fEntrada(id,insId,pre){
+ const e=S.data.estoque.find(x=>x.id===id)||{tipo:'compra',data:today(),insumoId:insId||'',pago:true,...(pre||{})};const money=showMoney();
  const opts=[...S.data.insumos].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<option value="${esc(i.id)}"${i.id===e.insumoId?' selected':''}>${esc(i.nome)} (${esc(i.unid||'')})</option>`).join('');
  open(`<h2>${id?'Editar entrada':'Entrada no estoque'}</h2><form class="form">
  <div class="f2"><label>Tipo<select name="tipo"><option value="compra">Compra</option><option value="ajuste"${e.tipo==='ajuste'?' selected':''}>Ajuste de inventário</option></select></label><label>Data<input type="date" name="data" value="${esc(e.data)}"></label></div>
- <label>Produto<select name="insumoId"><option value="">Escolha…</option>${opts}<option value="_novo"${!opts?' selected':''}>+ Novo produto…</option></select></label>
- <div class="f2" id="novo" hidden><label>Nome do novo produto<input name="nnome"></label><label>Tipo<select name="ntipo">${INS_TIPOS.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Unidade<select name="nunid">${INS_UN.map(t=>`<option>${t}</option>`).join('')}</select></label></div>
+ <label>Produto<select name="insumoId"><option value="">Escolha…</option>${opts}<option value="_novo"${!opts||e.nnome?' selected':''}>+ Novo produto…</option></select></label>
+ <div class="f2" id="novo" hidden><label>Nome do novo produto<input name="nnome" value="${esc(e.nnome||'')}"></label><label>Tipo<select name="ntipo">${INS_TIPOS.map(t=>`<option${t===e.ntipo?' selected':''}>${t}</option>`).join('')}</select></label><label>Unidade<select name="nunid">${INS_UN.map(t=>`<option${t===e.nunid?' selected':''}>${t}</option>`).join('')}</select></label></div>
  <div class="f2"><label id="lq">Quantidade<input name="qtd" inputmode="decimal" required value="${esc(e.qtd!=null?fn(num(e.qtd),3):'')}"></label><label class="cp">Preço por unidade (R$)<input name="preco" inputmode="decimal" value="${esc(e.preco?fn(num(e.preco),2):'')}"></label></div>
  <div class="f2 cp"><label>Fornecedor<input name="fornecedor" value="${esc(e.fornecedor)}"></label><label>Nota fiscal<input name="nf" value="${esc(e.nf)}"></label></div>
  ${money?`<div class="f2 cp"><label>Pagamento<select name="pago"><option value="1">Já paguei</option><option value="0"${e.pago===false?' selected':''}>A pagar</option></select></label><label id="lv">Vencimento<input type="date" name="venc" value="${esc(e.venc||e.data)}"></label><label>Conta<select name="contaId"><option value="">—</option>${contaOpts(e.contaId)}</select></label></div>`:''}
@@ -1163,7 +1367,7 @@ function fEntrada(id,insId){
    if(iid==='_novo'){const nm=String(fd.get('nnome')||'').trim();if(!nm){toast('Digite o nome do novo produto');throw new Error('nome')}iid=await put('insumos',{nome:nm,tipo:fd.get('ntipo'),unid:fd.get('nunid'),minimo:0,criado:Date.now()})}
    if(!iid){toast('Escolha o produto');throw new Error('ins')}
    const i=ins(iid)||{nome:fd.get('nnome'),unid:fd.get('nunid')};const q=num(fd.get('qtd')),pr=aj?0:num(fd.get('preco'));const pago=aj||!money?true:fd.get('pago')==='1';
-   await put('estoque',{id,tipo:aj?'ajuste':'compra',data:fd.get('data'),insumoId:iid,qtd:q,preco:pr,valor:aj?0:+(q*pr).toFixed(2),fornecedor:aj?'':fd.get('fornecedor').trim(),nf:aj?'':fd.get('nf').trim(),pago,pagoEm:pago?(e.pagoEm||fd.get('data')):'',venc:pago?'':(fd.get('venc')||fd.get('data')),contaId:money&&!aj?fd.get('contaId'):(e.contaId||''),obs:aj?fd.get('obs'):'',descricao:'Compra de '+(i.nome||'insumo')+' · '+fq(q,i.unid),criado:e.criado||Date.now()})},()=>del('estoque',id))})}
+   await put('estoque',{id,tipo:aj?'ajuste':'compra',data:fd.get('data'),insumoId:iid,qtd:q,preco:pr,valor:aj?0:+(q*pr).toFixed(2),fornecedor:aj?'':fd.get('fornecedor').trim(),nf:aj?'':fd.get('nf').trim(),pago,pagoEm:pago?(e.pagoEm||fd.get('data')):'',venc:pago?'':(fd.get('venc')||fd.get('data')),contaId:money&&!aj?fd.get('contaId'):(e.contaId||''),obs:aj?fd.get('obs'):'',descricao:'Compra de '+(i.nome||'insumo')+' · '+fq(q,i.unid),...(e.notaId?{notaId:e.notaId,notaItem:e.notaItem??0}:{}),criado:e.criado||Date.now()})},()=>del('estoque',id))})}
 
 /* ---------- aplicações de defensivos ---------- */
 function vApl(){
@@ -1910,7 +2114,7 @@ function fCusto(id,pre){const c=S.data.custos.find(x=>x.id===id)||{data:today(),
   if(!id){f.rep.addEventListener('change',upd);f.data.addEventListener('change',upd);f.valor.addEventListener('input',upd);f.np.addEventListener('input',upd);$$('#ms').addEventListener('change',upd);
    $$('#mAll').onclick=()=>{$$('#ms').querySelectorAll('input').forEach(i=>i.checked=true);upd()};$$('#mNone').onclick=()=>{$$('#ms').querySelectorAll('input').forEach(i=>i.checked=false);upd()};upd()}
   const dg=$$('#delG');if(dg)dg.onclick=async()=>{if(!dg.dataset.ok){dg.dataset.ok=1;dg.textContent='Toque de novo para excluir '+grp.length;return}for(const x of grp)await del('custos',x.id);close();toast('Série excluída')};
-  wire(sh,async fd=>{const base={categoria:fd.get('categoria'),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),contaId:fd.get('contaId')||'',...(c.foto?{foto:c.foto}:{}),...(c.nf?{nf:c.nf}:{}),...(c.ia?{ia:true}:{})};const desc=fd.get('descricao'),v=num(fd.get('valor')),t=today();
+  wire(sh,async fd=>{const base={categoria:fd.get('categoria'),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),contaId:fd.get('contaId')||'',...(c.foto?{foto:c.foto}:{}),...(c.nf?{nf:c.nf}:{}),...(c.ia?{ia:true}:{}),...(c.notaId?{notaId:c.notaId}:{})};const desc=fd.get('descricao'),v=num(fd.get('valor')),t=today();
    if(fd.get('pagto')==='barter'){const sc=num(fd.get('bsc')),pr=num(fd.get('bpreco'));if(!sc||!pr){toast('Preencha as sacas e o preço da saca');throw new Error('barter')}const ok=!!fd.get('bok');
     const {rep:_r,np:_n,...c0}=c;await put('custos',{...c0,...base,id,data:fd.get('data'),descricao:desc,valor:Math.round(sc*pr*100)/100,pago:ok,pagamento:'barter',barter:{sc,grao:fd.get('bgrao'),preco:pr,entrega:fd.get('bent'),entregue:ok,entregueEm:ok?(c.barter?.entregueEm||today()):null,quem:fd.get('bquem').trim()}});return}
    const r=id?'unico':fd.get('rep');
@@ -2062,7 +2266,7 @@ document.addEventListener('click',async e=>{
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
  else if(a==='assinar')fAssinar();else if(a==='assPagar')assPagar();else if(a==='assExtras')fExtras();else if(a==='assCanc')assCanc(el);else if(a==='assRe'){ASS.err=null;assMe(true)}
- else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
+ else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='nfF'){NF.f=id;render()}else if(a==='nfEm')fEmitente();else if(a==='nfXml')nfImportar();else if(a==='nfBuscar')nfBuscar(el);else if(a==='nfEmitir')fEmitir(id);else if(a==='nota')fNota(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
  else if(a==='talhao')fTalhao(id);else if(a==='safra')fSafra(id);else if(a==='manejo')fManejo(id);else if(a==='custo')fCusto(id);
