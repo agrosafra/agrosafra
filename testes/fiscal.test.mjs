@@ -1,6 +1,6 @@
 // Testes da montagem e da leitura da NF-e (sem rede): node testes/fiscal.test.mjs
 import assert from "node:assert/strict";
-import { montarNFe, lerXmlNFe, dhSefaz } from "../functions-fiscal/nfe.js";
+import { montarNFe, montarNotaas, lerXmlNFe, dhSefaz } from "../functions-fiscal/nfe.js";
 
 const em = { cpfCnpj: "123.456.789-09", nome: "Produtor Teste", ie: "13.123.456-7", end: { xLgr: "Estrada X", nro: "km 10", xBairro: "Zona Rural", cMun: "5106240", xMun: "Nova Ubiratã", UF: "MT", CEP: "78888-000" } };
 const ped = (o = {}) => ({
@@ -67,5 +67,27 @@ t("lê XML de NF-e autorizada (compra de insumos)", () => {
   assert.equal(n.itens.length, 2); assert.equal(n.itens[0].qtd, 200); assert.equal(n.itens[1].descricao, "ÓLEO MINERAL");
   assert.equal(n.dups.length, 2); assert.equal(n.dups[1].venc, "2027-01-03"); assert.equal(n.autorizada, true); assert.equal(n.ambiente, "producao");
   assert.throws(() => lerXmlNFe("<html></html>"), /não é o XML/);
+});
+t("pedido da Notaas: produtor CPF série 920, ICMS diferido 100%, PIS/COFINS 08", () => {
+  const { corpo: c, resumo } = montarNotaas(em, ped(), { agora: AG });
+  assert.equal(c.serie, 920); assert.equal(resumo.serie, 920); assert.equal(c.modelo, 55);
+  assert.equal(c.dataEmissao, "2026-12-10T11:00:00-04:00"); assert.equal(c.destinoOperacao, 1);
+  assert.equal(c.dest.cnpj, "11222333000181"); assert.equal(c.dest.ie, "131234567"); assert.equal(c.dest.indicadorIE, 1);
+  assert.equal(c.dest.endereco.codigoMunicipio, 5107925); assert.equal(c.dest.endereco.uf, "MT");
+  const i = c.items[0];
+  assert.equal(i.ncm, "12019000"); assert.equal(i.cfop, "5101"); assert.equal(i.quantidade, 37000); assert.equal(i.valorTotal, 76281.67);
+  assert.equal(i.cst, "51"); assert.equal(i.percentualDiferimento, 100); assert.equal(i.aliquotaIcms, undefined);
+  assert.equal(i.cstPis, "08"); assert.equal(i.cstCofins, "08");
+  assert.equal(c.transporte.modalidadeFrete, 1); assert.equal(c.transporte.veiculo.placa, "QBA1C23"); assert.equal(c.transporte.volumes[0].especie, "GRANEL");
+  assert.equal(c.cobranca.parcelas[0].vencimento, "2099-02-10"); assert.equal(c.pagamentos[0].valor, 76281.67);
+  assert.equal(c.infCpl, "ICMS diferido.");
+  assert.equal(montarNotaas(em, ped(), { serie: 921, agora: AG }).corpo.serie, 921);
+  assert.equal(montarNotaas({ ...em, cpfCnpj: "11222333000181" }, ped(), { agora: AG }).corpo.serie, 1);
+});
+t("pedido da Notaas: outro estado com ICMS 12%", () => {
+  const p = ped({ item: { grao: "Milho", kg: 6000, precoSaca: 60, cfop: "6101", cst: "00", pICMS: 12 } });
+  p.dest.end.UF = "GO"; p.dest.end.cMun = "5208707";
+  const { corpo: c } = montarNotaas(em, p, { agora: AG });
+  assert.equal(c.destinoOperacao, 2); assert.equal(c.items[0].aliquotaIcms, 12); assert.equal(c.transporte.veiculo, undefined);
 });
 console.log(`${ok} testes ok`);

@@ -1,4 +1,4 @@
-// Montagem da NF-e de venda de grãos (layout da SEFAZ em JSON, como a ACBr API recebe) e leitura do XML de notas.
+// Montagem da NF-e de venda de grãos (layout da SEFAZ e pedido da Notaas) e leitura do XML de notas.
 // Sem acesso à rede: tudo aqui é testável com `node testes/fiscal.test.mjs`.
 import { XMLParser } from "fast-xml-parser";
 
@@ -163,4 +163,53 @@ export function lerXmlNFe(xml) {
     infCpl: ((inf.infAdic || {}).infCpl || "").slice(0, 2000),
     protocolo: prot.nProt || "", autorizada: n(prot.cStat) === 100 || n(prot.cStat) === 150,
   };
+}
+
+// ---------- pedido de emissão no formato da Notaas (POST /nfe/emitir) ----------
+// Usa a montagem acima para conferir tudo e calcular os valores; a Notaas cuida do número da nota.
+export function montarNotaas(em, p, { serie, agora = Date.now() } = {}) {
+  const docE = so(em.cpfCnpj);
+  const ser = Number(serie) || (docE.length === 11 ? 920 : 1);
+  const { infNFe: n } = montarNFe(em, p, { numero: 1, serie: ser, ambiente: "", agora });
+  const ide = n.ide, d = n.dest, de = d.enderDest, pr = n.det[0].prod, ic = n.det[0].imposto.ICMS, tr = n.transp, pg = n.pag.detPag[0];
+  const g = Object.values(ic)[0];
+  const exterior = de.UF === "EX";
+  const item = {
+    descricao: pr.xProd, codigo: pr.cProd, ncm: pr.NCM, cfop: pr.CFOP,
+    quantidade: pr.qCom, valorUnitario: pr.vUnCom, valorTotal: pr.vProd,
+    unidade: "KG", unidadeTributavel: "KG", quantidadeTributavel: pr.qTrib, valorUnitarioTributavel: pr.vUnTrib,
+    origem: 0, cst: g.CST, cstPis: "08", cstCofins: "08",
+    ...(g.CST === "00" || g.CST === "20" ? { aliquotaIcms: g.pICMS } : {}),
+    ...(g.CST === "20" ? { percentualReducaoBc: g.pRedBC } : {}),
+    ...(g.CST === "51" ? { percentualDiferimento: 100 } : {}),
+    ...(pr.xPed ? { pedidoCompra: pr.xPed } : {}),
+  };
+  const t = tr.transporta;
+  const corpo = {
+    modelo: 55, serie: ser, naturezaOperacao: ide.natOp, dataEmissao: ide.dhEmi, dataSaida: ide.dhSaiEnt,
+    destinoOperacao: ide.idDest, consumidorFinal: ide.indFinal, presencaComprador: 9,
+    dest: {
+      ...(d.CNPJ ? { cnpj: d.CNPJ } : d.CPF ? { cpf: d.CPF } : { idEstrangeiro: d.idEstrangeiro }),
+      nome: d.xNome, indicadorIE: d.indIEDest, ...(d.IE ? { ie: d.IE } : {}), ...(d.email ? { email: d.email } : {}),
+      endereco: {
+        logradouro: de.xLgr, numero: de.nro, ...(de.xCpl ? { complemento: de.xCpl } : {}), bairro: de.xBairro,
+        codigoMunicipio: Number(de.cMun), cidade: de.xMun, uf: de.UF, ...(de.CEP ? { cep: de.CEP } : {}),
+        ...(exterior ? { codigoPais: Number(de.cPais), pais: de.xPais } : {}),
+      },
+    },
+    items: [item],
+    pagamentos: [{ tipoPagamento: pg.tPag, valor: pg.vPag, ...(pg.xPag ? { descricaoPagamento: pg.xPag } : {}) }],
+    transporte: {
+      modalidadeFrete: tr.modFrete,
+      ...(t ? { transportadora: { ...(t.CNPJ ? { cnpj: t.CNPJ } : {}), ...(t.CPF ? { cpf: t.CPF } : {}), ...(t.xNome ? { nome: t.xNome } : {}), ...(t.IE ? { ie: t.IE } : {}), ...(t.xEnder ? { endereco: t.xEnder } : {}), ...(t.xMun ? { cidade: t.xMun } : {}), ...(t.UF ? { uf: t.UF } : {}) } } : {}),
+      ...(tr.veicTransp ? { veiculo: { placa: tr.veicTransp.placa, ...(tr.veicTransp.UF ? { uf: tr.veicTransp.UF } : {}) } } : {}),
+      volumes: tr.vol.map((v) => ({ quantidade: v.qVol, especie: v.esp, pesoLiquido: v.pesoL, pesoBruto: v.pesoB })),
+    },
+    ...(n.cobr ? { cobranca: {
+      fatura: { valorOriginal: n.cobr.fat.vOrig, desconto: 0, valorLiquido: n.cobr.fat.vLiq },
+      parcelas: n.cobr.dup.map((x) => ({ numero: x.nDup, vencimento: x.dVenc, valor: x.vDup })),
+    } } : {}),
+    ...(n.infAdic ? { infCpl: n.infAdic.infCpl } : {}),
+  };
+  return { corpo, resumo: { natOp: ide.natOp, data: ide.dhEmi.slice(0, 10), valor: n.total.ICMSTot.vNF, serie: ser, item: { descricao: pr.xProd, ncm: pr.NCM, cfop: pr.CFOP, vUnit: pr.vUnCom, valor: pr.vProd } } };
 }

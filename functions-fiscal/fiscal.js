@@ -1,33 +1,32 @@
-// Notas fiscais do AgroSafraPro pela ACBr API (https://acbr.api.br), compatível com a antiga API da Nuvem Fiscal
-// (encerrada em 31/07/2026): mesmos caminhos, escopos e campos; muda só o endereço e o login.
+// Notas fiscais do AgroSafraPro pela Notaas (https://notaas.com.br, API https://platform.notaas.com.br/api/v1).
+// A Notaas aceita produtor rural pessoa física (CPF + IE) e cuida da numeração das notas.
 //
-// Uma conta da ACBr API (da AgroSafraPro) atende todas as fazendas: cada produtor é cadastrado lá como "empresa"
-// pelo CPF/CNPJ, com o próprio certificado digital A1. O certificado e a senha passam por aqui direto para a ACBr API
-// e não ficam guardados no Firebase.
+// Uma conta da Notaas (da AgroSafraPro) atende todas as fazendas: com a chave da organização (ntaas_org_...) cada
+// produtor vira um "projeto" lá, com o próprio certificado A1 e a própria chave (ntaas_live_...). A chave do projeto
+// fica em fiscalChaves/{fid}, coleção sem regra (o app não lê; só as funções). O certificado e a senha passam por aqui
+// direto para a Notaas e não ficam guardados no Firebase.
 //
-// Segredos (Google Cloud > Secret Manager, ou `firebase functions:secrets:set NOME`), nunca no app nem no chat:
-//   FISCAL_CLIENT_ID      console.acbr.api.br > credenciais da API (client_id)
-//   FISCAL_CLIENT_SECRET  idem (client_secret)
+// Segredo (Google Cloud > Secret Manager, ou `firebase functions:secrets:set NOTAAS_ORG_KEY`), nunca no app nem no chat:
+//   NOTAAS_ORG_KEY   painel da Notaas > chaves de API da organização (ntaas_org_...)
 //
 // Dados:
 //   fazendas/{fid}/fiscal/emitente   { cpfCnpj, nome, ie, fone, email, end{xLgr,nro,xCpl,xBairro,cMun,xMun,UF,CEP}, ambiente,
-//                                      serie, proxNumero, nsu, certValidade, atualizado } (só as funções gravam; lê quem tem a aba Notas)
-//   fazendas/{fid}/notas/{id}        notas emitidas (id = referência) e recebidas (id = chave de acesso)
+//                                      serie, certValidade, buscado, atualizado } (só as funções gravam; lê quem tem a aba Notas)
+//   fazendas/{fid}/notas/{id}        notas emitidas (id do app) e recebidas (id = chave de acesso)
+//   fiscalChaves/{fid}               { projeto, chave, cursor } (só as funções)
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { getFirestore } from "firebase-admin/firestore";
-import { montarNFe, lerXmlNFe } from "./nfe.js";
+import { montarNotaas, lerXmlNFe } from "./nfe.js";
 
-const NF_ID = defineSecret("FISCAL_CLIENT_ID");
-const NF_SECRET = defineSecret("FISCAL_CLIENT_SECRET");
-const NF_API = defineString("FISCAL_API", { default: "https://prod.acbr.api.br" });
-const NF_AUTH = defineString("FISCAL_AUTH", { default: "https://auth.acbr.api.br/realms/ACBrAPI/protocol/openid-connect/token" });
-const NF_ESCOPOS = defineString("FISCAL_ESCOPOS", { default: "empresa nfe distribuicao-nfe" });
+const ORG_KEY = defineSecret("NOTAAS_ORG_KEY");
+const NF_API = defineString("FISCAL_API", { default: "https://platform.notaas.com.br/api/v1" });
 
 const REGIAO = "southamerica-east1";
-const OPC = { region: REGIAO, secrets: [NF_ID, NF_SECRET], timeoutSeconds: 120, memory: "256MiB" };
+const OPC = { region: REGIAO, secrets: [ORG_KEY], timeoutSeconds: 120, memory: "256MiB" };
 const db = () => getFirestore();
 const so = (s) => String(s || "").replace(/\D/g, "");
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- acesso ----------
 async function acesso(req, fid, admin) {
@@ -44,43 +43,35 @@ async function acesso(req, fid, admin) {
   return { fazenda: f.data(), papel: r.papel };
 }
 const emRef = (fid) => db().doc(`fazendas/${fid}/fiscal/emitente`);
+const chRef = (fid) => db().doc(`fiscalChaves/${fid}`);
 async function emitente(fid) {
-  const d = await emRef(fid).get();
+  const [d, c] = await Promise.all([emRef(fid).get(), chRef(fid).get()]);
   const e = d.exists ? d.data() : null;
-  if (!e || !e.cpfCnpj) throw new HttpsError("failed-precondition", "Cadastre primeiro os dados do emitente (aba Notas fiscais > Dados do emitente).");
-  return e;
+  const k = c.exists ? c.data() : null;
+  if (!e || !e.cpfCnpj || !k || !k.chave) throw new HttpsError("failed-precondition", "Cadastre primeiro os dados do emitente (aba Notas fiscais > Dados do emitente).");
+  return { ...e, projeto: k.projeto, chave: k.chave, cursor: k.cursor || "" };
 }
 
-// ---------- ACBr API ----------
-let TOKEN = { v: "", ate: 0 };
-async function token() {
-  if (TOKEN.v && TOKEN.ate > Date.now() + 60000) return TOKEN.v;
-  if (!NF_ID.value() || !NF_SECRET.value()) throw new HttpsError("failed-precondition", "O serviço de notas fiscais ainda não foi ligado (faltam as credenciais da ACBr API).");
-  const r = await fetch(NF_AUTH.value(), {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "client_credentials", client_id: NF_ID.value(), client_secret: NF_SECRET.value(), scope: NF_ESCOPOS.value() }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) { console.error("token acbr api", r.status, j); throw new HttpsError("failed-precondition", "Não foi possível entrar na ACBr API. Confira as credenciais."); }
-  TOKEN = { v: j.access_token, ate: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
-  return TOKEN.v;
-}
-async function api(metodo, caminho, corpo, { bin = false, ok404 = false } = {}) {
-  const r = await fetch(NF_API.value() + caminho, {
-    method: metodo,
-    headers: { Authorization: "Bearer " + (await token()), ...(corpo ? { "Content-Type": "application/json" } : {}), Accept: bin ? "*/*" : "application/json" },
-    body: corpo ? JSON.stringify(corpo) : undefined,
-  });
+// ---------- Notaas ----------
+function ligado() { return !!ORG_KEY.value(); }
+async function api(metodo, caminho, corpo, { chave, bin = false, ok404 = false, form = null, idem = "" } = {}) {
+  if (!ligado()) throw new HttpsError("failed-precondition", "O serviço de notas fiscais ainda não foi ligado (falta a chave da Notaas).");
+  const h = { "x-api-key": chave || ORG_KEY.value(), Accept: bin ? "*/*" : "application/json" };
+  if (corpo) h["Content-Type"] = "application/json";
+  if (idem) h["Idempotency-Key"] = idem;
+  const r = await fetch(NF_API.value() + caminho, { method: metodo, headers: h, body: form || (corpo ? JSON.stringify(corpo) : undefined) });
   if (ok404 && r.status === 404) return null;
   if (bin && r.ok) return Buffer.from(await r.arrayBuffer());
   const t = await r.text();
   let j = {};
   try { j = t ? JSON.parse(t) : {}; } catch { j = { texto: t }; }
   if (!r.ok) {
-    console.warn("acbr api", metodo, caminho, r.status, t.slice(0, 800));
-    const e = j.error || j;
-    const det = Array.isArray(e.errors) ? e.errors.map((x) => x.message || x.description || "").filter(Boolean).join("; ") : "";
-    const err = new HttpsError("failed-precondition", [e.message || e.description || `Erro ${r.status} no serviço fiscal`, det].filter(Boolean).join(": ").slice(0, 600));
+    console.warn("notaas", metodo, caminho, r.status, t.slice(0, 800));
+    const e = typeof j.error === "object" && j.error ? j.error : j;
+    const lista = e.errors || e.details || e.issues;
+    const det = Array.isArray(lista) ? lista.map((x) => (typeof x === "string" ? x : [x.field || x.path, x.message || x.description].filter(Boolean).join(": "))).filter(Boolean).join("; ") : "";
+    const msg = [typeof j.error === "string" ? j.error : "", e.message || e.description || "", det].filter(Boolean).join(": ") || `Erro ${r.status} no serviço fiscal`;
+    const err = new HttpsError(r.status === 429 ? "resource-exhausted" : "failed-precondition", msg.slice(0, 600));
     err.status = r.status;
     throw err;
   }
@@ -91,51 +82,54 @@ async function api(metodo, caminho, corpo, { bin = false, ok404 = false } = {}) 
 export const status = onCall(OPC, async (req) => {
   const { fid } = req.data || {};
   await acesso(req, fid, false);
-  const ligado = !!(NF_ID.value() && NF_SECRET.value());
-  const d = await emRef(fid).get();
+  const [d, c] = await Promise.all([emRef(fid).get(), chRef(fid).get()]);
   const e = d.exists ? d.data() : null;
-  let cert = null;
-  if (ligado && e && e.cpfCnpj) {
-    try {
-      const c = await api("GET", `/empresas/${so(e.cpfCnpj)}/certificado`, null, { ok404: true });
-      if (c) cert = { validade: c.not_valid_after || "", nome: c.nome_razao_social || c.subject_name || "" };
-    } catch (err) { if (err.status !== 404) console.warn("certificado", err.message); }
-  }
-  return { ligado, emitente: !!(e && e.cpfCnpj), cert };
+  const cadastrado = !!(e && e.cpfCnpj && c.exists && c.data().chave);
+  return { ligado: ligado(), emitente: cadastrado, cert: e && e.certValidade ? { validade: e.certValidade, nome: e.certNome || "" } : null };
 });
 
-// ---------- dados do emitente (cadastro na ACBr API) ----------
+// ---------- dados do emitente (vira um projeto na Notaas) ----------
 export const configurar = onCall(OPC, async (req) => {
   const { fid, emitente: e } = req.data || {};
   await acesso(req, fid, true);
   const doc = so(e && e.cpfCnpj);
   if (![11, 14].includes(doc.length)) throw new HttpsError("invalid-argument", "CPF ou CNPJ do emitente inválido.");
-  if (!so(e.ie)) throw new HttpsError("invalid-argument", "Informe a inscrição estadual de produtor rural.");
+  const ie = so(e.ie);
+  if (ie.length < 2 || ie.length > 14) throw new HttpsError("invalid-argument", "Informe a inscrição estadual de produtor rural (só números).");
   const end = e.end || {};
   if (so(end.cMun).length !== 7 || !end.UF) throw new HttpsError("invalid-argument", "Preencha o CEP do endereço da fazenda (para achar o município).");
   if (!e.email) throw new HttpsError("invalid-argument", "Informe um e-mail.");
   const ambiente = e.ambiente === "producao" ? "producao" : "homologacao";
-  const serie = Math.max(1, Math.min(999, Number(e.serie) || 1));
-  const prox = Math.max(1, Math.floor(Number(e.proxNumero) || 1));
+  // Produtor rural pessoa física: série 920 a 969 (NT 2018.001). Empresa: 1 a 889.
+  let serie = Math.floor(Number(e.serie) || 0);
+  if (doc.length === 11 && !(serie >= 920 && serie <= 969)) serie = 920;
+  if (doc.length === 14 && !(serie >= 1 && serie <= 889)) serie = 1;
+  const nome = String(e.nome || "").trim().slice(0, 60);
   const corpo = {
-    cpf_cnpj: doc, inscricao_estadual: so(e.ie), nome_razao_social: String(e.nome || "").trim().slice(0, 60), email: String(e.email).trim(),
-    ...(so(e.fone) ? { fone: so(e.fone) } : {}),
-    endereco: { logradouro: end.xLgr || "", numero: end.nro || "SN", complemento: end.xCpl || undefined, bairro: end.xBairro || "ZONA RURAL", codigo_municipio: so(end.cMun), cidade: end.xMun || "", uf: end.UF, cep: so(end.CEP) },
+    name: `${nome} (${fid})`.slice(0, 100),
+    ...(doc.length === 11 ? { cpf: doc } : { cnpj: doc }),
+    razaoSocial: nome, inscricaoEstadual: ie, regimeTributario: "3", crt: 3,
+    codigoMunicipio: so(end.cMun), email: String(e.email).trim(), ...(so(e.fone) ? { telefone: so(e.fone) } : {}),
+    endereco: { logradouro: end.xLgr || "", numero: end.nro || "SN", ...(end.xCpl ? { complemento: end.xCpl } : {}), bairro: end.xBairro || "ZONA RURAL", cidade: end.xMun || "", uf: end.UF, cep: so(end.CEP) },
+    serieNfe: serie, ambiente: ambiente === "producao" ? 1 : 2,
   };
-  const existe = await api("GET", `/empresas/${doc}`, null, { ok404: true });
-  if (existe) await api("PUT", `/empresas/${doc}`, corpo); else await api("POST", "/empresas", corpo);
-  await api("PUT", `/empresas/${doc}/nfe`, { CRT: 3, ambiente });
-  // Notas recebidas: a ACBr API consulta a SEFAZ sozinha a cada 4 horas e dá ciência para liberar o XML completo
-  await api("PUT", `/empresas/${doc}/distnfe`, { distribuicao_automatica: true, distribuicao_intervalo_horas: 4, ciencia_automatica: true, ambiente });
+  const k = (await chRef(fid).get()).data() || {};
+  if (k.projeto) await api("PATCH", `/org/projects/${k.projeto}`, corpo);
+  else {
+    const r = await api("POST", "/org/projects", corpo);
+    const pr = r.project || r.data || r;
+    const chave = r.apiKey || pr.apiKey || (r.apiKeys && r.apiKeys[0] && r.apiKeys[0].key) || "";
+    if (!pr.id || !chave) { console.error("projeto notaas sem id/chave", Object.keys(r)); throw new HttpsError("internal", "A Notaas não devolveu a chave do projeto."); }
+    await chRef(fid).set({ projeto: pr.id, chave, criado: Date.now() });
+  }
   const antes = (await emRef(fid).get()).data() || {};
   await emRef(fid).set({
-    cpfCnpj: doc, nome: corpo.nome_razao_social, ie: so(e.ie), fone: so(e.fone), email: corpo.email,
+    cpfCnpj: doc, nome, ie, fone: so(e.fone), email: corpo.email,
     end: { xLgr: end.xLgr || "", nro: end.nro || "SN", xCpl: end.xCpl || "", xBairro: end.xBairro || "", cMun: so(end.cMun), xMun: end.xMun || "", UF: end.UF, CEP: so(end.CEP) },
-    ambiente, serie, proxNumero: prox,
-    nsu: antes.cpfCnpj === doc && antes.ambiente === ambiente ? antes.nsu || 0 : 0,
-    atualizado: Date.now(), por: req.auth.token.email || "",
+    ambiente, serie, atualizado: Date.now(), por: req.auth.token.email || "",
+    ...(antes.cpfCnpj && antes.cpfCnpj !== doc ? { certValidade: "", certNome: "" } : {}),
   }, { merge: true });
-  return { ok: true };
+  return { ok: true, serie };
 });
 
 // ---------- certificado A1 (não fica guardado aqui) ----------
@@ -145,65 +139,75 @@ export const certificado = onCall({ ...OPC, memory: "512MiB" }, async (req) => {
   const e = await emitente(fid);
   if (!arquivo || typeof arquivo !== "string" || arquivo.length > 200000) throw new HttpsError("invalid-argument", "Envie o arquivo .pfx do certificado A1.");
   if (!senha) throw new HttpsError("invalid-argument", "Informe a senha do certificado.");
-  const c = await api("PUT", `/empresas/${so(e.cpfCnpj)}/certificado`, { certificado: arquivo, password: String(senha) });
-  if (c.cpf_cnpj && so(c.cpf_cnpj) !== so(e.cpfCnpj)) throw new HttpsError("invalid-argument", "Este certificado é de outro CPF/CNPJ.");
-  await emRef(fid).set({ certValidade: c.not_valid_after || "", certNome: c.nome_razao_social || "" }, { merge: true });
-  return { validade: c.not_valid_after || "", nome: c.nome_razao_social || c.subject_name || "" };
+  const form = new FormData();
+  form.append("file", new Blob([Buffer.from(arquivo, "base64")], { type: "application/x-pkcs12" }), "certificado.pfx");
+  form.append("password", String(senha));
+  const r = await api("POST", `/org/projects/${e.projeto}/certificate`, null, { form });
+  const c = r.certificate || r.certificado || r;
+  const validade = String(c.validTo || c.notAfter || c.validade || c.expiresAt || c.not_valid_after || "");
+  const nome = String(c.subject || c.commonName || c.titular || c.nome || "");
+  const docC = so(c.cpf || c.cnpj || c.documento || "");
+  if (docC && docC !== so(e.cpfCnpj)) throw new HttpsError("invalid-argument", "Este certificado é de outro CPF/CNPJ.");
+  await emRef(fid).set({ certValidade: validade, certNome: nome }, { merge: true });
+  return { validade, nome };
 });
 
 // ---------- emitir NF-e de venda ----------
-const STATUS = { autorizado: "autorizada", rejeitado: "rejeitada", denegado: "denegada", cancelado: "cancelada", pendente: "processando", erro: "erro" };
-function guardar(dfe) {
-  const a = dfe.autorizacao || {};
+const STATUS = { queued: "processando", processing: "processando", issued: "autorizada", error: "rejeitada", cancelled: "cancelada", denied: "denegada" };
+function guardar(s) {
+  const st = STATUS[s.status] || (s.status ? String(s.status) : "processando");
+  const cod = s.cStat || s.codigoStatus;
   return {
-    status: STATUS[dfe.status] || dfe.status || "processando",
-    nuvemId: dfe.id || "", chave: dfe.chave || a.chave_acesso || "",
-    motivo: [a.codigo_status, a.motivo_status || a.mensagem].filter(Boolean).join(" - ").slice(0, 500),
-    protocolo: a.numero_protocolo || "", atualizado: Date.now(),
+    status: st, nuvemId: s.invoiceId || s.id || "", chave: s.chaveAcesso || s.chave || "",
+    ...(s.nNf || s.numero ? { numero: String(s.nNf || s.numero) } : {}), ...(s.serie ? { serie: String(s.serie) } : {}),
+    motivo: [cod, s.xMotivo || s.motivo || s.errorMessage || s.error].filter((x) => x && typeof x !== "object").join(" - ").slice(0, 500),
+    protocolo: s.nProt || s.protocolo || "", atualizado: Date.now(),
   };
 }
-export const emitir = onCall(OPC, async (req) => {
+async function consultar(e, id, vezes = 1) {
+  let s = {};
+  for (let i = 0; i < vezes; i++) {
+    if (i) await espera(2000 + i * 1000);
+    s = await api("GET", `/nfe/invoices/${id}/status`, null, { chave: e.chave });
+    if (!["queued", "processing"].includes(s.status)) break;
+  }
+  return s;
+}
+export const emitir = onCall({ ...OPC, timeoutSeconds: 180 }, async (req) => {
   const { fid, notaId, pedido } = req.data || {};
   await acesso(req, fid, false);
   const em = await emitente(fid);
   const ref = notaId ? db().doc(`fazendas/${fid}/notas/${notaId}`) : db().collection(`fazendas/${fid}/notas`).doc();
   const velha = notaId ? (await ref.get()).data() : null;
   if (velha && !["rejeitada", "erro"].includes(velha.status)) throw new HttpsError("failed-precondition", "Esta nota já foi enviada. Só dá para reenviar nota rejeitada.");
-  // Confere o pedido antes de gastar um número da série
-  try { montarNFe(em, pedido || {}, { numero: 1, serie: 1, ambiente: "homologacao" }); }
-  catch (e) { throw new HttpsError("invalid-argument", e.message); }
-  // Número: reaproveita o da nota rejeitada (a SEFAZ não usou); senão pega o próximo da série
-  let numero, serie;
-  if (velha && velha.numero) { numero = Number(velha.numero); serie = Number(velha.serie) || em.serie || 1; }
-  else {
-    await db().runTransaction(async (t) => {
-      const d = (await t.get(emRef(fid))).data();
-      numero = Number(d.proxNumero) || 1; serie = Number(d.serie) || 1;
-      t.update(emRef(fid), { proxNumero: numero + 1 });
-    });
-  }
-  const referencia = `${fid}-${ref.id}-${Date.now().toString(36)}`;
-  let corpo;
-  try { corpo = montarNFe(em, pedido || {}, { numero, serie, ambiente: em.ambiente || "homologacao", referencia }); }
+  let m;
+  try { m = montarNotaas(em, pedido || {}, { serie: em.serie }); }
   catch (e) { throw new HttpsError("invalid-argument", e.message); }
   const p = pedido || {}, it = p.item || {};
+  const referencia = `${fid}-${ref.id}-${Date.now().toString(36)}`;
   const base = {
-    tipo: "saida", origem: "emitida", ambiente: corpo.ambiente, numero: String(numero), serie: String(serie), data: corpo.infNFe.ide.dhEmi.slice(0, 10),
-    natOp: corpo.infNFe.ide.natOp, valor: corpo.infNFe.total.ICMSTot.vNF,
+    tipo: "saida", origem: "emitida", ambiente: em.ambiente || "homologacao", numero: "", serie: String(m.resumo.serie), data: m.resumo.data,
+    natOp: m.resumo.natOp, valor: m.resumo.valor,
     dest: { doc: so(p.dest && p.dest.doc), nome: (p.dest && p.dest.nome) || "", uf: (p.dest && p.dest.end && p.dest.end.UF) || "" },
     emit: { doc: em.cpfCnpj, nome: em.nome },
-    itens: [{ descricao: corpo.infNFe.det[0].prod.xProd, ncm: corpo.infNFe.det[0].prod.NCM, cfop: corpo.infNFe.det[0].prod.CFOP, unid: "KG", qtd: Number(it.kg) || 0, vUnit: corpo.infNFe.det[0].prod.vUnCom, valor: corpo.infNFe.det[0].prod.vProd }],
+    itens: [{ ...m.resumo.item, unid: "KG", qtd: Number(it.kg) || 0 }],
     grao: it.grao || "", sacas: Math.round((Number(it.kg) || 0) / 60 * 100) / 100, precoSaca: Number(it.precoSaca) || 0,
     contratoId: p.contratoId || "", safraId: p.safraId || "", pedido: p, referencia,
     criado: velha ? velha.criado : Date.now(), por: req.auth.token.email || "",
   };
-  await ref.set({ ...base, status: "processando", motivo: "" }, { merge: true });
-  let dfe;
-  try { dfe = await api("POST", "/nfe", corpo); }
+  await ref.set({ ...base, status: "processando", motivo: "", nuvemId: "", chave: "" }, { merge: true });
+  let r;
+  try { r = await api("POST", "/nfe/emitir", m.corpo, { chave: em.chave, idem: referencia }); }
   catch (e) { await ref.set({ status: "erro", motivo: e.message, atualizado: Date.now() }, { merge: true }); throw e; }
-  const g = guardar(dfe);
+  const id = r.invoiceId || r.id;
+  let g = guardar({ ...r, invoiceId: id });
   await ref.set(g, { merge: true });
-  return { id: ref.id, ...g, numero };
+  // A Notaas autoriza em poucos segundos: espera um pouco para já mostrar o resultado
+  if (id && g.status === "processando") {
+    try { g = guardar({ ...(await consultar(em, id, 6)), invoiceId: id }); await ref.set(g, { merge: true }); }
+    catch (e) { console.warn("status", e.message); }
+  }
+  return { id: ref.id, ...g };
 });
 
 async function notaDe(fid, id) {
@@ -217,91 +221,97 @@ async function notaDe(fid, id) {
 export const atualizar = onCall(OPC, async (req) => {
   const { fid, id } = req.data || {};
   await acesso(req, fid, false);
+  const em = await emitente(fid);
   const { ref, n } = await notaDe(fid, id);
   if (!n.nuvemId) throw new HttpsError("failed-precondition", "Esta nota não foi emitida pelo app.");
-  const g = guardar(await api("GET", `/nfe/${n.nuvemId}`));
+  const g = guardar({ ...(await consultar(em, n.nuvemId)), invoiceId: n.nuvemId });
   await ref.set(g, { merge: true });
   return g;
 });
 
-export const cancelar = onCall(OPC, async (req) => {
+export const cancelar = onCall({ ...OPC, timeoutSeconds: 180 }, async (req) => {
   const { fid, id, justificativa } = req.data || {};
   await acesso(req, fid, false);
+  const em = await emitente(fid);
   const { ref, n } = await notaDe(fid, id);
   if (!n.nuvemId || n.status !== "autorizada") throw new HttpsError("failed-precondition", "Só dá para cancelar nota autorizada emitida pelo app.");
   const j = String(justificativa || "").trim();
   if (j.length < 15) throw new HttpsError("invalid-argument", "Escreva o motivo do cancelamento com pelo menos 15 letras.");
-  const ev = await api("POST", `/nfe/${n.nuvemId}/cancelamento`, { justificativa: j.slice(0, 255) });
-  const ok = ev.status === "registrado";
-  await ref.set(ok ? { status: "cancelada", cancelada: { em: Date.now(), motivo: j, protocolo: ev.numero_protocolo || "" }, atualizado: Date.now() } : { motivoCanc: [ev.codigo_status, ev.motivo_status].filter(Boolean).join(" - "), atualizado: Date.now() }, { merge: true });
-  if (!ok) throw new HttpsError("failed-precondition", "A SEFAZ não aceitou o cancelamento: " + ([ev.codigo_status, ev.motivo_status].filter(Boolean).join(" - ") || ev.status));
-  return { ok };
+  await api("POST", "/nfe/cancelar", { invoiceId: n.nuvemId, motivo: j.slice(0, 255) }, { chave: em.chave });
+  let s = {};
+  for (let i = 0; i < 6; i++) {
+    await espera(2000 + i * 1000);
+    s = await api("GET", `/nfe/invoices/${n.nuvemId}/status`, null, { chave: em.chave });
+    if (s.status === "cancelled") break;
+  }
+  const ok = s.status === "cancelled";
+  await ref.set(ok ? { status: "cancelada", cancelada: { em: Date.now(), motivo: j }, atualizado: Date.now() } : { motivoCanc: "Cancelamento enviado; confira daqui a pouco em Atualizar.", atualizado: Date.now() }, { merge: true });
+  return { ok, pendente: !ok };
 });
 
 // Baixa o DANFE (PDF) ou o XML de uma nota emitida ou recebida pela SEFAZ
 export const arquivo = onCall({ ...OPC, memory: "512MiB" }, async (req) => {
   const { fid, id, tipo } = req.data || {};
   await acesso(req, fid, false);
+  const em = await emitente(fid);
   const { n } = await notaDe(fid, id);
   const t = tipo === "xml" ? "xml" : "pdf";
   let b;
-  if (n.nuvemId) b = await api("GET", `/nfe/${n.nuvemId}/${t}`, null, { bin: true });
-  else if (n.nuvemDocId) b = await api("GET", `/distribuicao/nfe/documentos/${n.nuvemDocId}/${t}`, null, { bin: true });
+  if (n.nuvemId) b = await api("GET", `/nfe/invoices/${n.nuvemId}/${t === "pdf" ? "danfe" : "xml"}`, null, { chave: em.chave, bin: true });
+  else if (n.origem === "sefaz" && n.chave) b = await api("GET", `/recebidas/nfe/${n.chave}/${t}`, null, { chave: em.chave, bin: true });
   else throw new HttpsError("failed-precondition", "Esta nota foi importada do XML: o arquivo está no aparelho de quem importou.");
   return { nome: `NFe-${n.numero || n.chave || id}.${t}`, tipo: t === "xml" ? "application/xml" : "application/pdf", base64: b.toString("base64") };
 });
 
-// ---------- puxar as notas emitidas contra o CPF/CNPJ do produtor (Distribuição DF-e) ----------
+// ---------- puxar as notas emitidas contra o CPF/CNPJ do produtor ----------
+// A Notaas consulta a SEFAZ sozinha (Distribuição DF-e) e já dá ciência para liberar o XML completo.
 function resumoDoc(d) {
+  const e = d.emitente || {};
   return {
-    tipo: "entrada", origem: "sefaz", ambiente: d.ambiente || "", chave: d.chave_acesso || "", status: "resumo",
-    emit: { doc: d.emitente_cpf_cnpj || "", nome: d.emitente_nome_razao_social || "", ie: d.emitente_inscricao_estadual || "" },
-    valor: Number(d.valor_nfe) || 0, data: String(d.data_emissao || d.created_at || "").slice(0, 10), nsu: Number(d.nsu) || 0, nuvemDocId: d.id,
+    tipo: "entrada", origem: "sefaz", chave: so(d.chaveAcesso), status: "resumo",
+    emit: { doc: so(e.documento || e.cnpj || e.cpf), nome: e.nome || "", ie: e.ie || "" },
+    numero: String(d.numero || ""), serie: String(d.serie || ""),
+    valor: Number(d.valorTotal) || 0, data: String(d.dhEmissao || "").slice(0, 10), nsu: Number(d.nsu) || 0,
   };
 }
 export const buscar = onCall({ ...OPC, timeoutSeconds: 300, memory: "512MiB" }, async (req) => {
   const { fid } = req.data || {};
   await acesso(req, fid, false);
   const em = await emitente(fid);
-  const doc = so(em.cpfCnpj), amb = em.ambiente || "homologacao";
-  // Pede uma consulta nova à SEFAZ; se a SEFAZ pedir para esperar (regra de 1 hora), segue com o que já chegou
-  try { await api("POST", "/distribuicao/nfe", { cpf_cnpj: doc, ambiente: amb, tipo_consulta: "dist-nsu" }); }
-  catch (e) { console.warn("distribuicao", e.message); }
-  let nsu = Number(em.nsu) || 0, novas = 0, completas = 0, canceladas = 0, voltas = 0;
+  const doc = so(em.cpfCnpj);
+  let cursor = em.cursor || "", novas = 0, completas = 0, canceladas = 0, voltas = 0;
   const col = db().collection(`fazendas/${fid}/notas`);
-  while (voltas++ < 10) {
-    const q = new URLSearchParams({ cpf_cnpj: doc, ambiente: amb, $top: "50", ...(nsu ? { dist_nsu: String(nsu + 1) } : {}) });
-    const l = await api("GET", `/distribuicao/nfe/documentos?${q}`);
-    const ds = (l.data || []).filter((d) => Number(d.nsu) > nsu).sort((a, b) => Number(a.nsu) - Number(b.nsu));
-    if (!ds.length) break;
+  while (voltas++ < 20) {
+    const q = new URLSearchParams({ limite: "50", tipo: "nfe", ...(cursor ? { cursor } : {}) });
+    const l = await api("GET", `/recebidas?${q}`, null, { chave: em.chave });
+    const ds = l.items || l.data || [];
     for (const d of ds) {
-      const ch = so(d.chave_acesso);
-      if (ch.length === 44) {
-        const ref = col.doc(ch);
-        if (d.tipo_documento === "evento") {
-          if (d.tipo_evento === "110111") { const x = await ref.get(); if (x.exists) { await ref.set({ status: "cancelada", atualizado: Date.now() }, { merge: true }); canceladas++; } }
-        } else if (so(d.emitente_cpf_cnpj) !== doc) {
-          const x = await ref.get();
-          const antes = x.exists ? x.data() : null;
-          if (d.resumo) {
-            if (!antes) { await ref.set({ ...resumoDoc(d), criado: Date.now() }); novas++; }
-          } else if (!antes || antes.status === "resumo") {
-            let dados = {};
-            try { const xml = await api("GET", `/distribuicao/nfe/documentos/${d.id}/xml`, null, { bin: true }); dados = lerXmlNFe(xml.toString("utf8")); }
-            catch (e) { console.warn("xml", ch, e.message); }
-            await ref.set({ ...resumoDoc(d), ...dados, chave: ch, status: dados.itens ? "completa" : "resumo", tipo: "entrada", origem: "sefaz", nuvemDocId: d.id, criado: antes ? antes.criado || Date.now() : Date.now(), atualizado: Date.now() }, { merge: true });
-            if (!antes) novas++;
-            completas++;
-          }
+      const ch = so(d.chaveAcesso);
+      if (ch.length !== 44 || (d.papelEmpresa && d.papelEmpresa !== "dest")) continue;
+      if (so((d.emitente || {}).documento) === doc) continue;
+      const ref = col.doc(ch);
+      const x = await ref.get();
+      const antes = x.exists ? x.data() : null;
+      const cancel = (d.eventos || []).some((v) => String(v.tpEvento) === "110111" && v.registered !== false);
+      if (!antes || antes.status === "resumo") {
+        let dados = {};
+        if (d.nivelDetalhe === "completo") {
+          try { const xml = await api("GET", `/recebidas/nfe/${ch}/xml`, null, { chave: em.chave, bin: true }); dados = lerXmlNFe(xml.toString("utf8")); }
+          catch (e) { console.warn("xml", ch, e.message); }
         }
+        await ref.set({ ...resumoDoc(d), ...dados, chave: ch, status: cancel ? "cancelada" : dados.itens ? "completa" : "resumo", tipo: "entrada", origem: "sefaz", criado: antes ? antes.criado || Date.now() : Date.now(), atualizado: Date.now() }, { merge: true });
+        if (!antes) novas++;
+        if (dados.itens) completas++;
+      } else if (cancel && antes.status !== "cancelada") {
+        await ref.set({ status: "cancelada", atualizado: Date.now() }, { merge: true }); canceladas++;
       }
-      nsu = Math.max(nsu, Number(d.nsu) || 0);
     }
-    await emRef(fid).set({ nsu, buscado: Date.now() }, { merge: true });
-    if (ds.length < 50) break;
+    const prox = l.nextCursor || "";
+    if (prox) { cursor = prox; await chRef(fid).set({ cursor }, { merge: true }); }
+    if (!prox || !ds.length) break;
   }
   await emRef(fid).set({ buscado: Date.now() }, { merge: true });
-  return { novas, completas, canceladas, nsu };
+  return { novas, completas, canceladas };
 });
 
 // Manifestação do destinatário: confirmar, desconhecer ou dizer que a operação não aconteceu
@@ -315,10 +325,11 @@ export const manifestar = onCall(OPC, async (req) => {
   if (!ev || n.tipo !== "entrada" || !n.chave) throw new HttpsError("invalid-argument", "Manifestação inválida.");
   const j = String(justificativa || "").trim();
   if (tipo === "nao_realizada" && j.length < 15) throw new HttpsError("invalid-argument", "Explique com pelo menos 15 letras por que a operação não aconteceu.");
-  const r = await api("POST", "/distribuicao/nfe/manifestacoes", { cpf_cnpj: so(em.cpfCnpj), ambiente: em.ambiente || "homologacao", chave_acesso: n.chave, tipo_evento: ev, ...(j ? { justificativa: j.slice(0, 255) } : {}) });
-  const ok = r.status === "registrado" || r.status === "pendente";
-  await ref.set({ manifestacao: { tipo, status: r.status || "", em: Date.now(), motivo: [r.codigo_status, r.motivo_status].filter(Boolean).join(" - ") } }, { merge: true });
-  if (!ok) throw new HttpsError("failed-precondition", "A SEFAZ não aceitou: " + ([r.codigo_status, r.motivo_status].filter(Boolean).join(" - ") || r.status));
-  return { ok, status: r.status };
+  const r = await api("POST", `/recebidas/nfe/${n.chave}/eventos`, { tpEvento: ev, ...(j ? { justificativa: j.slice(0, 255) } : {}) }, { chave: em.chave });
+  const v = r.evento || r;
+  const cod = String(v.cStat || "");
+  const ok = v.registered === true || ["135", "136", "573"].includes(cod) || (!cod && v.registered !== false);
+  await ref.set({ manifestacao: { tipo, status: ok ? "registrado" : "rejeitado", em: Date.now(), motivo: [cod, v.xMotivo].filter(Boolean).join(" - ") } }, { merge: true });
+  if (!ok) throw new HttpsError("failed-precondition", "A SEFAZ não aceitou: " + ([cod, v.xMotivo].filter(Boolean).join(" - ") || "sem resposta"));
+  return { ok };
 });
-

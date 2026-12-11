@@ -52,23 +52,24 @@ Para ligar (uma vez):
 
 Para testar sem cobrar de verdade: conta em sandbox.asaas.com, chave do sandbox e parâmetro `ASAAS_AMBIENTE=sandbox` (arquivo `functions/.env`).
 
-## Notas fiscais (NF-e) pela ACBr API
-Aba **Notas fiscais** (`#notas`, coleção `notas`). Funções `fiscal-*` em `functions-fiscal/` (codebase "fiscal"), que conversam com a [ACBr API](https://acbr.api.br) (compatível com a antiga Nuvem Fiscal, encerrada em 31/07/2026): uma conta da AgroSafraPro atende todas as fazendas, e cada produtor é cadastrado lá pelo CPF/CNPJ com o próprio certificado A1.
-- **Emitir nota de venda de grãos**: a partir de um contrato da Comercialização (comprador, grão, preço, vencimento). Peso em kg, preço por saca; NCM, CFOP e ICMS sugeridos pela operação (venda no estado CST 51 diferido, outro estado, exportação, remessa para armazém) e editáveis. Autorizada, a nota pode registrar a entrega no contrato. Rejeitada: corrigir e reenviar com o mesmo número. Cancelar em até 24 h. DANFE e XML para baixar.
-- **Puxar notas**: a ACBr API consulta a Distribuição DF-e da SEFAZ a cada 4 horas pelo CPF/CNPJ do produtor e dá ciência automática; o botão **Buscar notas na SEFAZ** traz o que chegou (`fiscal-buscar`). A nota recebida pode ser lançada no Financeiro (com as parcelas da duplicata) ou item a item no Estoque, e confirmada ou desconhecida na SEFAZ.
+## Notas fiscais (NF-e) pela Notaas
+Aba **Notas fiscais** (`#notas`, coleção `notas`). Funções `fiscal-*` em `functions-fiscal/` (codebase "fiscal"), que conversam com a [Notaas](https://notaas.com.br) (API `https://platform.notaas.com.br/api/v1`). A Notaas aceita produtor rural pessoa física (CPF + inscrição estadual). Uma conta da AgroSafraPro atende todas as fazendas: com a chave da organização, cada produtor vira um "projeto" lá, com o próprio certificado A1 e a própria chave (guardada em `fiscalChaves/{fid}`, só as funções leem).
+- **Emitir nota de venda de grãos**: a partir de um contrato da Comercialização (comprador, grão, preço, vencimento). Peso em kg, preço por saca; NCM, CFOP e ICMS sugeridos pela operação (venda no estado CST 51 diferido 100%, outro estado, exportação, remessa para armazém) e editáveis; PIS/COFINS CST 08. Produtor pessoa física usa série 920 a 969 (padrão 920); o número da nota a Notaas controla. Autorizada, a nota pode registrar a entrega no contrato. Rejeitada: corrigir e reenviar. Cancelar em até 24 h. DANFE e XML para baixar.
+- **Puxar notas**: a Notaas consulta a Distribuição DF-e da SEFAZ pelo CPF/CNPJ do produtor e dá ciência automática; o botão **Buscar notas na SEFAZ** traz o que chegou (`fiscal-buscar`, `GET /recebidas` com cursor). A nota recebida pode ser lançada no Financeiro (com as parcelas da duplicata) ou item a item no Estoque, e confirmada ou desconhecida na SEFAZ.
 - **Importar XML** funciona sem o serviço fiscal (lido no aparelho).
 
 ```
-fazendas/{fid}/fiscal/emitente   cpfCnpj, nome, ie, end{...}, ambiente (homologacao|producao), serie, proxNumero, nsu  (só as funções gravam)
+fazendas/{fid}/fiscal/emitente   cpfCnpj, nome, ie, end{...}, ambiente (homologacao|producao), serie, certValidade, buscado  (só as funções gravam)
 fazendas/{fid}/notas/{id}        tipo (saida|entrada), origem (emitida|sefaz|xml), status, numero, chave, valor, itens[], dups[], contratoId...
+fiscalChaves/{fid}               projeto, chave (do projeto na Notaas), cursor  (sem regra: só as funções)
 ```
 
 Para ligar (uma vez):
-1. Criar a conta em console.acbr.api.br e, no console, gerar as **credenciais da API** (client_id e client_secret).
-2. Google Cloud > Secret Manager: `FISCAL_CLIENT_ID` e `FISCAL_CLIENT_SECRET` (nunca no chat nem no código).
+1. Criar a conta em notaas.com.br e gerar uma **chave de API da organização** (`ntaas_org_...`).
+2. Google Cloud > Secret Manager: `NOTAAS_ORG_KEY` (nunca no chat nem no código).
 3. Publicar: incluir `functions:fiscal` no deploy (`ONLY` do workflow ou variable `DEPLOY_ONLY`).
-4. No app, aba Notas fiscais > **Dados do emitente** (CPF, inscrição estadual, endereço da propriedade, série e próximo número) e enviar o certificado A1 (.pfx). Começa em **homologação** (teste, sem valor fiscal); trocar para produção depois de conferir as notas com o contador.
-Parâmetros opcionais (`functions-fiscal/.env`): `FISCAL_API` (homologação do provedor: https://hom.acbr.api.br), `FISCAL_AUTH`, `FISCAL_ESCOPOS`.
+4. No app, aba Notas fiscais > **Dados do emitente** (CPF, inscrição estadual numérica, endereço da propriedade, série) e enviar o certificado A1 (.pfx). Começa em **homologação** (teste, sem valor fiscal); trocar para produção depois de conferir as notas com o contador.
+Parâmetro opcional (`functions-fiscal/.env`): `FISCAL_API`.
 Testes sem rede da montagem e leitura da NF-e: `node testes/fiscal.test.mjs`.
 
 ## Marketing (captação de clientes)

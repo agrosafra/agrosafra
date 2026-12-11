@@ -127,6 +127,9 @@ await t('dono NÃO apaga os dados do emitente',no(deleteDoc(doc(D(dono),'fazenda
 await t('dono importa nota (XML)',ok(setDoc(doc(D(dono),'fazendas/f1/notas/n1'),{tipo:'entrada',valor:1})));
 await t('func sem aba Notas NÃO lê notas',no(getDocs(collection(D(func),'fazendas/f1/notas'))));
 await t('func sem aba Notas NÃO lê emitente',no(getDoc(doc(D(func),'fazendas/f1/fiscal/emitente'))));
+await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'fiscalChaves/f1'),{projeto:'p',chave:'x'}));
+await t('dono NÃO lê a chave da Notaas (fiscalChaves)',no(getDoc(doc(D(dono),'fiscalChaves/f1'))));
+await t('dono NÃO grava a chave da Notaas',no(setDoc(doc(D(dono),'fiscalChaves/f1'),{chave:'y'})));
 // remoção
 await t('adm2 remove func',ok(deleteDoc(doc(D(adm2),'fazendas/f1/membros/func'))));
 await t('func removido NÃO lê mais',no(getDoc(doc(D(func),'fazendas/f1'))));
