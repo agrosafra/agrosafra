@@ -65,3 +65,32 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'api.open-meteo.com') return e.respondWith(networkFirst(req, APP));
   // Firestore, login, funções e o resto: direto para a rede.
 });
+
+// Avisos no celular (Firebase Cloud Messaging, funções avisos-* e quem chama avisar()).
+// A mensagem vem só com "data" { titulo, corpo, url, tag }; quem mostra a notificação é aqui.
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (err) { p = { data: { corpo: e.data && e.data.text() } }; }
+  const d = p.data || {}, n = p.notification || {};
+  const titulo = d.titulo || n.title || 'AgroSafraPro';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || n.body || '',
+    icon: '/img/icone-192.png',
+    badge: '/img/favicon.png',
+    tag: d.tag || undefined,
+    data: { url: d.url || '/' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const alvo = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
+  // Abre no endereço onde o app está instalado (o link pode vir com o domínio novo ou o web.app)
+  const url = self.location.origin + alvo.pathname + alvo.search + alvo.hash;
+  e.waitUntil((async () => {
+    const abertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of abertas) {
+      if (new URL(c.url).origin === self.location.origin) { await c.focus(); try { await c.navigate(url); } catch (err) {} return; }
+    }
+    await self.clients.openWindow(url);
+  })());
+});

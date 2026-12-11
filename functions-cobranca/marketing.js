@@ -14,6 +14,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { createHash } from "node:crypto";
 import { isento, quem, precos } from "./cobranca.js";
+import { avisar, textos } from "./avisos.js";
 
 const REGIAO = "southamerica-east1";
 const DIA = 86400000;
@@ -81,8 +82,11 @@ export const contato = onRequest(contatoOpts, async (req, res) => {
     if (c.msg) novo.msg = [a.msg, c.msg].filter(Boolean).join("\n---\n").slice(-3000);
     if (a.etapa === "perdido") novo.etapa = "novo";
     await ant.ref.set(novo, { merge: true });
+    const t = textos.pedidoSite({ ...a, ...c });
+    await avisar({ ...t, titulo: t.titulo + " (de novo)" });
   } else {
     await db().collection("contatos").add({ ...c, etapa: "novo", nota: "", criado: agora, atualizado: agora });
+    await avisar(textos.pedidoSite(c));
   }
   res.status(200).json({ ok: true });
 });
@@ -90,7 +94,7 @@ export const contato = onRequest(contatoOpts, async (req, res) => {
 async function vagasFundador() {
   const P = await precos();
   const usadas = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
-  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas) };
+  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas - (Number(P.fundadorReservadas) || 0)) };
 }
 
 export const vagas = onRequest({ region: REGIAO, maxInstances: 3, cors: true }, async (req, res) => {

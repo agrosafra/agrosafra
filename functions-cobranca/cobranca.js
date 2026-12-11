@@ -9,12 +9,13 @@
 //                              `ate` é até quando as fazendas desse dono ficam liberadas para alterar. Vencido = somente leitura.
 //   assinaturas/{uid}/privado/asaas   { customer, subscription } (só as funções leem e gravam)
 //   config/cobranca            (opcional, pelo console) troca preços sem mexer no código: { mensal, anual, extraMensal, extraAnual,
-//                              fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias }
+//                              fundador, fundadorVagas, fundadorReservadas, fundadorMeses, acessosInclusos, testeDias, carenciaDias }
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
+import { avisar, textos } from "./avisos.js";
 
 const ASAAS_API_KEY = defineSecret("ASAAS_API_KEY");
 const ASAAS_WEBHOOK_TOKEN = defineSecret("ASAAS_WEBHOOK_TOKEN");
@@ -29,7 +30,8 @@ const NUNCA = Date.UTC(2100, 0, 1);
 
 export const PRECOS_PADRAO = {
   mensal: 59.9, anual: 599, extraMensal: 12.9, extraAnual: 129,
-  fundador: 39.9, fundadorVagas: 100, fundadorMeses: 12,
+  // fundadorReservadas: vagas de fundador já ocupadas fora do app (pedido do Danilo em 11/12/2026: site mostra 74 restantes)
+  fundador: 39.9, fundadorVagas: 100, fundadorReservadas: 26, fundadorMeses: 12,
   acessosInclusos: 2, testeDias: 7, carenciaDias: 5,
 };
 
@@ -60,9 +62,12 @@ export function valorPlano(P, ciclo, extras, fundador) {
 export const isento = (email) => ISENTOS.value().toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(String(email || "").toLowerCase());
 
 // Cria a assinatura de teste (ou de cortesia) se a pessoa ainda não tem
-async function garantir(uid, email) {
+// (avisar = true: manda aviso de conta nova para o celular do dono do AgroSafraPro quando cria o teste)
+async function garantir(uid, email, { avisar: avisa = true } = {}) {
   const ref = db().doc(`assinaturas/${uid}`);
-  return db().runTransaction(async (tx) => {
+  let criou = false;
+  const r = await db().runTransaction(async (tx) => {
+    criou = false;
     const s = await tx.get(ref);
     if (s.exists) {
       const d = s.data();
@@ -74,8 +79,16 @@ async function garantir(uid, email) {
       ? { status: "cortesia", ate: NUNCA, criado: Date.now() }
       : { status: "teste", testeAte: Date.now() + P.testeDias * DIA, ate: Date.now() + P.testeDias * DIA, criado: Date.now() };
     tx.set(ref, n);
+    criou = n.status === "teste";
     return n;
   });
+  if (criou && avisa) {
+    const u = await getAuth().getUser(uid).catch(() => ({ uid, email }));
+    await avisar(textos.contaNova(u));
+  }
+  // Marca escondida (não vai para o app no cobranca-minha)
+  if (criou) Object.defineProperty(r, "_criou", { value: true });
+  return r;
 }
 
 // ---------- API do Asaas ----------
@@ -137,7 +150,7 @@ export const minha = onCall(opts, async (req) => {
     ...a,
     agora: Date.now(),
     precos: P,
-    fundadorDisponivel: fund < P.fundadorVagas,
+    fundadorDisponivel: fund + (Number(P.fundadorReservadas) || 0) < P.fundadorVagas,
     acessosUsados: await acessosUsados(uid),
     acessosLimite: (P.acessosInclusos - 1) + (Number(a.extras) || 0),
   };
@@ -165,7 +178,7 @@ export const assinar = onCall(optsAsaas, async (req) => {
   let fundador = !!a.fundador;
   if (!fundador && ciclo === "MONTHLY") {
     const n = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
-    fundador = n < P.fundadorVagas;
+    fundador = n + (Number(P.fundadorReservadas) || 0) < P.fundadorVagas;
   }
   if (ciclo === "YEARLY") fundador = false;
   const valor = valorPlano(P, ciclo, extras, fundador);
@@ -235,7 +248,10 @@ export const fazendaNova = onDocumentCreated({ document: "fazendas/{fid}", regio
   const dono = ev.data && ev.data.get("dono");
   if (!dono) return;
   const u = await getAuth().getUser(dono).catch(() => null);
-  if (u) await garantir(u.uid, u.email);
+  if (!u) return;
+  const a = await garantir(u.uid, u.email, { avisar: false });
+  // Um aviso só: "conta nova + fazenda" quando é a primeira, "fazenda nova" nas outras
+  if (!isento(u.email)) await avisar(textos.fazendaNova(ev.data.data() || {}, u, !!a._criou));
 });
 
 // ---------- Avisos do Asaas ----------
