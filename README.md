@@ -52,11 +52,11 @@ Para ligar (uma vez):
 
 Para testar sem cobrar de verdade: conta em sandbox.asaas.com, chave do sandbox e parâmetro `ASAAS_AMBIENTE=sandbox` (arquivo `functions/.env`).
 
-## Notas fiscais (NF-e) pela Nuvem Fiscal
-Aba **Notas fiscais** (`#notas`, coleção `notas`). Funções `fiscal-*` em `functions-fiscal/` (codebase "fiscal"), que conversam com a API da [Nuvem Fiscal](https://nuvemfiscal.com.br): uma conta da AgroSafraPro atende todas as fazendas, e cada produtor é cadastrado lá pelo CPF/CNPJ com o próprio certificado A1.
+## Notas fiscais (NF-e) pela ACBr API
+Aba **Notas fiscais** (`#notas`, coleção `notas`). Funções `fiscal-*` em `functions-fiscal/` (codebase "fiscal"), que conversam com a [ACBr API](https://acbr.api.br) (compatível com a antiga Nuvem Fiscal, encerrada em 31/07/2026): uma conta da AgroSafraPro atende todas as fazendas, e cada produtor é cadastrado lá pelo CPF/CNPJ com o próprio certificado A1.
 - **Emitir nota de venda de grãos**: a partir de um contrato da Comercialização (comprador, grão, preço, vencimento). Peso em kg, preço por saca; NCM, CFOP e ICMS sugeridos pela operação (venda no estado CST 51 diferido, outro estado, exportação, remessa para armazém) e editáveis. Autorizada, a nota pode registrar a entrega no contrato. Rejeitada: corrigir e reenviar com o mesmo número. Cancelar em até 24 h. DANFE e XML para baixar.
-- **Puxar notas**: a Nuvem Fiscal consulta a Distribuição DF-e da SEFAZ a cada 4 horas pelo CPF/CNPJ do produtor e dá ciência automática; o botão **Buscar notas na SEFAZ** traz o que chegou (`fiscal-buscar`). A nota recebida pode ser lançada no Financeiro (com as parcelas da duplicata) ou item a item no Estoque, e confirmada ou desconhecida na SEFAZ.
-- **Importar XML** funciona sem a Nuvem Fiscal (lido no aparelho).
+- **Puxar notas**: a ACBr API consulta a Distribuição DF-e da SEFAZ a cada 4 horas pelo CPF/CNPJ do produtor e dá ciência automática; o botão **Buscar notas na SEFAZ** traz o que chegou (`fiscal-buscar`). A nota recebida pode ser lançada no Financeiro (com as parcelas da duplicata) ou item a item no Estoque, e confirmada ou desconhecida na SEFAZ.
+- **Importar XML** funciona sem o serviço fiscal (lido no aparelho).
 
 ```
 fazendas/{fid}/fiscal/emitente   cpfCnpj, nome, ie, end{...}, ambiente (homologacao|producao), serie, proxNumero, nsu  (só as funções gravam)
@@ -64,11 +64,11 @@ fazendas/{fid}/notas/{id}        tipo (saida|entrada), origem (emitida|sefaz|xml
 ```
 
 Para ligar (uma vez):
-1. Criar a conta em nuvemfiscal.com.br e, no console, gerar as **credenciais da API** (client_id e client_secret).
-2. Google Cloud > Secret Manager: `NUVEMFISCAL_CLIENT_ID` e `NUVEMFISCAL_CLIENT_SECRET` (nunca no chat nem no código).
+1. Criar a conta em console.acbr.api.br e, no console, gerar as **credenciais da API** (client_id e client_secret).
+2. Google Cloud > Secret Manager: `FISCAL_CLIENT_ID` e `FISCAL_CLIENT_SECRET` (nunca no chat nem no código).
 3. Publicar: incluir `functions:fiscal` no deploy (`ONLY` do workflow ou variable `DEPLOY_ONLY`).
 4. No app, aba Notas fiscais > **Dados do emitente** (CPF, inscrição estadual, endereço da propriedade, série e próximo número) e enviar o certificado A1 (.pfx). Começa em **homologação** (teste, sem valor fiscal); trocar para produção depois de conferir as notas com o contador.
-Parâmetros opcionais (`functions-fiscal/.env`): `NUVEMFISCAL_API`, `NUVEMFISCAL_AUTH`, `NUVEMFISCAL_ESCOPOS`.
+Parâmetros opcionais (`functions-fiscal/.env`): `FISCAL_API` (homologação do provedor: https://hom.acbr.api.br), `FISCAL_AUTH`, `FISCAL_ESCOPOS`.
 Testes sem rede da montagem e leitura da NF-e: `node testes/fiscal.test.mjs`.
 
 ## Marketing (captação de clientes)

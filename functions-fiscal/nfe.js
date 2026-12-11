@@ -1,4 +1,4 @@
-// Montagem da NF-e de venda de grãos (layout da SEFAZ em JSON, como a Nuvem Fiscal recebe) e leitura do XML de notas.
+// Montagem da NF-e de venda de grãos (layout da SEFAZ em JSON, como a ACBr API recebe) e leitura do XML de notas.
 // Sem acesso à rede: tudo aqui é testável com `node testes/fiscal.test.mjs`.
 import { XMLParser } from "fast-xml-parser";
 
@@ -49,7 +49,7 @@ function icms(cst, vProd, it) {
   return { v: 0, bc: 0, g: { ICMS51: { orig, CST: "51" } } };
 }
 
-// Monta o pedido de emissão da Nuvem Fiscal.
+// Monta o pedido de emissão da ACBr API.
 // em = dados do emitente (fazenda.fiscal): { cpfCnpj, nome, ie, fone, email, end: { xLgr, nro, xCpl, xBairro, cMun, xMun, UF, CEP } }
 // p  = pedido vindo do app (ver fiscal.js > emitir)
 export function montarNFe(em, p, { numero, serie, ambiente, referencia, agora = Date.now() }) {

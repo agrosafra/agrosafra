@@ -887,7 +887,7 @@ function vCustos(){
  <div class="card"><h2>Por categoria</h2><div class="bars">${cl.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><span class="t"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span class="num">${brl(v)}</span></div>`).join('')||'<p class="mut">—</p>'}</div>${tot?`<p class="note">${cl.map(([k,v])=>esc(k)+' '+fn(v/tot*100,0)+'%').join(' · ')}</p>`:''}</div></div></div>`;
 }
 
-/* ---------- Notas fiscais (NF-e de venda de grãos e notas recebidas), funções fiscal-* (Nuvem Fiscal) ---------- */
+/* ---------- Notas fiscais (NF-e de venda de grãos e notas recebidas), funções fiscal-* (ACBr API) ---------- */
 const NF={fid:null,em:null,st:null,carregando:false,f:'',busy:false};
 const fisc=(n,d,t)=>FBX.FN.httpsCallable(FBX.fns,'fiscal-'+n,{timeout:t||120000})({fid:S.fid,...(d||{})}).then(r=>r.data);
 const fiscErr=e=>{const c=e&&e.code||'';return c==='functions/not-found'||c==='functions/unavailable'||(c==='functions/internal'&&/not.?found|internal/i.test(e.message||''))?'O serviço de notas fiscais ainda não foi ligado no servidor.':(e&&e.message)||'Não deu certo'};
@@ -921,7 +921,7 @@ function vNotas(){
  const pronto=st&&st.ligado&&st.emitente&&st.cert;
  let aviso='';
  if(!st)aviso='<div class="banner">Verificando o serviço de notas fiscais…</div>';
- else if(st.erro||!st.ligado)aviso=`<div class="banner"><b>Emissão e busca automática ainda desligadas.</b> ${esc(st.erro&&st.ligado!==false?st.erro:'Falta ligar a conta da Nuvem Fiscal no servidor.')} Enquanto isso, dá para <b>importar o XML</b> das notas que chegam por e-mail.</div>`;
+ else if(st.erro||!st.ligado)aviso=`<div class="banner"><b>Emissão e busca automática ainda desligadas.</b> ${esc(st.erro&&st.ligado!==false?st.erro:'Falta ligar a conta do serviço fiscal no servidor.')} Enquanto isso, dá para <b>importar o XML</b> das notas que chegam por e-mail.</div>`;
  else if(!st.emitente)aviso=`<div class="banner"><b>Falta cadastrar o emitente.</b> ${isAdmin()?'Preencha CPF, inscrição estadual e endereço da fazenda e envie o certificado digital A1.':'Peça ao administrador da fazenda para cadastrar os dados do emitente.'} ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Dados do emitente</button>':''}</div>`;
  else if(!st.cert)aviso=`<div class="banner"><b>Falta o certificado digital A1.</b> ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Enviar certificado</button>':'Peça ao administrador da fazenda.'}</div>`;
  else if(em&&em.ambiente!=='producao')aviso=`<div class="banner">Modo de <b>teste</b> (homologação): as notas não têm valor fiscal. Quando estiver tudo certo, mude para produção em ${isAdmin()?'<button class="lk" data-act="nfEm">Dados do emitente</button>':'Dados do emitente'}.</div>`;
@@ -1024,9 +1024,9 @@ function fEmitente(){if(!isAdmin()){toast('Só o administrador da fazenda.');ret
  ${foot()}</form>
  <div class="card" style="margin-top:14px"><h2>Certificado digital A1</h2><p class="mut">${st.cert?`Enviado: ${esc(st.cert.nome||'')}, válido até ${esc(dt((st.cert.validade||'').slice(0,10)))}.`:'Ainda não enviado. Precisa ser A1 (arquivo .pfx ou .p12) do mesmo CPF/CNPJ do emitente.'}</p>
  <form id="fCert" class="form"><div class="f2"><label>Arquivo .pfx<input type="file" name="pfx" accept=".pfx,.p12,application/x-pkcs12"></label><label>Senha do certificado<input type="password" name="senha" autocomplete="off"></label></div><button class="btn">Enviar certificado</button>
- <p class="note">O arquivo e a senha vão direto para a Nuvem Fiscal, que assina as notas. Eles não ficam guardados no AgroSafra. Salve os dados acima antes de enviar o certificado.</p></form></div>`,sh=>{const f=sh.querySelector('form');endWire(f,'e');
+ <p class="note">O arquivo e a senha vão direto para o serviço fiscal (ACBr API), que assina as notas. Eles não ficam guardados no AgroSafra. Salve os dados acima antes de enviar o certificado.</p></form></div>`,sh=>{const f=sh.querySelector('form');endWire(f,'e');
  wire(sh,async fd=>{const em={cpfCnpj:soD(fd.get('cpfCnpj')),ie:soD(fd.get('ie')),nome:String(fd.get('nome')).trim(),email:String(fd.get('email')).trim(),fone:soD(fd.get('fone')),end:endGet(fd,'e'),ambiente:fd.get('ambiente'),serie:num(fd.get('serie'))||1,proxNumero:num(fd.get('proxNumero'))||1};
-  toast('Salvando na Nuvem Fiscal…');try{await fisc('configurar',{emitente:em})}catch(err){toast(fiscErr(err));throw err}await nfLoad(true)});
+  toast('Salvando no serviço fiscal…');try{await fisc('configurar',{emitente:em})}catch(err){toast(fiscErr(err));throw err}await nfLoad(true)});
  const fc=sh.querySelector('#fCert');fc.onsubmit=async ev=>{ev.preventDefault();const fl=fc.pfx.files[0];if(!fl){toast('Escolha o arquivo .pfx');return}if(!fc.senha.value){toast('Digite a senha do certificado');return}
   const b=fc.querySelector('button');b.disabled=true;b.textContent='Enviando…';
   try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(fl)});

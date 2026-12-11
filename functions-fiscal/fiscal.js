@@ -1,12 +1,13 @@
-// Notas fiscais do AgroSafraPro pela API da Nuvem Fiscal (https://nuvemfiscal.com.br).
+// Notas fiscais do AgroSafraPro pela ACBr API (https://acbr.api.br), compatível com a antiga API da Nuvem Fiscal
+// (encerrada em 31/07/2026): mesmos caminhos, escopos e campos; muda só o endereço e o login.
 //
-// Uma conta da Nuvem Fiscal (da AgroSafraPro) atende todas as fazendas: cada produtor é cadastrado lá como "empresa"
-// pelo CPF/CNPJ, com o próprio certificado digital A1. O certificado e a senha passam por aqui direto para a Nuvem Fiscal
+// Uma conta da ACBr API (da AgroSafraPro) atende todas as fazendas: cada produtor é cadastrado lá como "empresa"
+// pelo CPF/CNPJ, com o próprio certificado digital A1. O certificado e a senha passam por aqui direto para a ACBr API
 // e não ficam guardados no Firebase.
 //
 // Segredos (Google Cloud > Secret Manager, ou `firebase functions:secrets:set NOME`), nunca no app nem no chat:
-//   NUVEMFISCAL_CLIENT_ID      Nuvem Fiscal > Console > Credenciais da API (client_id)
-//   NUVEMFISCAL_CLIENT_SECRET  idem (client_secret)
+//   FISCAL_CLIENT_ID      console.acbr.api.br > credenciais da API (client_id)
+//   FISCAL_CLIENT_SECRET  idem (client_secret)
 //
 // Dados:
 //   fazendas/{fid}/fiscal/emitente   { cpfCnpj, nome, ie, fone, email, end{xLgr,nro,xCpl,xBairro,cMun,xMun,UF,CEP}, ambiente,
@@ -17,11 +18,11 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { getFirestore } from "firebase-admin/firestore";
 import { montarNFe, lerXmlNFe } from "./nfe.js";
 
-const NF_ID = defineSecret("NUVEMFISCAL_CLIENT_ID");
-const NF_SECRET = defineSecret("NUVEMFISCAL_CLIENT_SECRET");
-const NF_API = defineString("NUVEMFISCAL_API", { default: "https://api.nuvemfiscal.com.br" });
-const NF_AUTH = defineString("NUVEMFISCAL_AUTH", { default: "https://auth.nuvemfiscal.com.br/oauth/token" });
-const NF_ESCOPOS = defineString("NUVEMFISCAL_ESCOPOS", { default: "empresa nfe distribuicao-nfe" });
+const NF_ID = defineSecret("FISCAL_CLIENT_ID");
+const NF_SECRET = defineSecret("FISCAL_CLIENT_SECRET");
+const NF_API = defineString("FISCAL_API", { default: "https://prod.acbr.api.br" });
+const NF_AUTH = defineString("FISCAL_AUTH", { default: "https://auth.acbr.api.br/realms/ACBrAPI/protocol/openid-connect/token" });
+const NF_ESCOPOS = defineString("FISCAL_ESCOPOS", { default: "empresa nfe distribuicao-nfe" });
 
 const REGIAO = "southamerica-east1";
 const OPC = { region: REGIAO, secrets: [NF_ID, NF_SECRET], timeoutSeconds: 120, memory: "256MiB" };
@@ -50,17 +51,17 @@ async function emitente(fid) {
   return e;
 }
 
-// ---------- API da Nuvem Fiscal ----------
+// ---------- ACBr API ----------
 let TOKEN = { v: "", ate: 0 };
 async function token() {
   if (TOKEN.v && TOKEN.ate > Date.now() + 60000) return TOKEN.v;
-  if (!NF_ID.value() || !NF_SECRET.value()) throw new HttpsError("failed-precondition", "O serviço de notas fiscais ainda não foi ligado (faltam as credenciais da Nuvem Fiscal).");
+  if (!NF_ID.value() || !NF_SECRET.value()) throw new HttpsError("failed-precondition", "O serviço de notas fiscais ainda não foi ligado (faltam as credenciais da ACBr API).");
   const r = await fetch(NF_AUTH.value(), {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "client_credentials", client_id: NF_ID.value(), client_secret: NF_SECRET.value(), scope: NF_ESCOPOS.value() }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) { console.error("token nuvem fiscal", r.status, j); throw new HttpsError("failed-precondition", "Não foi possível entrar na Nuvem Fiscal. Confira as credenciais."); }
+  if (!r.ok || !j.access_token) { console.error("token acbr api", r.status, j); throw new HttpsError("failed-precondition", "Não foi possível entrar na ACBr API. Confira as credenciais."); }
   TOKEN = { v: j.access_token, ate: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
   return TOKEN.v;
 }
@@ -76,10 +77,10 @@ async function api(metodo, caminho, corpo, { bin = false, ok404 = false } = {}) 
   let j = {};
   try { j = t ? JSON.parse(t) : {}; } catch { j = { texto: t }; }
   if (!r.ok) {
-    console.warn("nuvem fiscal", metodo, caminho, r.status, t.slice(0, 800));
+    console.warn("acbr api", metodo, caminho, r.status, t.slice(0, 800));
     const e = j.error || j;
     const det = Array.isArray(e.errors) ? e.errors.map((x) => x.message || x.description || "").filter(Boolean).join("; ") : "";
-    const err = new HttpsError("failed-precondition", [e.message || e.description || `Erro ${r.status} na Nuvem Fiscal`, det].filter(Boolean).join(": ").slice(0, 600));
+    const err = new HttpsError("failed-precondition", [e.message || e.description || `Erro ${r.status} no serviço fiscal`, det].filter(Boolean).join(": ").slice(0, 600));
     err.status = r.status;
     throw err;
   }
@@ -103,7 +104,7 @@ export const status = onCall(OPC, async (req) => {
   return { ligado, emitente: !!(e && e.cpfCnpj), cert };
 });
 
-// ---------- dados do emitente (cadastro na Nuvem Fiscal) ----------
+// ---------- dados do emitente (cadastro na ACBr API) ----------
 export const configurar = onCall(OPC, async (req) => {
   const { fid, emitente: e } = req.data || {};
   await acesso(req, fid, true);
@@ -124,7 +125,7 @@ export const configurar = onCall(OPC, async (req) => {
   const existe = await api("GET", `/empresas/${doc}`, null, { ok404: true });
   if (existe) await api("PUT", `/empresas/${doc}`, corpo); else await api("POST", "/empresas", corpo);
   await api("PUT", `/empresas/${doc}/nfe`, { CRT: 3, ambiente });
-  // Notas recebidas: a Nuvem Fiscal consulta a SEFAZ sozinha a cada 4 horas e dá ciência para liberar o XML completo
+  // Notas recebidas: a ACBr API consulta a SEFAZ sozinha a cada 4 horas e dá ciência para liberar o XML completo
   await api("PUT", `/empresas/${doc}/distnfe`, { distribuicao_automatica: true, distribuicao_intervalo_horas: 4, ciencia_automatica: true, ambiente });
   const antes = (await emRef(fid).get()).data() || {};
   await emRef(fid).set({
