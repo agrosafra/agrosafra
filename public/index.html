@@ -236,6 +236,11 @@ body.locked .app{display:none}
 .aplMk{display:flex;flex-direction:column;align-items:center;padding-top:16px}.aplMk i{width:14px;height:14px;border-radius:50%;flex:none}.aplMk::after{content:'';flex:1;width:2px;background:var(--line);margin-top:4px}
 .aplIt>.card{margin-bottom:12px;padding:12px 14px}.aplIt.pl>.card{border-style:dashed}.aplIt>.card:hover{border-color:var(--g)}
 @media (max-width:900px){.aplB{grid-template-columns:minmax(0,1fr)}.aplB>.aplL{display:none}.aplIt{grid-template-columns:46px 14px minmax(0,1fr);gap:8px}.aplDt{font-size:14px}}
+.aplCd{display:grid;gap:10px}.aplCh{display:flex;justify-content:space-between;align-items:center;gap:8px;border-left:4px solid;padding-left:10px}
+.aplCg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}.aplKv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0;border-bottom:1px solid var(--line)}.aplKv span{color:var(--mut);white-space:nowrap}.aplKv b{text-align:right;font-weight:600}
+.aplPd{background:var(--soft);border-radius:10px;padding:8px 10px}.aplPh{font-weight:600;font-size:14px;margin-bottom:2px}.aplPd .aplKv span{color:var(--ink)}
+.aplAc{justify-content:flex-end;gap:8px}.aplAc .ib{min-height:36px;grid-auto-flow:column;gap:6px;padding:0 10px;color:var(--hot)}.aplAc .ib:not(.conf)::after{content:'Excluir';font:600 14px Inter,sans-serif}
+@media (max-width:600px){.aplCg{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1220,10 +1225,14 @@ function vAplTal(t,money){
  const s=safra(S.sid),a=aplTal(t),pl=aplPlantio(t),dap=diasDe(pl);
  const lista=aplTals();if(!lista.includes(t))lista.unshift(t);
  const li=lista.map(x=>{const b=aplTal(x),d=diasDe(b.ult?.data);return `<li class="clk${x===t?' on':''}" data-act="aplT" data-id="${esc(x.id)}"><span><b>${esc(x.nome)}</b><br><span class="mut">${fn(num(x.area))} ha · ${b.real.length} ${b.real.length===1?'aplicação':'aplicações'}</span></span>${b.ult?`<span class="tag ${d>=15?'plan':''}">${d===0?'hoje':d>0?d+' d':'—'}</span>`:''}</li>`}).join('');
- const tlh=a.ms.map(m=>{const pln=m.status==='planejado',c=APL_CLS[aplCls(m)],d=diasDe(m.data),cond=aplCond(m);
+ const tlh=a.ms.map(m=>{const pln=m.status==='planejado',c=APL_CLS[aplCls(m)],d=diasDe(m.data),cond=aplCond(m),ps=m.produtos||[];
+  const ln=(k,v)=>`<div class="aplKv"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="aplIt${pln?' pl':''}"><div class="aplDt"><b>${dt(m.data).slice(0,5)}</b><span class="mut">${pln?'planejada':haDias(d)}</span></div><div class="aplMk"><i style="background:${c};${pln?'outline:2px dashed '+c+';outline-offset:2px;opacity:.55':''}"></i></div>
-  <div class="card clk" data-act="aplic" data-id="${esc(m.id)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}${m.alvo?` <span class="mut">· ${esc(m.alvo)}</span>`:''}${pln?' <span class="tag plan">Planejada</span>':''}</b>${money?`<span class="num"><b>${brl(aplHa(m))}/ha</b></span>`:''}</div>
-  <div style="font-size:15px;margin-top:4px">${esc(aplProd(m)||'Sem produtos')}${(m.produtos||[]).length?' <span class="mut">por ha</span>':''}</div>${cond?`<div class="mut" style="font-size:13px;margin-top:4px">${esc(cond)}</div>`:''}${m.obs?`<div class="mut" style="font-size:13px;margin-top:2px">${esc(m.obs)}</div>`:''}</div></div>`}).join('');
+  <div class="card aplCd"><div class="aplCh" style="border-color:${c}"><b>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}${m.alvo?` <span class="mut">· ${esc(m.alvo)}</span>`:''}</b><span class="tag ${pln?'plan':''}">${pln?'Planejada':'Realizada'}</span></div>
+  <div class="aplCg"><div>${ln('Data',dt(m.data))}${ln('Tipo',esc(m.tipo))}${ln('Área',fn(num(t.area)*Math.min(1,(manArea(m)/(sum((m.talhoes||[]).map(i=>num(T(i)?.area)))||1))),1)+' ha')}${(m.talhoes||[]).length>1?ln('Também em',esc(tl((m.talhoes||[]).filter(i=>i!==t.id)))):''}${money?ln('Custo',brl(aplHa(m))+'/ha'):''}</div>
+  <div class="aplPd"><div class="aplPh">Produtos e doses</div>${ps.length?ps.map(p=>`<div class="aplKv"><span>${esc(p.nome)}</span><b>${p.dose?fn(num(p.dose),3)+' '+esc(p.unid||''):'—'}</b></div>`).join(''):'<div class="mut">Sem produtos</div>'}</div></div>
+  ${cond||m.obs?`<div class="mut" style="font-size:13px">${esc([cond,m.obs].filter(Boolean).join(' · '))}</div>`:''}
+  <div class="row aplAc"><button class="btn sm" data-act="aplic" data-id="${esc(m.id)}">Editar</button><button class="btn sm" data-act="aplDup" data-id="${esc(m.id)}">Duplicar</button>${delBtn('manejos',m.id)}</div></div></div>`}).join('');
  // tabela só para o PDF do talhão (fica fora da tela)
  return `<div class="head"><div><h1>Aplicações</h1><p>Talhão ${esc(t.nome)} · ${S.sid?'safra '+esc(s?.nome||''):'todas as safras'}</p></div><div class="row"><button class="btn" data-act="aplT" data-id="">‹ Todos os talhões</button></div></div>
  <div class="aplB"><div class="card aplL"><h3 style="margin-bottom:6px">Talhões</h3><ul class="list">${li}</ul></div>
@@ -1237,8 +1246,8 @@ async function aplPdf(btn,tid){
  box.innerHTML=tals.map(t=>{const a=aplTal(t);if(!a.ms.length)return '';const ms=[...a.ms].reverse();
   return `<h3>${esc(t.nome)} · ${esc([cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha'].filter(Boolean).join(' · '))}${money?' · '+brl(a.cha)+'/ha realizado':''}</h3><table><thead><tr><th>Data</th><th>Situação</th><th>Aplicação</th><th>Produtos e doses por ha</th><th>Alvo</th><th>Condições</th>${money?'<th class="num">R$/ha</th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td>${dt(m.data)}</td><td>${m.status==='planejado'?'Planejada':'Realizada'}</td><td>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}</td><td>${esc(aplProd(m))}</td><td>${esc(m.alvo||'')}</td><td>${esc(aplCond(m))}</td>${money?`<td class="num">${brl(aplHa(m))}</td>`:''}</tr>`).join('')}</tbody></table>`}).join('');
  main.appendChild(box);try{await indPdf(btn)}finally{box.remove()}}
-function fAplic(id,preT){
- const m=S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id||'',produtos:[{}]};
+function fAplic(id,preT,dup){
+ const m=dup?{...dup,id:undefined,data:today(),status:'planejado'}:S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id||'',produtos:[{}]};
  const sObj=safra(m.safraId);const money=showMoney();
  const insOpts=sel=>[...S.data.insumos].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.nome)}</option>`).join('');
  const row=p=>{const i=prodIns(p);const sel=i?i.id:'';return `<div class="prod ap"><select data-k="insumoId"><option value="">${S.data.insumos.length?'Produto do estoque…':'Cadastre no Estoque'}</option>${insOpts(sel)}${!i&&p.nome?`<option value="_t" selected>${esc(p.nome)} (fora do estoque)</option>`:''}</select><input placeholder="Dose/ha" inputmode="decimal" data-k="dose" value="${esc(p.dose?fn(num(p.dose),3):'')}"><span class="un" data-un>${esc(i?i.unid+'/ha':p.unid||'')}</span><button type="button" class="btn sm" data-rm aria-label="Remover produto">×</button><small class="ps" data-ps></small><input type="hidden" data-k="nome" value="${esc(p.nome||'')}"></div>`};
@@ -1266,7 +1275,7 @@ function fAplic(id,preT){
   sh.querySelector('#addP').onclick=()=>{pw.insertAdjacentHTML('beforeend',row({}));calc()};
   pw.addEventListener('click',e=>{if(e.target.dataset.rm!==undefined){e.target.closest('.prod').remove();calc()}});
   f.addEventListener('input',calc);f.addEventListener('change',calc);
-  if(!id&&preT)f.querySelectorAll('[name=t]').forEach(i=>i.checked=i.value===preT);else if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
+  if(dup){}else if(!id&&preT)f.querySelectorAll('[name=t]').forEach(i=>i.checked=i.value===preT);else if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
   f.safraId.addEventListener('change',()=>{const s=safra(f.safraId.value);if(s)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(s.talhoes||[]).includes(i.value));calc()});
   calc();
   wire(sh,async fd=>{await put('manejos',{...(id?m:{}),id,tipo:fd.get('tipo'),data:fd.get('data'),status:fd.get('status'),classe:fd.get('classe')||'',safraId:fd.get('safraId')||'',talhoes:fd.getAll('t'),area:num(fd.get('area')),produtos:rd(),servico:num(m.servico),producao:0,alvo:fd.get('alvo').trim(),maquina:fd.get('maquina').trim(),operador:fd.get('operador').trim(),calda:num(fd.get('calda')),vento:num(fd.get('vento')),temp:num(fd.get('temp')),umid:num(fd.get('umid')),obs:fd.get('obs')})},()=>del('manejos',id));
@@ -2116,7 +2125,7 @@ document.addEventListener('click',async e=>{
  else if(a==='maqF'){vMaq.f=id;render()}
  else if(a==='insumo')fInsumo(id||undefined);else if(a==='entrada')fEntrada(id||null);else if(a==='estF'){vEst.f=id;render()}
  else if(a==='aplic')fAplic(id||undefined);else if(a==='aplF'){vApl.f=id;render()}
- else if(a==='aplT'){vApl.t=id||null;render();window.scrollTo(0,0)}else if(a==='aplM'){vApl.m=id;render()}else if(a==='aplNT')fAplic(undefined,id);else if(a==='aplPdf')aplPdf(el,id);
+ else if(a==='aplT'){vApl.t=id||null;render();window.scrollTo(0,0)}else if(a==='aplM'){vApl.m=id;render()}else if(a==='aplNT')fAplic(undefined,id);else if(a==='aplDup'){const m=S.data.manejos.find(x=>x.id===id);if(m)fAplic(undefined,null,m)}else if(a==='aplPdf')aplPdf(el,id);
  else if(a==='ind'){vInd.k=id;render();window.scrollTo(0,0)}
  else if(a==='goInd'){S.sid=id;mem.set('lavoura-sid',id);render()}
  else if(a==='indPm'){vInd.pm=id;render()}
