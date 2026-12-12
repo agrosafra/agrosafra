@@ -1089,7 +1089,7 @@ function vMaq(){
   <span class="mtx"><b>${esc(m.nome)}</b><span class="mut">${esc([m.categoria,[m.marca,m.modelo].filter(Boolean).join(' '),m.ano].filter(Boolean).join(' · '))}</span>
   <span class="row" style="gap:6px;margin-top:4px">${m.situacao&&m.situacao!=='Em uso'?`<span class="tag ${m.situacao==='Vendida'?'':'warn'}">${esc(m.situacao)}</span>`:''}${dz&&dz.n?`<span class="tag">${fn(dz.l,0)} L de diesel</span>`:''}${m.ident?`<span class="mut" style="font-size:13px">${esc(m.ident)}</span>`:''}</span></span></button>`}).join('')}</div>`
  :`<div class="card empty"><h2>${all.length?'Nada neste filtro':'Nenhuma máquina cadastrada'}</h2><p>Cadastre tratores, colheitadeiras, pulverizadores e implementos, com foto de cada um.</p><button class="btn pri" data-act="maq" data-id="" data-t="maquina">+ Máquina</button></div>`}
- <p class="note">O diesel de cada máquina vem da aba Diesel: use no abastecimento o mesmo nome cadastrado aqui.</p>`;
+ <p class="note">O diesel de cada máquina vem da aba Diesel: no abastecimento, escolha a máquina na lista.</p>`;
 }
 function fMaq(id,tipo){
  const m=S.data.maquinas.find(x=>x.id===id)||{tipo:tipo||'maquina',situacao:'Em uso',fotos:[]};
@@ -1992,19 +1992,23 @@ function fCusto(id,pre){const c=S.data.custos.find(x=>x.id===id)||{data:today(),
    toast(ds.length+' lançamentos criados')},()=>del('custos',id))})}
 function fDiesel(id,tipo){
  const d=S.data.diesel.find(x=>x.id===id)||{tipo,data:today(),safraId:S.sid||sortedSafras()[0]?.id||'',maquina:mem.get('lavoura-maq')||''};const c=d.tipo==='compra';
- const maqs=[...new Set([...S.data.maquinas.filter(m=>m.tipo==='maquina'&&m.situacao!=='Vendida').map(m=>m.nome),...dAbast().map(x=>x.maquina)].filter(Boolean))];
+ const maqCad=[...new Set(S.data.maquinas.filter(m=>m.tipo==='maquina'&&m.situacao!=='Vendida').map(m=>m.nome).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ const maqOut=[...new Set(dAbast().map(x=>x.maquina).filter(x=>x&&!maqCad.includes(x)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ const maqTem=maqCad.length+maqOut.length>0,maqLivre=!!d.maquina&&!maqCad.includes(d.maquina)&&!maqOut.includes(d.maquina);
+ const maqO=v=>`<option value="${esc(v)}"${v===d.maquina?' selected':''}>${esc(v)}</option>`;
  const pm=c?0:(num(d.preco)||dPreco());
  open(`<h2>${id?'Editar':'Novo'} ${c?'compra de diesel':'abastecimento'}</h2><form class="form">
  <div class="f2"><label>Data<input type="date" name="data" value="${esc(d.data)}"></label><label>Litros<input name="litros" inputmode="decimal" required value="${esc(d.litros?fn(num(d.litros),2):'')}"></label></div>
  ${c?`<div class="f2"><label>Preço (R$/L)<input name="preco" inputmode="decimal" required value="${esc(d.preco?fn(num(d.preco),3):'')}"></label><label>Fornecedor / nota<input name="fornecedor" value="${esc(d.fornecedor)}" placeholder="Ex.: Posto X, NF 1234"></label></div><p class="note">Para o diesel que já está no tanque, lance como compra com o preço que você pagou.</p>`
- :`<div class="f2"><label>Máquina<input name="maquina" list="maqs" required value="${esc(d.maquina)}" placeholder="Ex.: Trator 6155J"><datalist id="maqs">${maqs.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label></div>
+ :`<div class="f2">${maqTem?`<label>Máquina<select name="maqSel" required><option value=""${d.maquina?'':' selected'} disabled>Escolha a máquina</option>${maqCad.length?`<optgroup label="Cadastradas na fazenda">${maqCad.map(maqO).join('')}</optgroup>`:''}${maqOut.length?`<optgroup label="Outros nomes já usados">${maqOut.map(maqO).join('')}</optgroup>`:''}<option value="__outra"${maqLivre?' selected':''}>Outra (digitar o nome)</option></select></label>`:''}<label id="maqOutra"${maqTem&&!maqLivre?' hidden':''}>${maqTem?'Nome da máquina':'Máquina'}<input name="maquina" ${!maqTem||maqLivre?'required':''} value="${esc(maqLivre||!maqTem?d.maquina:'')}" placeholder="Ex.: Trator 6155J"></label></div>${maqCad.length?'':'<p class="note">Cadastre as máquinas na aba Máquinas para escolher da lista.</p>'}
  <div class="f2"><label>Safra<select name="safraId"><option value="">Sem safra</option>${safraOpts(d.safraId)}</select></label><label>Talhão<select name="talhaoId"><option value="">Geral (rateia pela área)</option>${S.data.talhoes.map(t=>`<option value="${esc(t.id)}"${t.id===d.talhaoId?' selected':''}>${esc(t.nome)}</option>`).join('')}</select></label></div>
  <label>Operador / serviço<input name="operador" value="${esc(d.operador)}" placeholder="Quem abasteceu, qual operação"></label>
  <div class="total" id="tot"></div>`}${foot(id)}</form>`,sh=>{
   const f=sh.querySelector('form');
+  if(!c&&f.maqSel){const lb=sh.querySelector('#maqOutra');f.maqSel.addEventListener('change',()=>{const o=f.maqSel.value==='__outra';lb.hidden=!o;f.maquina.required=o;if(o)f.maquina.focus()})}
   if(!c){const calc=()=>{sh.querySelector('#tot').innerHTML=pm?`Custo: ${brl(num(f.litros.value)*pm)} <span class="mut" style="font:400 14px Inter">a ${brl(pm)}/L (preço médio)</span>`:'Lance uma compra para calcular o custo.';};f.addEventListener('input',calc);calc()}
   wire(sh,async fd=>{const o=c?{id,tipo:'compra',data:fd.get('data'),litros:num(fd.get('litros')),preco:num(fd.get('preco')),fornecedor:fd.get('fornecedor')}
-   :{id,tipo:'abastecimento',data:fd.get('data'),litros:num(fd.get('litros')),preco:pm,maquina:fd.get('maquina').trim(),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),operador:fd.get('operador')};
+   :{id,tipo:'abastecimento',data:fd.get('data'),litros:num(fd.get('litros')),preco:pm,maquina:(fd.get('maqSel')&&fd.get('maqSel')!=='__outra'?fd.get('maqSel'):fd.get('maquina')||'').trim(),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),operador:fd.get('operador')};
    if(!c)mem.set('lavoura-maq',o.maquina);await put('diesel',o)},()=>del('diesel',id))})}
 function fChuva(id,date){
  const ex=!id&&date?S.data.chuvas.find(c=>c.data===date&&(c.pluv||'Sede')===(vChuva.p||mem.get('lavoura-pluv')||'Sede')):null;if(ex)id=ex.id;
