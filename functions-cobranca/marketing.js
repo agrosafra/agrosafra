@@ -5,12 +5,15 @@
 //   marketing-vagas     GET público: quantas vagas de preço de fundador ainda restam (o site mostra).
 //   marketing-painel    onCall, só contas de COBRANCA_ISENTOS: contatos + contas em teste/assinantes com uso.
 //   marketing-salvar    onCall, só contas de COBRANCA_ISENTOS: muda etapa/anotação de um contato, cria ou exclui.
+//   marketing-visita    POST do site (sendBeacon): conta 1 visita por pessoa por dia, por origem e aparelho.
 //
 // Dados (sem regra no firestore.rules = ninguém lê nem grava pelo app; só estas funções):
 //   contatos/{id}         nome, fone, email, cidade, area, msg, origem, campanha, pagina, etapa, nota, criado, atualizado
 //   contatosLimite/{hash} janela, n   (limite de envios por IP, contra robô)
+//   visitasDia/{AAAA-MM-DD} total, novos, origens{google,instagram,...}, aparelhos{celular,computador}
+//                         Só contadores: nada de IP, nome, cookie ou identificador da pessoa (LGPD).
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { createHash } from "node:crypto";
 import { isento, quem, precos } from "./cobranca.js";
@@ -91,6 +94,48 @@ export const contato = onRequest(contatoOpts, async (req, res) => {
   res.status(200).json({ ok: true });
 });
 
+// ---------- Visitas do site ----------
+// Origens conhecidas; qualquer outra vira "outros" (assim ninguém enche o documento com nomes inventados).
+export const ORIGENS = ["google", "instagram", "facebook", "whatsapp", "youtube", "tiktok", "bing", "linkedin", "app", "direto", "outros"];
+export function origemVisita(v) {
+  const o = String(v ?? "").toLowerCase();
+  if (!o || o === "direto") return "direto";
+  if (/google/.test(o)) return "google";
+  if (/instagram|^ig$/.test(o)) return "instagram";
+  if (/facebook|^fb$|^m\.me$/.test(o)) return "facebook";
+  if (/whats|^wa\.me$|^wa$/.test(o)) return "whatsapp";
+  if (/youtu/.test(o)) return "youtube";
+  if (/tiktok/.test(o)) return "tiktok";
+  if (/bing/.test(o)) return "bing";
+  if (/linkedin|lnkd/.test(o)) return "linkedin";
+  if (/agrosafra/.test(o)) return "app";
+  return "outros";
+}
+// Dia no horário de Mato Grosso (AAAA-MM-DD)
+export const diaMT = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cuiaba", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+const ROBO = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp\//i;
+
+export const visita = onRequest({ region: REGIAO, maxInstances: 2, cors: SITES, memory: "128MiB" }, async (req, res) => {
+  if (req.method !== "POST") { res.status(405).end(); return; }
+  if (ROBO.test(String(req.get("user-agent") || ""))) { res.status(204).end(); return; }
+  const raw = Buffer.isBuffer(req.body) ? req.body.toString() : req.body;
+  const b = typeof raw === "string" ? (() => { try { return JSON.parse(raw); } catch { return {}; } })() : (raw || {});
+  const o = origemVisita(b.origem);
+  const ap = b.celular ? "celular" : "computador";
+  const um = FieldValue.increment(1);
+  await db().doc(`visitasDia/${diaMT()}`).set({
+    total: um, ...(b.novo ? { novos: um } : {}),
+    origens: { [o]: um }, aparelhos: { [ap]: um },
+  }, { merge: true });
+  res.status(204).end();
+});
+
+// Visitas por dia desde o começo (1 documento por dia)
+async function visitasSite() {
+  const s = await db().collection("visitasDia").get();
+  return s.docs.map((d) => ({ dia: d.id, ...d.data() })).sort((a, b) => a.dia.localeCompare(b.dia));
+}
+
 async function vagasFundador() {
   const P = await precos();
   const usadas = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
@@ -152,7 +197,8 @@ export const painel = onCall({ region: REGIAO, maxInstances: 2, timeoutSeconds: 
     .map((u) => resumoConta(u, ass.get(u.uid), porDono.get(u.uid) || []))
     .sort((a, b) => b.criada - a.criada);
   const contatos = cs.docs.map((d) => ({ id: d.id, ...d.data() }));
-  return { contatos, contas, fundador: await vagasFundador(), agora: Date.now() };
+  const [fundador, visitas] = await Promise.all([vagasFundador(), visitasSite().catch(() => [])]);
+  return { contatos, contas, fundador, visitas, hoje: diaMT(), agora: Date.now() };
 });
 
 export const salvar = onCall({ region: REGIAO, maxInstances: 2 }, async (req) => {

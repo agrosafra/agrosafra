@@ -472,6 +472,15 @@ if(q1||!org.origem){let ref='';try{ref=document.referrer?new URL(document.referr
  if(/agrosafrapro/.test(ref))ref='';
  org={origem:q1||ref||'direto',campanha:qs.get('utm_campaign')||qs.get('cupom')||'',pagina:location.pathname+location.search};
  try{localStorage.setItem('as-origem',JSON.stringify(org))}catch(e){}}
+// Contador de visitas: 1 por aparelho por dia, só a origem e se é celular (sem cookie, sem dado pessoal)
+{let ref='';try{ref=document.referrer?new URL(document.referrer).hostname.replace(/^www\./,''):''}catch(e){}
+ if(/agrosafrapro/.test(ref))ref='';
+ const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Cuiaba'});let ult=null;try{ult=localStorage.getItem('as-visita')}catch(e){}
+ if(qs.has('naocontar'))try{localStorage.setItem('as-naoconta','1')}catch(e){}
+ let eu=false;try{eu=!!localStorage.getItem('as-naoconta')}catch(e){}
+ if(ult!==hoje&&!eu&&!navigator.webdriver){try{localStorage.setItem('as-visita',hoje)}catch(e){}
+  const dv=JSON.stringify({origem:q1||ref||'direto',celular:ios||and,novo:!ult});
+  try{if(!(navigator.sendBeacon&&navigator.sendBeacon(MKT+'visita',new Blob([dv],{type:'text/plain'}))))fetch(MKT+'visita',{method:'POST',body:dv,keepalive:true}).catch(()=>{})}catch(e){}}}
 fetch(MKT+'vagas').then(r=>r.json()).then(d=>{if(d&&d.restantes>0){const e=document.getElementById('vagas');e.textContent=d.restantes===1?'Resta 1 vaga':'Restam '+d.restantes+' de '+d.vagas+' vagas';e.hidden=false}}).catch(()=>{});
 const f=document.getElementById('contato'),ok=document.getElementById('ok');
 f.addEventListener('submit',async e=>{
