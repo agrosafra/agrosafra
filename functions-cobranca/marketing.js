@@ -94,7 +94,7 @@ export const contato = onRequest(contatoOpts, async (req, res) => {
 async function vagasFundador() {
   const P = await precos();
   const usadas = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
-  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas) };
+  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas - (Number(P.fundadorReservadas) || 0)) };
 }
 
 export const vagas = onRequest({ region: REGIAO, maxInstances: 3, cors: true }, async (req, res) => {
