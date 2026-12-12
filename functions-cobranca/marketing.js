@@ -115,7 +115,7 @@ export function origemVisita(v) {
 export const diaMT = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Cuiaba", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
 const ROBO = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|whatsapp\//i;
 
-export const visita = onRequest({ region: REGIAO, maxInstances: 2, cors: SITES, memory: "128MiB" }, async (req, res) => {
+export const visita = onRequest({ region: REGIAO, maxInstances: 2, cors: SITES }, async (req, res) => {
   if (req.method !== "POST") { res.status(405).end(); return; }
   if (ROBO.test(String(req.get("user-agent") || ""))) { res.status(204).end(); return; }
   const raw = Buffer.isBuffer(req.body) ? req.body.toString() : req.body;
