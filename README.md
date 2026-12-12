@@ -79,3 +79,9 @@ Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
 ## Site de vendas e domínio
 - O site de apresentação fica em `site/` e é publicado no site `agrosafrapro` do mesmo projeto Firebase (o app continua no site padrão `agrosafra-9125a`). O mesmo workflow publica os dois.
 - Domínio: agrosafrapro.com.br (Registro.br). `www.agrosafrapro.com.br` aponta para o site de vendas e `app.agrosafrapro.com.br` para o app (domínios personalizados no console do Firebase Hosting).
+
+## Idioma (Português / Español)
+- O seletor fica na tela de login e em Fazenda > Sua conta. A escolha fica salva no aparelho; sem escolha, o app segue o idioma do navegador (espanhol → Español).
+- `public/i18n.js` traduz o que aparece na tela, os avisos e os PDFs; o dicionário é `public/i18n-es.js` (uma linha "português": "español" por frase).
+- Texto novo no app: acrescente a frase no dicionário. Os dados salvos (culturas, categorias, tipos) continuam em português no banco.
+- IA Agro: em espanhol, a pergunta vai com o pedido de resposta em espanhol (e a função `perguntarIA` aceita `idioma: "es"`).

@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="i18n.js" charset="utf-8"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -194,6 +195,7 @@ body.locked .app{display:none}
 .abox{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
 .abox h1{margin:6px 0 6px}.abrand{margin:-26px -26px 18px;background:#010930;border-radius:16px 16px 0 0;text-align:center}.abrand img{width:100%;max-width:360px;display:block;margin:0 auto}.alinks{justify-content:space-between;margin-top:14px}
 .lk{background:none;border:0;color:var(--g);font-weight:600;padding:8px 0;cursor:pointer;text-decoration:underline}
+.alang{margin:10px 0 0;font-size:14px;color:var(--mut)}.alang .lk{padding:4px 2px;text-decoration:none}.alang .lk.on{text-decoration:underline;color:var(--ink,inherit)}
 .amsg{color:var(--hot);min-height:1.5em;margin:12px 0 0;font-weight:500}
 .lmap{width:100%;border-radius:12px;background:#1d2a20;z-index:0}
 .leaflet-tooltip.tlab{background:rgba(10,20,12,.62);color:#fff;border:0;box-shadow:none;font:600 12px Inter,sans-serif;padding:2px 6px;text-align:center}
@@ -296,7 +298,7 @@ try{
  const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)throw new Error('config.js sem apiKey');
  const [{initializeApp},A,F,ST,FN]=await Promise.all(['firebase-app','firebase-auth','firebase-firestore','firebase-storage','firebase-functions'].map(m=>import(B+m+'.js')));
  const app=initializeApp(cfg);
- const auth=A.getAuth(app);auth.languageCode='pt-BR';
+ const auth=A.getAuth(app);auth.languageCode=window.I18N&&I18N.lang==='es'?'es':'pt-BR';
  let fs;try{fs=F.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
  const st=ST.getStorage(app),fns=FN.getFunctions(app,cfg.regiao||'southamerica-east1');
  if(cfg.emulador){const h=cfg.emulador===true?'127.0.0.1':cfg.emulador;A.connectAuthEmulator(auth,'http://'+h+':9099',{disableWarnings:true});F.connectFirestoreEmulator(fs,h,8080);ST.connectStorageEmulator(st,h,9199);FN.connectFunctionsEmulator(fns,h,5001)}
@@ -479,7 +481,7 @@ function showAuth(mode,msg){
   recuperar:`<h1>Nova senha</h1><p class="mut">Mandamos um link para você criar uma senha nova.</p><form class="form" data-auth="recuperar"><label>E-mail<input type="email" name="email" required value="${em}"></label><button class="btn pri">Enviar link</button></form><div class="row alinks"><button class="lk" data-amode="entrar">Voltar</button></div>`,
   verificar:`<h1>Confirme seu e-mail</h1><p>Mandamos um link para <b>${em}</b>. Abra o e-mail (olhe também no spam), toque no link e depois volte aqui.</p><div class="form"><button class="btn pri" data-aact="jaConfirmei">Já confirmei</button><button class="btn" data-aact="reenviar">Mandar o e-mail de novo</button><button class="lk" data-aact="sair">Sair e usar outro e-mail</button></div>`
  }[mode];
- el.innerHTML=`<div class="abox"><div class="abrand"><img src="img/logo.jpg" alt="AgroSafra, Gestão de Fazendas"></div>${box}<p class="amsg" id="amsg" role="status">${esc(msg||'')}</p></div>`;
+ el.innerHTML=`<div class="abox"><div class="abrand"><img src="img/logo.jpg" alt="AgroSafra, Gestão de Fazendas"></div>${box}<p class="amsg" id="amsg" role="status">${esc(msg||'')}</p><p class="alang">🌐 ${I18N.picker()}</p></div>`;
  const f=el.querySelector('input');f&&!f.value&&f.focus();
 }
 function hideAuth(){$('#auth').hidden=true;$('#auth').innerHTML='';document.body.classList.remove('locked')}
@@ -726,7 +728,7 @@ function vIA(){
  if(sampler&&(!IA.uso||IA.uso.fid!==S.fid))iaUso();
  const u=IA.uso&&IA.uso.fid===S.fid?IA.uso:null;const acabou=u&&u.usadas>=u.cota;
  const msgs=(c?.msgs||[]).concat(IA.busy&&IA.busy.cid===(c?.id||null)?[IA.busy.msg]:[]);
- const bub=m=>`<div class="bub ${m.role==='assistant'?'a':'u'}">${(m.fotos||[]).length||m.pdf?`<div class="att">${(m.fotos||[]).map(f=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto enviada"></a>`).join('')}${m.pdf?`<span class="tag">📄 ${esc(m.pdf)}</span>`:''}</div>`:''}${m.role==='assistant'?mdLite(m.texto):`<p>${esc(m.texto||'').replace(/\n/g,'<br>')}</p>`}${m.prev?`<div class="att">${m.prev.map(x=>x.url?`<img src="${x.url}" alt="">`:`<span class="tag">📄 ${esc(x.nome)}</span>`).join('')}</div>`:''}</div>`;
+ const bub=m=>`<div class="bub ${m.role==='assistant'?'a':'u'}" data-noi18n>${(m.fotos||[]).length||m.pdf?`<div class="att">${(m.fotos||[]).map(f=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto enviada"></a>`).join('')}${m.pdf?`<span class="tag">📄 ${esc(m.pdf)}</span>`:''}</div>`:''}${m.role==='assistant'?mdLite(m.texto):`<p>${esc(m.texto||'').replace(/\n/g,'<br>')}</p>`}${m.prev?`<div class="att">${m.prev.map(x=>x.url?`<img src="${x.url}" alt="">`:`<span class="tag">📄 ${esc(x.nome)}</span>`).join('')}</div>`:''}</div>`;
  const quick=[['doenca','Doença ou praga pela foto','Mande fotos da folha, planta ou inseto, de perto e com luz boa.'],['solo','Análise de solo','Mande a foto ou o PDF do laudo e diga a cultura.'],['duvida','Dúvida de manejo','Adubação, aplicação, plantio, colheita, clima…']];
  const comp=`<div class="iaBox">${IA.pend.length?`<div class="iaPrev">${IA.pend.map((x,i)=>`<span>${x.url?`<img src="${x.url}" alt="">`:'📄 '+esc(x.nome)}<button class="btn sm" data-ia="rm" data-i="${i}" aria-label="Tirar">×</button></span>`).join('')}</div>`:''}
   <textarea id="iaTxt" placeholder="${esc(IA.ask||'Pergunte sobre a lavoura, ou mande fotos e diga o que está vendo…')}" aria-label="Pergunta">${esc(IA.txt)}</textarea>
@@ -752,7 +754,7 @@ async function iaSend(){
  IA.busy={cid:c?.id||null,msg:{role:'user',texto:txt||'(foto)',prev:pend.map(x=>({url:x.url,nome:x.nome}))}};render();
  try{const anexos=[];for(const x of pend)anexos.push({tipo:x.tipo,dados:await b64(x.blob)});
   const hist=(c?.msgs||[]).map(m=>({role:m.role,texto:m.texto}));
-  const r=await FBX.FN.httpsCallable(FBX.fns,'perguntarIA',{timeout:300000})({fid:S.fid,pergunta:txt,anexos,historico:hist,contexto:IA.ctx?iaCtx():''});
+  const r=await FBX.FN.httpsCallable(FBX.fns,'perguntarIA',{timeout:300000})({fid:S.fid,pergunta:(I18N.lang==='es'?'[Responda em espanhol.]\n':'')+txt,idioma:I18N.lang,anexos,historico:hist,contexto:IA.ctx?iaCtx():''});
   const fotos=[];let pdf='';for(const x of pend){try{const up=await assets.upload(x.blob,{type:x.tipo});if(x.tipo==='application/pdf')pdf=x.nome;else fotos.push(up.id)}catch(e){console.warn('upload ia',e)}}
   const now=Date.now();const um={role:'user',texto:txt||'(foto)',fotos,em:now,...(pdf?{pdf}:{})},am={role:'assistant',texto:r.data.resposta||'',em:Date.now()};
   const doc=c?{...c,msgs:[...(c.msgs||[]),um,am],atualizado:now}:{titulo:(txt||(pdf?'Análise de solo':'Foto analisada')).slice(0,60),por:ME.uid,porNome:ME.displayName||ME.email||'',criado:now,atualizado:now,msgs:[um,am]};
@@ -1661,7 +1663,7 @@ function vFazenda(){
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
- <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div>${assCard()}</div>
+ <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><p class="alang">🌐 Idioma: ${I18N.picker()}</p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div>${assCard()}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':ROLES[x.id]?.papel==='suporte'?'<span class="tag plan">suporte até '+dth(ROLES[x.id].ate)+'</span> ':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
  <p class="note">Os dados ficam salvos na nuvem e aparecem no PC e no celular. Sem sinal, o app continua funcionando e envia quando a internet voltar.</p></div>
  ${adm?abasCard():''}${supCard()}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
