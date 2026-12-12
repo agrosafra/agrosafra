@@ -1717,9 +1717,10 @@ function vMkt(){
  <div class="kpi"><span>Em teste grátis</span><b>${teste.length}</b><small>${parados.length?parados.length+' sem talhão há mais de 2 dias':'todos começaram a usar'}</small></div>
  <div class="kpi"><span>Assinantes</span><b>${ass.length}</b><small>${brl(mrr)} por mês</small></div>
  <div class="kpi"><span>Vagas de fundador</span><b>${fundador.restantes}</b><small>de ${fundador.vagas}</small></div></div>`;
- const tabs=`<div class="row" style="margin-bottom:12px"><button class="btn${MK.aba==='contatos'?' pri':''}" data-mk="aba" data-id="contatos">Contatos (${contatos.length})</button><button class="btn${MK.aba==='contas'?' pri':''}" data-mk="aba" data-id="contas">Contas no app (${contas.length})</button></div>`;
+ const tabs=`<div class="row" style="margin-bottom:12px"><button class="btn${MK.aba==='contatos'?' pri':''}" data-mk="aba" data-id="contatos">Contatos (${contatos.length})</button><button class="btn${MK.aba==='contas'?' pri':''}" data-mk="aba" data-id="contas">Contas no app (${contas.length})</button><button class="btn${MK.aba==='visitas'?' pri':''}" data-mk="aba" data-id="visitas">Visitas do site</button></div>`;
  let corpo;
- if(MK.aba==='contas'){
+ if(MK.aba==='visitas')corpo=mkVisitas(MK.d,contatos);
+ else if(MK.aba==='contas'){
   corpo=`<div class="card scroll">${contas.length?`<table class="stack"><thead><tr><th>Conta</th><th>Criada</th><th>Situação</th><th class="num">Fazendas</th><th class="num">Talhões</th><th>Último acesso</th><th></th></tr></thead><tbody>${contas.map(c=>{const venc=c.status==='teste'&&c.ate<=agora;
    return `<tr><td><b>${esc(c.nome||'—')}</b><small class="mut" style="display:block">${esc(c.email)}</small></td><td>${c.criada?dd(c.criada):'—'}</td><td><span class="tag${c.parado||venc||c.status==='atrasada'?' warn':c.status==='ativa'?' plan':''}">${venc?'teste acabou':esc(MK_ST[c.status]||c.status)}</span>${c.status==='teste'&&!venc?` <small class="mut">até ${dd(c.ate)}</small>`:''}${c.parado?' <small class="mut">parado</small>':''}${c.fundador?' <small class="mut">fundador</small>':''}</td><td class="num">${c.fazendas}</td><td class="num">${c.talhoes}</td><td>${c.ultimoAcesso?dd(c.ultimoAcesso):'—'}</td><td>${c.email?`<a class="btn sm" href="mailto:${esc(c.email)}">E-mail</a>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Nenhuma conta ainda.</p>'}<p class="note">Parado = em teste há mais de 2 dias e ainda sem nenhum talhão. Vale chamar e ajudar a começar.</p></div>`;
  }else{
@@ -1729,6 +1730,27 @@ function vMkt(){
   <div class="card"><h2>De onde vieram</h2>${ol.length?`<div class="bars">${ol.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><span class="t"><i style="width:${(v/om*100).toFixed(1)}%"></i></span><span class="num">${v}</span></div>`).join('')}</div>`:'<p class="mut">—</p>'}<p class="note">Para saber a origem, use links com ?origem=, por exemplo agrosafrapro.com.br/?origem=instagram</p></div></div>`;
  }
  return `<div class="mkw">${head+kpis+tabs+corpo}</div>`}
+const MK_OR={google:'Google',instagram:'Instagram',facebook:'Facebook',whatsapp:'WhatsApp',youtube:'YouTube',tiktok:'TikTok',bing:'Bing',linkedin:'LinkedIn',app:'App AgroSafraPro',direto:'Direto ou sem origem',outros:'Outros sites'};
+// Visitas do site (contador próprio: 1 por aparelho por dia, sem dado pessoal)
+function mkVisitas(d,contatos){const vs=d.visitas||[],hoje=d.hoje||new Date().toLocaleDateString('en-CA',{timeZone:'America/Cuiaba'});
+ const diaN=k=>Date.parse(k+'T12:00:00Z'),dk=t=>new Date(t).toISOString().slice(0,10),h=diaN(hoje);
+ const por=Object.fromEntries(vs.map(v=>[v.dia,v])),desde=n=>vs.filter(v=>diaN(v.dia)>h-n*864e5);
+ const soma=(l,f)=>l.reduce((s,v)=>s+(num(f(v))||0),0),tot=l=>soma(l,v=>v.total);
+ const l30=desde(30),ped30=contatos.filter(c=>c.criado>Date.now()-30*864e5).length,t30=tot(l30);
+ const kp=`<div class="kpis"><div class="kpi"><span>Hoje</span><b>${num(por[hoje]?.total)||0}</b><small>${num(por[dk(h-864e5)]?.total)||0} ontem</small></div>
+ <div class="kpi"><span>Últimos 7 dias</span><b>${tot(desde(7))}</b><small>${soma(desde(7),v=>v.novos)} pela primeira vez</small></div>
+ <div class="kpi"><span>Últimos 30 dias</span><b>${t30}</b><small>${ped30} pedido${ped30===1?'':'s'} de teste${t30?' · '+(ped30/t30*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% das visitas':''}</small></div>
+ <div class="kpi"><span>Desde o começo</span><b>${tot(vs)}</b><small>${vs[0]?'contando desde '+dd(diaN(vs[0].dia)):'contando a partir de agora'}</small></div></div>`;
+ const dias=[];for(let i=29;i>=0;i--){const k=dk(h-i*864e5);dias.push([k,num(por[k]?.total)||0])}
+ const mx=Math.max(1,...dias.map(x=>x[1]));
+ const graf=`<div style="display:flex;align-items:flex-end;gap:2px;height:140px;margin:8px 0 4px">${dias.map(([k,n])=>`<div title="${dd(diaN(k))}: ${n} visita${n===1?'':'s'}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="display:block;background:var(--g);border-radius:3px 3px 0 0;height:${n?Math.max(3,n/mx*100):0}%"></i></div>`).join('')}</div><div class="row" style="justify-content:space-between"><small class="mut">${dd(diaN(dias[0][0]))}</small><small class="mut">hoje</small></div>`;
+ const or={},ap={};l30.forEach(v=>{for(const[k,n]of Object.entries(v.origens||{}))or[k]=(or[k]||0)+num(n);for(const[k,n]of Object.entries(v.aparelhos||{}))ap[k]=(ap[k]||0)+num(n)});
+ const bars=(o,lb)=>{const l=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),m=l[0]?.[1]||1;return l.length?`<div class="bars">${l.map(([k,v])=>`<div class="b"><span>${esc(lb[k]||k)}</span><span class="t"><i style="width:${(v/m*100).toFixed(1)}%"></i></span><span class="num">${v}</span></div>`).join('')}</div>`:'<p class="mut">Nenhuma visita ainda.</p>'};
+ return kp+`<div class="mkg"><div class="card"><h2>Visitas por dia (30 dias)</h2>${vs.length?graf:'<p class="mut">Nenhuma visita contada ainda. Os números começam a aparecer depois que o contador for publicado.</p>'}
+ <p class="note">Cada aparelho conta uma vez por dia. Não guardamos nome, IP nem cookie de quem visita. Robôs do Google e prévias de link não contam.</p>
+ <p class="note">Para não contar as suas próprias visitas, abra uma vez em cada aparelho seu: www.agrosafrapro.com.br/?naocontar</p></div>
+ <div class="card"><h2>De onde vieram (30 dias)</h2>${bars(or,MK_OR)}<h2 style="margin-top:14px">Aparelho</h2>${bars(ap,{celular:'Celular',computador:'Computador'})}
+ <p class="note">Link aberto pelo WhatsApp costuma chegar sem origem e entra como Direto. Para separar, divulgue com ?origem=whatsapp no fim do link.</p></div></div>`}
 function fMkt(id){const c=(MK.d?.contatos||[]).find(x=>x.id===id)||{etapa:'novo',origem:'whatsapp'};
  open(`<h2>${id?'Contato':'Novo contato'}</h2><form class="form"><label>Nome<input name="nome" required value="${esc(c.nome)}"></label><div class="f2"><label>WhatsApp<input name="fone" type="tel" inputmode="tel" value="${esc(mkFone(c.fone))}"></label><label>E-mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Município / UF<input name="cidade" value="${esc(c.cidade)}"></label><label>Área (ha)<input name="area" inputmode="decimal" value="${esc(c.area)}"></label><label>Origem<input name="origem" value="${esc(c.origem)}" placeholder="instagram, indicação, evento…"></label><label>Etapa<select name="etapa">${Object.entries(MK_ET).map(([k,l])=>`<option value="${k}"${k===c.etapa?' selected':''}>${l}</option>`).join('')}</select></label></div>${c.msg?`<p class="note">Mensagem: ${esc(c.msg)}</p>`:''}<label>Anotações<textarea name="nota" rows="4" placeholder="O que conversaram, próximo passo…">${esc(c.nota)}</textarea></label>${foot(id)}</form>`,
  sh=>wire(sh,async fd=>{try{await mkCall('salvar',{id:id||'',etapa:fd.get('etapa'),nota:fd.get('nota'),dados:{nome:fd.get('nome'),fone:fd.get('fone'),email:fd.get('email'),cidade:fd.get('cidade'),area:fd.get('area'),origem:fd.get('origem')}});mkLoad()}catch(e){toast(e.message||'Não foi possível salvar');throw e}},
