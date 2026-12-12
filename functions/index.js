@@ -125,7 +125,7 @@ export const perguntarIA = onCall(
   { region: "southamerica-east1", secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 300, memory: "512MiB", maxInstances: 5 },
   async (req) => {
     if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre com sua conta.");
-    const { fid, pergunta = "", anexos = [], historico = [], contexto = "" } = req.data || {};
+    const { fid, pergunta = "", anexos = [], historico = [], contexto = "", idioma = "pt" } = req.data || {};
     if (typeof fid !== "string" || !fid) throw new HttpsError("invalid-argument", "Fazenda?");
     if (typeof pergunta !== "string" || pergunta.length > 4000) throw new HttpsError("invalid-argument", "Pergunta longa demais.");
     if (!Array.isArray(anexos) || anexos.length > 4) throw new HttpsError("invalid-argument", "Mande até 4 arquivos por vez.");
@@ -171,7 +171,7 @@ export const perguntarIA = onCall(
         model: MODELO_IA,
         max_tokens: 16000,
         thinking: { type: "adaptive" },
-        system: PROMPT_IA,
+        system: idioma === "es" ? PROMPT_IA + "\n\nIDIOMA: o usuário usa o app em espanhol. Responda sempre em espanhol (neutro, entendível no Paraguai e na Bolívia). Ao citar registro de produtos, lembre também do órgão do país do usuário (SENAVE no Paraguai, SENASAG na Bolívia) quando ele não for do Brasil." : PROMPT_IA,
         messages: msgs,
       }).finalMessage();
     } catch (error) {

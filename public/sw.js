@@ -4,7 +4,7 @@
 // Dados (Firestore) não passam por aqui: o próprio Firebase guarda e envia quando o sinal volta.
 const APP = 'agrosafra-app-v1', LIB = 'agrosafra-lib-v1', TILES = 'agrosafra-mapa-v1', MID = 'agrosafra-midia-v1';
 const FBV = '11.0.2';
-const SHELL = ['/', '/config.js', '/manifest.webmanifest', '/img/brand.png', '/img/logo.jpg', '/img/favicon.png', '/img/icone-192.png', '/img/apple-touch-icon.png'];
+const SHELL = ['/', '/config.js', '/i18n.js', '/manifest.webmanifest', '/img/brand.png', '/img/logo.jpg', '/img/favicon.png', '/img/icone-192.png', '/img/apple-touch-icon.png'];
 const LIBS = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   ...['firebase-app', 'firebase-auth', 'firebase-firestore', 'firebase-storage', 'firebase-functions'].map(m => `https://www.gstatic.com/firebasejs/${FBV}/${m}.js`)];
 const MAX_TILES = 4000, MAX_MID = 400;
@@ -56,7 +56,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === self.location.origin) {
     if (u.pathname === '/version.json' || u.pathname === '/sw.js') return; // sempre da rede
     if (req.mode === 'navigate' || u.pathname === '/' || u.pathname === '/index.html') return e.respondWith(networkFirst(req, APP, '/'));
-    if (u.pathname === '/config.js' || u.pathname === '/manifest.webmanifest') return e.respondWith(networkFirst(req, APP));
+    if (u.pathname === '/config.js' || u.pathname === '/manifest.webmanifest' || u.pathname === '/i18n.js' || u.pathname === '/i18n-es.js') return e.respondWith(networkFirst(req, APP));
     return e.respondWith(cacheFirst(req, APP));
   }
   if (u.hostname === 'www.gstatic.com' || u.hostname === 'unpkg.com') return e.respondWith(cacheFirst(req, LIB));
