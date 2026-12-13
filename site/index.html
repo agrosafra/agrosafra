@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgroSafraPro | Sistema de gestão agrícola e app para fazenda</title>
-<meta name="claude:search" content="Site de apresentação e vendas do AgroSafraPro, um sistema de gestão de fazendas para computador e celular. Mostra as funções (mapa com NDVI, safras, custos, financeiro, comercialização, relatórios em PDF, diesel, aplicações, romaneios com leitura por foto, modo sem internet e equipe), como começar, botões para instalar o app no Android e no iPhone, o preço do plano e um formulário para pedir teste grátis. Visual azul-marinho e dourado com telas do app, no estilo de landing page de software agrícola.">
+<meta name="claude:search" content="Site de apresentação e vendas do AgroSafraPro, um sistema de gestão de fazendas para computador e celular. Mostra as funções (mapa com NDVI, safras, custos, financeiro, comercialização, relatórios em PDF, diesel, aplicações, romaneios com leitura por foto, modo sem internet e equipe), como começar, botões para instalar o app no Android e no iPhone, o preço do plano e botões de download grátis com teste de 7 dias. Visual azul-marinho e dourado com telas do app, no estilo de landing page de software agrícola.">
 <meta name="description" content="AgroSafraPro é um sistema de gestão agrícola no computador e no celular: safras e talhões, custo por hectare, financeiro, diesel, aplicações, estoque, romaneio lido por foto e NDVI por satélite. Funciona sem internet. Teste grátis.">
 <meta name="google-site-verification" content="JAuwTg-rE5PsZiY8wxjMBEa7cZKpDV2v6VfaJ82kz0Y">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -161,7 +161,13 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border
 .step::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--navy);color:var(--gold2);font:700 20px/1 "Playfair Display",serif;margin-bottom:14px;box-shadow:0 0 0 2px var(--gold)}
 .step h3{font-size:19px;margin-bottom:6px}
 .step p{color:var(--soft);font-size:15px}
-/* planos + contato */
+/* planos + download grátis */
+.gratis{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(20px,3vw,32px);display:grid;gap:16px}
+.gratis h3{font-size:26px}
+.gratis>p{color:var(--soft)}
+.glojas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.glojas .btn{padding:0 10px}
+.gpassos{margin:0;padding-left:22px;display:grid;gap:6px}
 .plans{background:var(--navy);color:#fff}
 .plans .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .plans .head p{color:#c9cee0}
@@ -221,7 +227,7 @@ footer a{color:#d7dbea}
     <a class="logo" href="#topo"><img src="img/favicon.png" alt=""><span><b>AgroSafraPro</b><small>GESTÃO DE FAZENDAS</small></span></a>
     <div class="links"><a href="#funcoes">Funções</a><a href="#equipe">Segurança</a><a href="#baixar">Baixar o app</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
     <a class="btn ghost entrar" href="https://app.agrosafrapro.com.br">Entrar</a>
-    <a class="btn gold teste" href="#contato">Teste grátis</a>
+    <a class="btn gold teste" href="#gratis">Download grátis</a>
   </nav>
 </header>
 
@@ -230,7 +236,7 @@ footer a{color:#d7dbea}
   <div class="wrap">
     <h1>A fazenda organizada, do escritório ao talhão</h1>
     <p class="lead">Sistema de gestão agrícola com safras, mapa com NDVI, custos por hectare, financeiro, comercialização, diesel, aplicações, romaneios e equipe num só lugar. Fotografe o romaneio e os pesos entram sozinhos. Funciona até sem internet, no computador e no celular.</p>
-    <div class="ctas"><a class="btn gold" href="#contato">Quero testar grátis</a><a class="btn ghost" href="#baixar">Baixar o app</a></div>
+    <div class="ctas"><a class="btn gold" href="#baixar">Download grátis e teste por 7 dias</a><a class="btn ghost" href="#funcoes">Ver as funções</a></div>
     <p class="note">7 dias grátis, sem cartão. Já é cliente? <a href="https://app.agrosafrapro.com.br">Entre na sua conta</a>.</p>
     <div class="stage">
       <div class="laptop"><img src="img/tela-painel.jpg" alt="Tela do AgroSafraPro no computador: resumo da safra de soja com área plantada, custo por hectare, mapa dos talhões e custo por categoria" width="1300" height="1000"></div>
@@ -333,17 +339,17 @@ footer a{color:#d7dbea}
       </div>
       <div class="fund"><b>Preço de fundador: R$ 39,90 por mês</b><p>Para as 100 primeiras fazendas, travado por 12 meses. E todo mundo começa com 7 dias grátis, sem cartão.</p><span class="vagas" id="vagas" hidden></span></div>
     </div>
-    <form id="contato" novalidate>
-      <h3>Pedir teste grátis</h3>
-      <div class="two"><label for="f-nome">Seu nome<input id="f-nome" name="nome" autocomplete="name" required></label><label for="f-fone">WhatsApp<input id="f-fone" name="fone" type="tel" autocomplete="tel" inputmode="tel"></label></div>
-      <label for="f-email">E-mail<input id="f-email" name="email" type="email" autocomplete="email" inputmode="email"></label>
-      <div class="two"><label for="f-cidade">Município e estado<input id="f-cidade" name="cidade"></label><label for="f-area">Área plantada (ha)<input id="f-area" name="area" inputmode="decimal"></label></div>
-      <label for="f-msg">O que mais você quer controlar?<textarea id="f-msg" name="msg" placeholder="Ex.: custo por talhão, diesel, contas a pagar"></textarea></label>
-      <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
-      <button class="btn green" type="submit">Enviar pedido</button>
-      <p id="ok" role="status"></p>
-      <p class="small">Ou escreva direto para <b>agrosafrax@gmail.com</b></p>
-    </form>
+    <div class="gratis" id="gratis">
+      <h3>Download grátis e teste por 7 dias</h3>
+      <p>Instale no seu aparelho, crie a sua conta e use todas as funções por 7 dias, sem cartão. Só assina se gostar.</p>
+      <div class="glojas">
+        <a class="btn green" href="https://app.agrosafrapro.com.br/?instalar=android">Android</a>
+        <a class="btn green" href="https://app.agrosafrapro.com.br/?instalar=iphone">iPhone</a>
+        <a class="btn green" href="https://app.agrosafrapro.com.br/?instalar=pc">Computador</a>
+      </div>
+      <ol class="gpassos"><li>Toque no seu aparelho e instale o AgroSafraPro.</li><li>Abra pelo ícone e toque em <b>Criar conta</b>.</li><li>Cadastre a fazenda. Os 7 dias grátis começam na hora.</li></ol>
+      <p class="small">Dúvidas? Escreva para <b>agrosafrax@gmail.com</b></p>
+    </div>
   </div>
 </section>
 
@@ -358,7 +364,7 @@ footer a{color:#d7dbea}
   <div class="wrap">
     <h2>Feche a próxima safra sabendo quanto custou cada hectare</h2>
     <p>7 dias grátis, sem cartão. Depois, R$ 59,90 por mês.</p>
-    <a class="btn gold" href="#contato">Quero testar grátis</a>
+    <a class="btn gold" href="#baixar">Download grátis e teste por 7 dias</a>
   </div>
 </section>
 </main>
@@ -459,28 +465,6 @@ if(q1||!org.origem){let ref='';try{ref=document.referrer?new URL(document.referr
   const dv=JSON.stringify({origem:q1||ref||'direto',celular:ios||and,novo:!ult});
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(MKT+'visita',new Blob([dv],{type:'text/plain'}))))fetch(MKT+'visita',{method:'POST',body:dv,keepalive:true}).catch(()=>{})}catch(e){}}}
 fetch(MKT+'vagas').then(r=>r.json()).then(d=>{if(d&&d.restantes>0){const e=document.getElementById('vagas');e.textContent=d.restantes===1?'Resta 1 vaga':'Restam '+d.restantes+' de '+d.vagas+' vagas';e.hidden=false}}).catch(()=>{});
-const f=document.getElementById('contato'),ok=document.getElementById('ok');
-f.addEventListener('submit',async e=>{
- e.preventDefault();
- const v=n=>f.elements[n].value.trim();
- if(!v('nome')){ok.textContent='Escreva o seu nome para a gente saber com quem falar.';ok.className='on';f.elements.nome.focus();return}
- if(!v('fone')&&!v('email')){ok.textContent='Deixe o seu WhatsApp ou e-mail para a gente responder.';ok.className='on';f.elements.fone.focus();return}
- const bt=f.querySelector('button[type=submit]');bt.disabled=true;bt.textContent='Enviando…';
- const dados={nome:v('nome'),fone:v('fone'),email:v('email'),cidade:v('cidade'),area:v('area'),msg:v('msg'),site:v('site'),...org};
- try{
-  const r=await fetch(MKT+'contato',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
-  if(!r.ok)throw new Error(r.status);
-  ok.textContent='Pedido recebido! Vamos chamar você no WhatsApp ou no e-mail em breve. Se quiser começar agora, crie a sua conta no app: são 7 dias grátis, sem cartão.';
-  ok.className='on';f.reset();bt.textContent='Enviado';
- }catch(err){
-  bt.disabled=false;bt.textContent='Enviar pedido';
-  const corpo=`Nome: ${v('nome')}\nWhatsApp: ${v('fone')}\nE-mail: ${v('email')}\nMunicípio: ${v('cidade')}\nÁrea: ${v('area')} ha\n\n${v('msg')}`;
-  const url='mailto:agrosafrax@gmail.com?subject='+encodeURIComponent('Teste grátis AgroSafraPro: '+v('nome'))+'&body='+encodeURIComponent(corpo);
-  ok.textContent='Não consegui enviar pelo site agora. Abrimos o seu e-mail com o pedido pronto; se ele não abrir, mande estes dados para agrosafrax@gmail.com.';
-  ok.className='on';
-  try{location.href=url}catch(e2){}
- }
-});
 }
 </script>
 </body>
