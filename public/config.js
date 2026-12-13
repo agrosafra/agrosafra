@@ -8,7 +8,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "403218777196",
   appId: "1:403218777196:web:b42c708b7646c804cf0449",
   regiao: "southamerica-east1",   // onde roda a função de leitura de romaneio/nota
-  iaRomaneio: false,              // ligar (true) depois de cadastrar a chave da Anthropic e publicar a função
+  iaRomaneio: true,               // leitura de romaneio por IA (função lerDocumento; chave ANTHROPIC_API_KEY no Secret Manager)
   cobranca: true,                 // assinatura pelo Asaas (funções cobranca-*); false esconde a tela de assinatura
   arcgisKey: ""                   // chave da ArcGIS Location Platform para o satélite (opcional)
 };

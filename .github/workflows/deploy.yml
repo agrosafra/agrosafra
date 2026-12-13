@@ -34,14 +34,20 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'agrosafra-9125a' }}
-          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage,functions:cobranca' }}
+          ONLY: ${{ vars.DEPLOY_ONLY || 'hosting,firestore,storage,functions:cobranca,functions:default' }}
         run: |
           echo "$GOOGLE_APPLICATION_CREDENTIALS_JSON" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          # Só republica as funções quando o código delas mudou (republicar todas de uma vez estoura a cota de CPU da região)
-          if [ "${{ github.event_name }}" = "push" ] && git rev-parse -q --verify HEAD~1 >/dev/null && git diff --quiet HEAD~1 HEAD -- functions functions-cobranca firebase.json; then
-            ONLY=$(echo "$ONLY" | tr ',' '\n' | grep -v '^functions' | paste -sd, -)
-            echo "Funções sem mudança: publicando só $ONLY"
+          # Só republica cada grupo de funções quando o código dele mudou (republicar todas de uma vez estoura a cota de CPU da região).
+          # functions:cobranca = pasta functions-cobranca (ou firebase.json); functions:default = pasta functions (leitura de romaneio por IA)
+          if [ "${{ github.event_name }}" = "push" ] && git rev-parse -q --verify HEAD~1 >/dev/null; then
+            if git diff --quiet HEAD~1 HEAD -- functions-cobranca firebase.json; then
+              ONLY=$(echo "$ONLY" | tr ',' '\n' | grep -v '^functions:cobranca$' | paste -sd, -)
+            fi
+            if git diff --quiet HEAD~1 HEAD -- functions .github/workflows/deploy.yml; then
+              ONLY=$(echo "$ONLY" | tr ',' '\n' | grep -v '^functions:default$' | paste -sd, -)
+            fi
+            echo "Publicando: $ONLY"
           fi
           # Primeiro app, site e regras; as funções vão depois, separadas: se a cota de CPU travar alguma função,
           # o site e o app já estão no ar (antes, um erro nas funções impedia o site de ser publicado)
