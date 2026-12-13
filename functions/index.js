@@ -3,7 +3,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import Anthropic from "@anthropic-ai/sdk";
 
 initializeApp();
@@ -26,6 +26,60 @@ Exemplo: {"fornecedor":"Agropecuária Exemplo Ltda","cnpj":"12.345.678/0001-90",
 export const temAba = (d, aba) => !!d && (d.papel === "suporte" ? Number(d.ate) > Date.now()
   : d.papel === "admin" || (Array.isArray(d.abas) && d.abas.includes(aba)));
 
+// ---------- Limite de uso da IA e assinatura ----------
+// A cota é por DONO da conta (somando todas as fazendas dele), por mês: criar várias fazendas não aumenta o limite.
+// Perguntas da IA Agro e leituras de foto (romaneio/nota) têm cotas separadas.
+// Para mudar a cota de um cliente, grave planos/{uid do dono} { iaCota, leituraCota } pelo console (o app não consegue).
+const COTAS = { ia: Number(process.env.IA_COTA || 30), leitura: Number(process.env.LEITURA_COTA || 200) };
+const NOME_COTA = { ia: "iaCota", leitura: "leituraCota" };
+const mesAtual = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
+
+// Confere quem pede: membro com a aba, fazenda existente e assinatura do dono em dia (vencida = sem IA).
+// Devolve o dono e a cota do mês. Mesma regra do Firestore: sem documento de assinatura = conta antiga, liberada.
+async function acessoIA(db, uid, fid, aba) {
+  const [m, f] = await Promise.all([db.doc(`fazendas/${fid}/membros/${uid}`).get(), db.doc(`fazendas/${fid}`).get()]);
+  if (!temAba(m.exists ? m.data() : null, aba) || !f.exists) throw new HttpsError("permission-denied", "Sem acesso a esta aba.");
+  const dono = f.get("dono");
+  if (!dono) throw new HttpsError("permission-denied", "Fazenda sem dono.");
+  const a = await db.doc(`assinaturas/${dono}`).get();
+  if (a.exists && !(Number(a.get("ate")) > Date.now())) {
+    throw new HttpsError("permission-denied", "O acesso desta conta está vencido. Renove a assinatura em Fazenda > Assinatura para voltar a usar a IA.");
+  }
+  return dono;
+}
+
+async function cotaDe(db, dono, tipo) {
+  const p = await db.doc(`planos/${dono}`).get();
+  const c = p.exists ? Number(p.get(NOME_COTA[tipo])) : NaN;
+  return Number.isFinite(c) ? c : COTAS[tipo];
+}
+
+const usoRef = (db, dono) => db.doc(`usoIA/${dono}_${mesAtual()}`);
+
+// Reserva 1 uso antes de chamar a IA (em transação, para duas chamadas ao mesmo tempo não passarem do limite).
+async function reservar(db, dono, tipo) {
+  const cota = await cotaDe(db, dono, tipo);
+  const ref = usoRef(db, dono);
+  const usadas = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const n = s.exists ? Number(s.get(tipo) || 0) : 0;
+    if (n >= cota) return -1;
+    tx.set(ref, { [tipo]: n + 1, dono, mes: mesAtual(), atualizado: Date.now() }, { merge: true });
+    return n + 1;
+  });
+  if (usadas < 0) {
+    throw new HttpsError("resource-exhausted", tipo === "ia"
+      ? `A cota de ${cota} perguntas da IA deste mês acabou. Ela volta no dia 1º.`
+      : `A cota de ${cota} leituras por IA deste mês acabou. Preencha à mão; ela volta no dia 1º.`);
+  }
+  return { usadas, cota };
+}
+
+// Se a IA falhou, devolve o uso reservado (a pessoa não perde a pergunta).
+async function devolver(db, dono, tipo) {
+  try { await usoRef(db, dono).set({ [tipo]: FieldValue.increment(-1) }, { merge: true }); } catch (e) { console.warn("devolver uso", e.message); }
+}
+
 // Cada tipo de documento: texto para o Claude e aba que a pessoa precisa ter.
 const DOCS = {
   romaneio: { prompt: PROMPT_ROMANEIO, aba: "romaneios" },
@@ -44,8 +98,9 @@ export const lerDocumento = onCall(
     const mediaType = TIPOS.includes(tipo) ? tipo : "image/jpeg";
 
     // Só quem é da fazenda e tem a aba do documento (ou é administrador) pode usar.
-    const m = await getFirestore().doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
-    if (!temAba(m.exists ? m.data() : null, D.aba)) throw new HttpsError("permission-denied", "Sem acesso a esta aba.");
+    const db = getFirestore();
+    const dono = await acessoIA(db, req.auth.uid, fid, D.aba);
+    await reservar(db, dono, "leitura");
 
     const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
     let response;
@@ -62,6 +117,7 @@ export const lerDocumento = onCall(
         }],
       });
     } catch (error) {
+      await devolver(db, dono, "leitura");
       if (error instanceof Anthropic.RateLimitError) throw new HttpsError("resource-exhausted", "Muitas leituras seguidas.");
       if (error instanceof Anthropic.AuthenticationError) { console.error("Chave da API Anthropic inválida"); throw new HttpsError("failed-precondition", "Leitura por IA mal configurada."); }
       if (error instanceof Anthropic.APIError) { console.error(`API ${error.status}: ${error.message}`); throw new HttpsError("unavailable", "A leitura por IA falhou. Tente de novo."); }
@@ -82,9 +138,8 @@ export const lerDocumento = onCall(
 );
 
 // ---------- IA Agro: assistente agronômico (fotos de doenças/pragas, laudo de solo, dúvidas de campo) ----------
-// Cota mensal por fazenda (padrão 30 perguntas). Para mudar a cota de uma fazenda, grave planos/{fid}.iaCota pelo console (o app não consegue).
+// Cota mensal por dono da conta (veja acessoIA e reservar lá em cima).
 const MODELO_IA = process.env.MODELO_IA || "claude-opus-5-5";
-const COTA_PADRAO = Number(process.env.IA_COTA || 30);
 const PROMPT_IA = `Você é o assistente agronômico do AgroSafra, um app de gestão de fazendas no Brasil. Fale português do Brasil, de forma direta e prática, como um agrônomo experiente conversando com o produtor.
 
 Assuntos que você atende: tudo do agro (lavouras de grãos, fibras, café, cana, hortifrúti, pastagens e pecuária a pasto, doenças, pragas, plantas daninhas, nutrição e fertilidade do solo, análise de solo e foliar, calagem e gessagem, adubação, cultivares, plantio, colheita, armazenagem, clima e janela de aplicação, tecnologia de aplicação, máquinas agrícolas, custos e gestão da fazenda, mercado de grãos, legislação rural básica).
@@ -105,24 +160,14 @@ Ao interpretar ANÁLISE DE SOLO (foto ou PDF do laudo):
 Use os dados da fazenda enviados (cultura, cultivar, área, região) quando ajudarem. Seja objetivo: títulos curtos, listas e números. Não ultrapasse o necessário.
 Termine respostas de diagnóstico ou recomendação com uma linha lembrando que a orientação não substitui a visita e a receita de um engenheiro agrônomo.`;
 
-const temAbaIA = (d) => temAba(d, "ia");
-const mesAtual = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
-
-async function cotaDe(db, fid) {
-  const p = await db.doc(`planos/${fid}`).get();
-  const c = p.exists ? Number(p.data().iaCota) : NaN;
-  return Number.isFinite(c) ? c : COTA_PADRAO;
-}
-
 export const usoIA = onCall({ region: "southamerica-east1", maxInstances: 5 }, async (req) => {
   if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre com sua conta.");
   const fid = req.data && req.data.fid;
   if (typeof fid !== "string" || !fid) throw new HttpsError("invalid-argument", "Fazenda?");
   const db = getFirestore();
-  const m = await db.doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
-  if (!temAbaIA(m.exists ? m.data() : null)) throw new HttpsError("permission-denied", "Sem acesso à IA.");
-  const u = await db.doc(`fazendas/${fid}/uso/${mesAtual()}`).get();
-  return { usadas: u.exists ? Number(u.data().ia || 0) : 0, cota: await cotaDe(db, fid), mes: mesAtual() };
+  const dono = await acessoIA(db, req.auth.uid, fid, "ia");
+  const u = await usoRef(db, dono).get();
+  return { usadas: u.exists ? Number(u.get("ia") || 0) : 0, cota: await cotaDe(db, dono, "ia"), mes: mesAtual() };
 });
 
 export const perguntarIA = onCall(
@@ -145,13 +190,8 @@ export const perguntarIA = onCall(
     if (total > 9_000_000) throw new HttpsError("invalid-argument", "Arquivos grandes demais. Mande menos fotos ou um PDF menor.");
 
     const db = getFirestore();
-    const m = await db.doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
-    if (!temAbaIA(m.exists ? m.data() : null)) throw new HttpsError("permission-denied", "Sem acesso à IA.");
-    const usoRef = db.doc(`fazendas/${fid}/uso/${mesAtual()}`);
-    const cota = await cotaDe(db, fid);
-    const u = await usoRef.get();
-    const usadas = u.exists ? Number(u.data().ia || 0) : 0;
-    if (usadas >= cota) throw new HttpsError("resource-exhausted", `A cota de ${cota} perguntas deste mês acabou.`);
+    const dono = await acessoIA(db, req.auth.uid, fid, "ia");
+    const { usadas, cota } = await reservar(db, dono, "ia");
 
     // Conversa anterior (só texto, últimas trocas) para a IA entender a continuação.
     const msgs = [];
@@ -179,6 +219,7 @@ export const perguntarIA = onCall(
         messages: msgs,
       }).finalMessage();
     } catch (error) {
+      await devolver(db, dono, "ia");
       if (error instanceof Anthropic.RateLimitError) throw new HttpsError("resource-exhausted", "Muitas perguntas seguidas. Tente em um minuto.");
       if (error instanceof Anthropic.AuthenticationError) { console.error("Chave da API Anthropic inválida"); throw new HttpsError("failed-precondition", "IA mal configurada."); }
       if (error instanceof Anthropic.APIError) { console.error(`API ${error.status}: ${error.message}`); throw new HttpsError("unavailable", "A IA falhou. Tente de novo."); }
@@ -187,9 +228,7 @@ export const perguntarIA = onCall(
     let resposta = "";
     for (const b of resp.content) if (b.type === "text") resposta += b.text;
     if (resp.stop_reason === "refusal" || !resposta.trim()) resposta = "Não consegui responder a isso. Reformule a pergunta sobre a sua lavoura ou mande outra foto.";
-    const { FieldValue } = await import("firebase-admin/firestore");
-    await usoRef.set({ ia: FieldValue.increment(1), atualizado: Date.now() }, { merge: true });
-    return { resposta, usadas: usadas + 1, cota };
+    return { resposta, usadas, cota };
   }
 );
 

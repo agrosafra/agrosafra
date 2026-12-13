@@ -720,11 +720,11 @@ function iaCtx(){const f=farm();const out=[`Fazenda: ${f.nome||''}${f.municipio?
  if(ap.length)out.push('Últimas aplicações: '+ap.map(m=>`${dt(m.data)} ${m.tipo} (${(m.produtos||[]).map(p=>p.nome).join(', ')})`).join('; '));
  const ch=S.data.chuvas.filter(c=>c.data>=addD(today(),-30));if(ch.length)out.push(`Chuva nos últimos 30 dias: ${fn(sum(ch.map(c=>num(c.mm))),0)} mm`);
  return out.join('\n')}
-async function iaUso(){if(!sampler||IA.usoLoading||!S.fid)return;IA.usoLoading=1;try{const r=await FBX.FN.httpsCallable(FBX.fns,'usoIA')({fid:S.fid});IA.uso={...r.data,fid:S.fid};if(view()==='ia')render()}catch(e){console.warn('usoIA',e.code)}finally{IA.usoLoading=0}}
+async function iaUso(){if(!sampler||IA.usoLoading||!S.fid)return;IA.usoLoading=1;try{const r=await FBX.FN.httpsCallable(FBX.fns,'usoIA')({fid:S.fid});IA.uso={...r.data,fid:S.fid};if(view()==='ia')render()}catch(e){console.warn('usoIA',e.code);if(/vencido/.test(e.message||'')){IA.uso={fid:S.fid,vencido:e.message};if(view()==='ia')render()}}finally{IA.usoLoading=0}}
 function vIA(){
  const cs=[...(S.data.ia||[])].sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));const c=cs.find(x=>x.id===IA.cid)||null;
  if(sampler&&(!IA.uso||IA.uso.fid!==S.fid))iaUso();
- const u=IA.uso&&IA.uso.fid===S.fid?IA.uso:null;const acabou=u&&u.usadas>=u.cota;
+ const u=IA.uso&&IA.uso.fid===S.fid?IA.uso:null;const acabou=u&&(u.vencido||u.usadas>=u.cota);
  const msgs=(c?.msgs||[]).concat(IA.busy&&IA.busy.cid===(c?.id||null)?[IA.busy.msg]:[]);
  const bub=m=>`<div class="bub ${m.role==='assistant'?'a':'u'}">${(m.fotos||[]).length||m.pdf?`<div class="att">${(m.fotos||[]).map(f=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto enviada"></a>`).join('')}${m.pdf?`<span class="tag">📄 ${esc(m.pdf)}</span>`:''}</div>`:''}${m.role==='assistant'?mdLite(m.texto):`<p>${esc(m.texto||'').replace(/\n/g,'<br>')}</p>`}${m.prev?`<div class="att">${m.prev.map(x=>x.url?`<img src="${x.url}" alt="">`:`<span class="tag">📄 ${esc(x.nome)}</span>`).join('')}</div>`:''}</div>`;
  const quick=[['doenca','Doença ou praga pela foto','Mande fotos da folha, planta ou inseto, de perto e com luz boa.'],['solo','Análise de solo','Mande a foto ou o PDF do laudo e diga a cultura.'],['duvida','Dúvida de manejo','Adubação, aplicação, plantio, colheita, clima…']];
@@ -733,8 +733,8 @@ function vIA(){
   <div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="btn sm">📷 Fotos<input type="file" id="iaFoto" accept="image/*" multiple hidden></label><label class="btn sm">📄 Laudo (PDF)<input type="file" id="iaPdf" accept="application/pdf,image/*" hidden></label>
   <label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iaCtx"${IA.ctx?' checked':''}> Usar dados da fazenda</label></div>
   <button class="btn pri" data-ia="send"${IA.busy||!sampler||acabou?' disabled':''}>${IA.busy?'Pensando…':'Enviar'}</button></div></div>`;
- return `<div class="head"><div><h1>IA Agro</h1><p>Assistente agronômico: doenças e pragas por foto, análise de solo e dúvidas do campo</p></div>${u?`<span class="tag${acabou?' plan':''}">${u.usadas} de ${u.cota} perguntas neste mês</span>`:''}</div>
- ${sampler?'':'<div class="banner">A IA ainda não foi ligada neste app. Assim que a chave for configurada, esta aba passa a responder.</div>'}${acabou?'<div class="banner">A cota de perguntas deste mês acabou. Ela renova no dia 1º.</div>':''}
+ return `<div class="head"><div><h1>IA Agro</h1><p>Assistente agronômico: doenças e pragas por foto, análise de solo e dúvidas do campo</p></div>${u&&!u.vencido?`<span class="tag${acabou?' plan':''}">${u.usadas} de ${u.cota} perguntas neste mês</span>`:''}</div>
+ ${sampler?'':'<div class="banner">A IA ainda não foi ligada neste app. Assim que a chave for configurada, esta aba passa a responder.</div>'}${u&&u.vencido?`<div class="banner">${esc(u.vencido)}</div>`:acabou?'<div class="banner">A cota de perguntas deste mês acabou. Ela renova no dia 1º.</div>':''}
  <div class="grid iag"><div class="card iaList"><div class="row" style="justify-content:space-between"><h2>Conversas</h2><button class="btn sm" data-ia="nova">+ Nova</button></div>
  <ul class="list">${cs.map(x=>`<li class="clk" data-ia="conv" data-id="${esc(x.id)}" style="${x.id===IA.cid?'background:var(--soft)':''}"><span>${esc(x.titulo||'Conversa')}<small class="mut" style="display:block">${dt(new Date(x.atualizado||x.criado||0).toISOString().slice(0,10))}${x.porNome?' · '+esc(x.porNome):''}</small></span></li>`).join('')||'<li class="mut">Nenhuma conversa ainda.</li>'}</ul></div>
  <div class="card">${c?`<div class="row" style="justify-content:space-between"><h2>${esc(c.titulo||'Conversa')}</h2><button class="btn sm del" data-ia="del" data-id="${esc(c.id)}">Excluir conversa</button></div>`:''}
@@ -759,7 +759,7 @@ async function iaSend(){
   IA.pend.forEach(x=>x.url&&URL.revokeObjectURL(x.url));IA.pend=[];IA.txt='';IA.ask=null;
   if(IA.uso)IA.uso={...IA.uso,usadas:r.data.usadas,cota:r.data.cota};
   IA.busy=false;IA.cid=await put('ia',doc);
- }catch(e){IA.busy=false;const cd=e.code||'';toast(cd.includes('resource-exhausted')?(e.message||'Cota do mês acabou'):cd.includes('permission')?'Sem acesso à IA nesta fazenda.':cd.includes('not-found')||cd.includes('internal')?'A IA ainda não está publicada no servidor.':cd.includes('deadline')?'A IA demorou demais. Tente de novo.':'A IA não respondeu ('+(e.message||cd)+')')}
+ }catch(e){IA.busy=false;const cd=e.code||'';toast(cd.includes('resource-exhausted')?(e.message||'Cota do mês acabou'):cd.includes('permission')?(/vencido/.test(e.message||'')?e.message:'Sem acesso à IA nesta fazenda.'):cd.includes('not-found')||cd.includes('internal')?'A IA ainda não está publicada no servidor.':cd.includes('deadline')?'A IA demorou demais. Tente de novo.':'A IA não respondeu ('+(e.message||cd)+')')}
  render()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]');if(!b)return;e.preventDefault();const k=b.dataset.ia,id=b.dataset.id;
  if(k==='send')iaSend();
@@ -1600,7 +1600,7 @@ $('#nfIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
  const st=t=>{const el=M.querySelector('#rs');if(el)el.textContent=t};
  const sm=await shrink(f);let foto=null,data={};
  const up=assets?assets.upload(sm,{type:'image/jpeg'}).then(r=>foto=r.id).catch(()=>{}):Promise.resolve();
- if(sampler){st('A IA está lendo a nota. Isso leva uns 10 a 40 segundos.');try{const j=await readNota(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?'Seu acesso não permite a leitura por IA. Preencha à mão.':err.code==='functions/resource-exhausted'?'Muitas leituras seguidas. Tente de novo em instantes.':err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
+ if(sampler){st('A IA está lendo a nota. Isso leva uns 10 a 40 segundos.');try{const j=await readNota(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?(/vencido/.test(err.message||'')?err.message:'Seu acesso não permite a leitura por IA. Preencha à mão.'):err.code==='functions/resource-exhausted'?(err.message||'Muitas leituras seguidas. Tente de novo em instantes.'):err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
  await up;if(cancel)return;
  const pre={foto};const nf={};['fornecedor','cnpj','numero'].forEach(k=>{if(data[k]!=null&&String(data[k]).trim())nf[k]=String(data[k]).trim()});if(Object.keys(nf).length)pre.nf=nf;
  const desc=[data.itens,nf.fornecedor].filter(x=>x&&String(x).trim()).map(String).join(' · ');if(desc)pre.descricao=(nf.numero?'NF '+nf.numero+': ':'')+desc;
@@ -1643,7 +1643,7 @@ $('#romIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
  const st=t=>{const el=M.querySelector('#rs');if(el)el.textContent=t};
  const sm=await shrink(f);let foto=null,data={};
  const up=assets?assets.upload(sm,{type:'image/jpeg'}).then(r=>foto=r.id).catch(()=>{}):Promise.resolve();
- if(sampler){st('A IA está lendo os números. Isso leva uns 10 a 40 segundos.');try{const j=await readRomaneio(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?'Seu acesso não permite a leitura por IA. Preencha à mão.':err.code==='functions/resource-exhausted'?'Muitas leituras seguidas. Tente de novo em instantes.':err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
+ if(sampler){st('A IA está lendo os números. Isso leva uns 10 a 40 segundos.');try{const j=await readRomaneio(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?(/vencido/.test(err.message||'')?err.message:'Seu acesso não permite a leitura por IA. Preencha à mão.'):err.code==='functions/resource-exhausted'?(err.message||'Muitas leituras seguidas. Tente de novo em instantes.'):err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
  await up;if(cancel)return;
  const pre={foto};['numero','placa','motorista','destino','produto','obs'].forEach(k=>{if(data[k]!=null)pre[k]=String(data[k])});
  ['bruto','tara','umidade','impureza','avariados','descontoKg','liquido'].forEach(k=>{const v=Number(data[k]);if(data[k]!=null&&isFinite(v))pre[k]=v});
