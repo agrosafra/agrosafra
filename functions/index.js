@@ -108,6 +108,9 @@ export const lerDocumento = onCall(
       response = await client.messages.create({
         model: MODELO,
         max_tokens: 16000,
+        // Copiar números de uma foto não precisa de raciocínio longo: esforço baixo gasta bem menos tokens de saída
+        // (é o que mais pesa no custo) e mantém a leitura. A IA Agro continua no esforço padrão (diagnósticos).
+        output_config: { effort: "low" },
         messages: [{
           role: "user",
           content: [
