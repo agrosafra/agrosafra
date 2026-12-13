@@ -30,7 +30,7 @@ export const temAba = (d, aba) => !!d && (d.papel === "suporte" ? Number(d.ate) 
 // A cota é por DONO da conta (somando todas as fazendas dele), por mês: criar várias fazendas não aumenta o limite.
 // Perguntas da IA Agro e leituras de foto (romaneio/nota) têm cotas separadas.
 // Para mudar a cota de um cliente, grave planos/{uid do dono} { iaCota, leituraCota } pelo console (o app não consegue).
-const COTAS = { ia: Number(process.env.IA_COTA || 30), leitura: Number(process.env.LEITURA_COTA || 200) };
+const COTAS = { ia: Number(process.env.IA_COTA || 30), leitura: Number(process.env.LEITURA_COTA || 80) };
 const NOME_COTA = { ia: "iaCota", leitura: "leituraCota" };
 const mesAtual = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
 

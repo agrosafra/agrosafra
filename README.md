@@ -74,7 +74,7 @@ Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail
 Com o emulador do Firebase (precisa de Java): `npm i firebase-tools @firebase/rules-unit-testing firebase` e depois
 `firebase emulators:exec --project demo-lavoura --only firestore,storage "node testes/regras.test.mjs"` (casos de permissão).
 `firebase emulators:exec --project demo-vazamento --only firestore,storage "node testes/vazamento.test.mjs"` (uma conta ou fazenda tentando ver ou mexer nos dados de outra, listar assinaturas, ler marketing e arquivos).
-`testes/ia.test.cjs`: limite mensal da IA por dono (somando todas as fazendas; padrão 30 perguntas e 200 leituras de foto, muda em planos/{uid do dono}) e bloqueio com acesso vencido. Como rodar está no topo do arquivo.
+`testes/ia.test.cjs`: limite mensal da IA por dono (somando todas as fazendas; padrão 30 perguntas e 80 leituras de foto, muda em planos/{uid do dono}) e bloqueio com acesso vencido. Como rodar está no topo do arquivo.
 `testes/telas.test.cjs` percorre o app num navegador contra os emuladores (cadastro, convite, funcionário com abas limitadas, fotos).
 Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
 
