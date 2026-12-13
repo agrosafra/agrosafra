@@ -21,6 +21,11 @@ const PROMPT_NOTA = `Esta é a foto de uma nota fiscal ou comprovante de compra 
 Se a imagem não for uma nota ou comprovante, responda {} .
 Exemplo: {"fornecedor":"Agropecuária Exemplo Ltda","cnpj":"12.345.678/0001-90","numero":"004512","data":"2026-11-03","total":18450.5,"itens":"Óleo lubrificante 15W40, filtros","categoria":"Máquinas e serviços","parcelas":[{"vencimento":"2026-12-03","valor":9225.25},{"vencimento":"2027-01-03","valor":9225.25}]}`;
 
+// Quem pode usar: administrador, quem tem a aba, ou o suporte do AgroSafra enquanto o prazo liberado pelo dono valer
+// (suporte com prazo vencido fica sem acesso, igual às regras do Firestore).
+export const temAba = (d, aba) => !!d && (d.papel === "suporte" ? Number(d.ate) > Date.now()
+  : d.papel === "admin" || (Array.isArray(d.abas) && d.abas.includes(aba)));
+
 // Cada tipo de documento: texto para o Claude e aba que a pessoa precisa ter.
 const DOCS = {
   romaneio: { prompt: PROMPT_ROMANEIO, aba: "romaneios" },
@@ -40,8 +45,7 @@ export const lerDocumento = onCall(
 
     // Só quem é da fazenda e tem a aba do documento (ou é administrador) pode usar.
     const m = await getFirestore().doc(`fazendas/${fid}/membros/${req.auth.uid}`).get();
-    const d = m.exists ? m.data() : null;
-    if (!d || !(d.papel === "admin" || (d.abas || []).includes(D.aba))) throw new HttpsError("permission-denied", "Sem acesso a esta aba.");
+    if (!temAba(m.exists ? m.data() : null, D.aba)) throw new HttpsError("permission-denied", "Sem acesso a esta aba.");
 
     const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
     let response;
@@ -101,7 +105,7 @@ Ao interpretar ANÁLISE DE SOLO (foto ou PDF do laudo):
 Use os dados da fazenda enviados (cultura, cultivar, área, região) quando ajudarem. Seja objetivo: títulos curtos, listas e números. Não ultrapasse o necessário.
 Termine respostas de diagnóstico ou recomendação com uma linha lembrando que a orientação não substitui a visita e a receita de um engenheiro agrônomo.`;
 
-const temAbaIA = (d) => d && (d.papel === "admin" || d.papel === "suporte" && d.ate > Date.now() || (d.abas || []).includes("ia"));
+const temAbaIA = (d) => temAba(d, "ia");
 const mesAtual = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 7);
 
 async function cotaDe(db, fid) {

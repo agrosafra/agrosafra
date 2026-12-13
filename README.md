@@ -38,7 +38,7 @@ Abas: inicio, mapa, safras, manejo, custos, financeiro (receitas e contas bancá
 Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
 
 ```
-assinaturas/{uid}                 status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
+assinaturas/{uid}                 (só abre pelo código da conta; listar todas é bloqueado) status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
 assinaturas/{uid}/privado/asaas   customer, subscription  (só as funções)
 config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
 ```
@@ -73,6 +73,7 @@ Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail
 ## Testes
 Com o emulador do Firebase (precisa de Java): `npm i firebase-tools @firebase/rules-unit-testing firebase` e depois
 `firebase emulators:exec --project demo-lavoura --only firestore,storage "node testes/regras.test.mjs"` (casos de permissão).
+`firebase emulators:exec --project demo-vazamento --only firestore,storage "node testes/vazamento.test.mjs"` (uma conta ou fazenda tentando ver ou mexer nos dados de outra, listar assinaturas, ler marketing e arquivos).
 `testes/telas.test.cjs` percorre o app num navegador contra os emuladores (cadastro, convite, funcionário com abas limitadas, fotos).
 Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
 
