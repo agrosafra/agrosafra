@@ -26,7 +26,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore(),s=c.storage(
  await setDoc(doc(d,'assinaturas/ana'),{status:'ativa',ate:Date.now()+9e9,valor:59.9,ultimoPagamento:{valor:59.9,forma:'PIX'}});
  await setDoc(doc(d,'assinaturas/beto'),{status:'teste',ate:Date.now()+9e9});
  await setDoc(doc(d,'assinaturas/ana/privado/asaas'),{customer:'cus_1',subscription:'sub_1'});
- for(const p of ['contatos/k1','visitasDia/2026-12-13','avisosAparelhos/x','avisosInstalou/ana','planos/A','config/cobranca','asaasEventos/e1','contatosLimite/h','usoIA/ana_2026-12'])await setDoc(doc(d,p),{x:1});
+ for(const p of ['contatos/k1','visitasDia/2026-12-13','avisosAparelhos/x','avisosInstalou/ana','planos/A','config/cobranca','asaasEventos/e1','contatosLimite/h','usoIA/ana_2026-12','sugestoes/s1','sugestoesLimite/ana'])await setDoc(doc(d,p),{x:1});
  await uploadBytes(ref(s,'fazendas/A/arquivos/nota.jpg'),png);
 });
 
@@ -59,7 +59,7 @@ await t('NÃO busca dados do Asaas de todos',no(getDocs(collectionGroup(D(beto),
 await t('NÃO grava a própria assinatura',no(setDoc(doc(D(beto),'assinaturas/beto'),{status:'ativa',ate:9e15})));
 // 4. Coleções internas (marketing, avisos, cobrança): ninguém pelo app, nem a conta da empresa
 const emp=U('emp','agrosafrax@gmail.com');
-for(const p of ['contatos/k1','visitasDia/2026-12-13','avisosAparelhos/x','avisosInstalou/ana','planos/A','config/cobranca','asaasEventos/e1','contatosLimite/h','usoIA/ana_2026-12']){
+for(const p of ['contatos/k1','visitasDia/2026-12-13','avisosAparelhos/x','avisosInstalou/ana','planos/A','config/cobranca','asaasEventos/e1','contatosLimite/h','usoIA/ana_2026-12','sugestoes/s1','sugestoesLimite/ana']){
  const c=p.split('/')[0];
  await t(`NÃO lê ${c}`,no(getDoc(doc(D(emp),p))));
  await t(`NÃO lista ${c}`,no(getDocs(collection(D(beto),c))));

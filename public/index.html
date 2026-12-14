@@ -267,6 +267,7 @@ body.locked .app{display:none}
    <a href="#contratos" data-v="contratos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg>Comercialização</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#marketing" data-v="marketing" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Marketing</a>
+   <a href="#sugestoes" data-v="sugestoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>Sugestões</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
    <a href="#" data-v="instalar" data-inst="1" id="navInst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>Instalar o app</a>
    <a href="#" data-v="atualizar" data-upd="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</a>
@@ -678,18 +679,18 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,banco:vBanco,fazenda:vFazenda,marketing:vMkt};
-function view(){const h=location.hash.slice(1);if(h==='marketing')return isMkt()?h:'inicio';const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,banco:vBanco,fazenda:vFazenda,marketing:vMkt,sugestoes:vSug};
+function view(){const h=location.hash.slice(1);if(h==='marketing')return isMkt()?h:'inicio';if(h==='sugestoes')return h;const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
- const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=a.dataset.v==='marketing'?!isMkt():!(a.dataset.v==='fazenda'||a.dataset.v==='atualizar'||a.dataset.v==='instalar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
+ const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=a.dataset.v==='marketing'?!isMkt():!(a.dataset.v==='fazenda'||a.dataset.v==='sugestoes'||a.dataset.v==='atualizar'||a.dataset.v==='instalar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
  document.body.className=(document.body.classList.contains('locked')?'locked ':'')+(S.fid?Object.keys(TABS).filter(t=>!can(t)).map(t=>'no-'+t).concat(Object.keys(MENU_TABS).filter(tabOff).map(t=>'off-'+t)).join(' '):'');
  const sf=$('#selFarm'),ss=$('#selSafra');
  sf.innerHTML=S.farms.map(f=>`<option value="${esc(f.id)}"${f.id===S.fid?' selected':''}>${esc(f.nome)}</option>`).join('')||'<option>—</option>';
  ss.innerHTML=sortedSafras().map(s=>`<option value="${esc(s.id)}"${s.id===S.sid?' selected':''}>${esc(s.nome)}</option>`).join('')+`<option value=""${!S.sid?' selected':''}>Todas as safras</option>`;
  $('#top').style.display=S.farms.length?'':'none';
  if(S.fid)assWatch();
- main.innerHTML=v==='marketing'?vMkt():S.farms.length?assBanner()+VIEWS[v]():vBoasVindas();
+ main.innerHTML=v==='marketing'?vMkt():v==='sugestoes'?vSug():S.farms.length?assBanner()+VIEWS[v]():vBoasVindas();
  mountMap();
 }
 function vBoasVindas(){return `<div class="card" style="max-width:620px;margin:4vh auto"><h1>Vamos começar pela sua fazenda</h1><p class="mut">Cadastre a fazenda e depois os talhões, a safra e as operações. Tudo fica salvo e abre no PC e no celular.</p>
@@ -1686,6 +1687,46 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.matches('[data-mkf]')){MK.etapa=t.value;render();return}
  if(!t.matches('[data-mket]'))return;const id=t.dataset.mket,c=(MK.d?.contatos||[]).find(x=>x.id===id);
  try{await mkCall('salvar',{id,etapa:t.value});if(c)c.etapa=t.value;toast('Etapa: '+MK_ET[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
+/* ---------- Sugestões: clientes mandam ideias; a conta da empresa vê todas e responde (função sugestoes) ---------- */
+const SG={d:null,loading:0,err:null,st:'',quem:'',rasc:{}};
+const SG_TIPO={ideia:'Ideia nova',melhoria:'Melhoria',problema:'Problema',elogio:'Elogio',outro:'Outro'};
+const SG_ST={nova:'Nova',analise:'Em análise',planejada:'Vamos fazer',feita:'Feita',recusada:'Não vamos fazer'};
+const sgCall=d=>FBX.FN.httpsCallable(FBX.fns,'sugestoes',{timeout:60000})(d).then(r=>r.data);
+async function sgLoad(){if(SG.loading)return;SG.loading=1;SG.err=null;SG.quem=ME?.uid||'';if(view()==='sugestoes')render();
+ try{SG.d=(await sgCall({acao:isMkt()?'painel':'minhas'})).sugestoes||[]}catch(e){SG.err=e.code==='functions/not-found'?'a aba de sugestões ainda não foi publicada':(e.message||e.code||'erro')}finally{SG.loading=0}if(view()==='sugestoes')render()}
+const sgTag=s=>`<span class="tag${s==='feita'||s==='planejada'?' plan':s==='nova'?' warn':''}">${esc(SG_ST[s]||s)}</span>`;
+function vSug(){
+ if(SG.quem!==(ME?.uid||'')){SG.d=null;SG.err=null}
+ if(!SG.d&&!SG.loading&&!SG.err)setTimeout(sgLoad);
+ const emp=isMkt(),l=SG.d||[];
+ const head=`<div class="head"><div><h1>Sugestões</h1><p>${emp?'Ideias e pedidos que os clientes mandaram pelo app':'Conte o que podemos melhorar no AgroSafraPro. Lemos todas e respondemos aqui.'}</p></div><div class="row">${emp?'':'<button class="btn pri" data-sg="nova">Nova sugestão</button>'}<button class="btn" data-sg="load"${SG.loading?' disabled':''}>${SG.loading?'Atualizando…':'Atualizar'}</button></div></div>`;
+ if(SG.err)return head+`<div class="card"><p>Não consegui carregar: ${esc(SG.err)}.</p></div>`;
+ if(!SG.d)return head+`<div class="card"><p class="mut">Carregando…</p></div>`;
+ if(!emp){
+  const form=`<div class="card"><h2>Mandar uma sugestão</h2><form class="form" id="fSug"><div class="f2"><label>Tipo<select name="tipo">${Object.entries(SG_TIPO).map(([k,v])=>`<option value="${k}"${SG.rasc.tipo===k?' selected':''}>${v}</option>`).join('')}</select></label><label>Sobre qual parte do app<select name="aba"><option value="">Geral / várias</option>${Object.values(TABS).concat(['Fazenda','Celular / instalação']).map(v=>`<option${SG.rasc.aba===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><label>Sua sugestão<textarea name="texto" rows="4" required maxlength="2000" placeholder="Ex.: queria poder lançar a colheita por talhão direto do celular…">${esc(SG.rasc.texto)}</textarea></label><div class="row"><button class="btn pri">Enviar sugestão</button></div></form></div>`;
+  const lista=`<div class="card" style="margin-top:14px"><h2>Minhas sugestões</h2>${l.length?l.map((s,i)=>`<div style="${i?'border-top:1px solid var(--line);':''}padding:10px 0"><div class="row" style="justify-content:space-between"><small class="mut">${dd(s.criado)} · ${esc(SG_TIPO[s.tipo]||'Sugestão')}${s.aba?' · '+esc(s.aba):''}</small>${sgTag(s.status)}</div><p style="margin:6px 0;white-space:pre-wrap">${esc(s.texto)}</p>${s.resposta?`<div class="banner" style="margin:6px 0 0"><b>Resposta do AgroSafraPro${s.respondido?' ('+dd(s.respondido)+')':''}:</b> <span style="white-space:pre-wrap">${esc(s.resposta)}</span></div>`:''}</div>`).join(''):'<p class="mut">Você ainda não mandou nenhuma sugestão.</p>'}</div>`;
+  return head+form+lista}
+ const novas=l.filter(s=>s.status==='nova').length,sem=Date.now()-7*864e5;
+ const kpis=`<div class="kpis"><div class="kpi"><span>Sem resposta</span><b>${novas}</b><small>situação Nova</small></div><div class="kpi"><span>Últimos 7 dias</span><b>${l.filter(s=>s.criado>sem).length}</b><small>sugestões recebidas</small></div><div class="kpi"><span>Vamos fazer</span><b>${l.filter(s=>s.status==='planejada').length}</b><small>${l.filter(s=>s.status==='feita').length} já feitas</small></div><div class="kpi"><span>Total</span><b>${l.length}</b><small>de ${new Set(l.map(s=>s.uid)).size} cliente(s)</small></div></div>`;
+ const ls=l.filter(s=>!SG.st||s.status===SG.st);
+ const filtro=`<div class="row" style="margin-bottom:10px"><label>Situação <select data-sgf>${['',...Object.keys(SG_ST)].map(k=>`<option value="${k}"${k===SG.st?' selected':''}>${k?SG_ST[k]+' ('+l.filter(s=>s.status===k).length+')':'Todas'}</option>`).join('')}</select></label></div>`;
+ const tab=ls.length?`<table class="stack"><thead><tr><th>Chegou</th><th>Cliente</th><th>Sugestão</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(s=>`<tr><td>${dd(s.criado)}</td><td><b>${esc(s.nome||'—')}</b><small class="mut" style="display:block">${esc(s.email)}</small>${s.fazenda?`<small class="mut" style="display:block">${esc(s.fazenda)}</small>`:''}</td><td><small class="mut">${esc(SG_TIPO[s.tipo]||'')}${s.aba?' · '+esc(s.aba):''}</small><div style="white-space:pre-wrap">${esc(s.texto)}</div>${s.resposta?`<small class="mut" style="display:block">Resposta: ${esc(s.resposta.slice(0,160))}</small>`:''}${s.nota?`<small class="mut" style="display:block">Nota: ${esc(s.nota.slice(0,160))}</small>`:''}</td><td><select data-sgst="${esc(s.id)}" aria-label="Situação">${Object.entries(SG_ST).map(([k,v])=>`<option value="${k}"${k===s.status?' selected':''}>${v}</option>`).join('')}</select></td><td><div class="row"><button class="btn sm" data-sg="resp" data-id="${esc(s.id)}">Responder</button>${s.email?`<a class="btn sm" href="mailto:${esc(s.email)}?subject=${encodeURIComponent('Sua sugestão no AgroSafraPro')}">E-mail</a>`:''}</div></td></tr>`).join('')}</tbody></table>`:`<p class="mut">${l.length?'Nenhuma sugestão nesta situação.':'Nenhuma sugestão ainda. Quando um cliente mandar, aparece aqui e chega um aviso no seu celular (se os avisos estiverem ligados em Marketing).'}</p>`;
+ return head+kpis+`<div class="card scroll">${filtro}${tab}<p class="note">A resposta e a situação aparecem para o cliente na aba Sugestões dele. A nota é só sua.</p></div>`}
+function fSugResp(id){const s=(SG.d||[]).find(x=>x.id===id);if(!s)return;
+ open(`<h2>Responder sugestão</h2><p class="mut">${esc(s.nome||s.email)} · ${dd(s.criado)} · ${esc(SG_TIPO[s.tipo]||'')}${s.aba?' · '+esc(s.aba):''}</p><p style="white-space:pre-wrap">${esc(s.texto)}</p><form class="form"><label>Situação<select name="status">${Object.entries(SG_ST).map(([k,v])=>`<option value="${k}"${k===s.status?' selected':''}>${v}</option>`).join('')}</select></label><label>Resposta para o cliente<textarea name="resposta" rows="4" maxlength="2000" placeholder="O cliente vê esta resposta na aba Sugestões dele">${esc(s.resposta)}</textarea></label><label>Nota interna (só você vê)<textarea name="nota" rows="2" maxlength="2000">${esc(s.nota)}</textarea></label>${foot(id)}</form>`,
+ sh=>wire(sh,async fd=>{try{await sgCall({acao:'salvar',id,status:fd.get('status'),resposta:fd.get('resposta'),nota:fd.get('nota')});Object.assign(s,{status:fd.get('status'),resposta:String(fd.get('resposta')||'').trim(),nota:String(fd.get('nota')||'').trim()});render()}catch(e){toast(e.message||'Não foi possível salvar');throw e}},
+  async()=>{await sgCall({acao:'salvar',id,excluir:true});SG.d=SG.d.filter(x=>x.id!==id);render()}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;e.preventDefault();const k=b.dataset.sg;
+ if(k==='load')sgLoad();else if(k==='resp')fSugResp(b.dataset.id);else if(k==='nova'){const t=document.querySelector('#fSug textarea');if(t){t.scrollIntoView({block:'center'});t.focus()}}});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='fSug')return;e.preventDefault();const fd=new FormData(f),bt=f.querySelector('button');bt.disabled=true;
+ try{await sgCall({acao:'enviar',tipo:fd.get('tipo'),aba:fd.get('aba'),texto:fd.get('texto'),fazenda:S.fid?(farm().nome||''):''});toast('Sugestão enviada. Obrigado!');SG.rasc={};SG.d=null;sgLoad()}
+ catch(err){toast(err.message||'Não foi possível enviar');bt.disabled=false}});
+document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='fSug')SG.rasc[e.target.name]=e.target.value});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.form&&t.form.id==='fSug')SG.rasc[t.name]=t.value;
+ if(t.matches('[data-sgf]')){SG.st=t.value;render();return}
+ if(!t.matches('[data-sgst]'))return;const id=t.dataset.sgst,s=(SG.d||[]).find(x=>x.id===id);
+ try{await sgCall({acao:'salvar',id,status:t.value});if(s)s.status=t.value;toast('Situação: '+SG_ST[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
 /* ---------- Avisos no celular do dono (funções avisos-*; quem mostra a notificação é o sw.js) ----------
    A conta da empresa liga os avisos em Marketing > Avisos no celular: conta nova, fazenda nova, pedido de teste no site e app instalado.
    Qualquer conta: ao abrir o app instalado pela primeira vez neste aparelho, avisa (avisos-instalou). */
@@ -1711,7 +1752,7 @@ async function avEntrou(){
 }
 function fAvisos(){
  const ios=['iphone','ipad'].includes(avPlat()),lig=avSup()&&Notification.permission==='granted'&&!!mem.get(AVK);
- const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
+ const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Um cliente manda uma <b>sugestão</b> pelo app</li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
  let corpo,bts='';
  if(!avSup()&&ios&&!avStand())corpo=`<p>No iPhone, os avisos só funcionam com o AgroSafra <b>instalado na tela inicial</b> (iOS 16.4 ou mais novo).</p><ol style="margin:8px 0 0 18px"><li>Toque em <b>Instalar</b> no menu e siga os passos do Safari.</li><li>Abra o AgroSafra <b>pelo ícone</b> da tela inicial e entre com ${esc(SUPORTE)}.</li><li>Volte aqui em Marketing &gt; Avisos no celular e toque em Ligar.</li></ol>`,bts=`<button type="button" class="btn pri" data-inst>Instalar</button>`;
  else if(!avSup())corpo=`<p>Este navegador não recebe avisos. No Android e no computador use o <b>Chrome</b> ou o <b>Edge</b>; no iPhone, o app instalado na tela inicial.</p>`;
