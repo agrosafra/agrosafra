@@ -323,6 +323,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dt=s=>s?s.split('-').reverse().join('/'):'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// Link de aviso no celular (?fazenda=ID#aplicacoes): abre nessa fazenda e limpa o endereço
+(()=>{try{const u=new URL(location.href),f=u.searchParams.get('fazenda');if(f){mem.set('lavoura-fid',f);u.searchParams.delete('fazenda');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}})();
 /* ---------- sem internet: fila de arquivos, aviso de pendências e service worker ---------- */
 const PENDURL={};let QN=0,PW=0;
 const qdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('agrosafra-fila',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'k'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -446,6 +448,7 @@ async function put(col,obj){
  }
  const ref=col==='fazendas'?F.doc(fs,'fazendas',id):F.doc(fs,'fazendas',S.fid,col,id);
  if(col==='fazendas')delete body.dono;
+ if(col==='manejos'&&ME)body.por=ME.uid; // quem gravou por último (o aviso de aplicação realizada não vai para quem marcou)
  const p=col==='fazendas'?F.setDoc(ref,body,{merge:true}):F.setDoc(ref,body);
  pwTrack();let done=false;p.then(()=>{done=true;supLog('salvou',{col,doc:id})},e=>{if(done)return;toast('Não foi possível salvar ('+errMsg(e)+')')});
  try{await wait(p)}catch(e){done=true;throw e}
@@ -1587,7 +1590,7 @@ function vFazenda(){
   :`<div class="card"><h2>Seu acesso</h2><p>Funcionário nesta fazenda. Abas liberadas: <b>${esc(tabsTxt(r))}</b>.</p><p class="note">Para mudar, fale com o administrador da fazenda.</p></div>`;
  return `<div class="head"><div><h1>${esc(f.nome)}</h1><p>${esc(f.municipio||'')} ${f.area?'· '+fn(num(f.area))+' ha':''}</p></div><div class="row">${adm?`<button class="btn" data-act="farm" data-id="${esc(f.id)}">Editar fazenda</button>`:''}<button class="btn pri" data-act="farm">+ Outra fazenda</button></div></div>
  <div class="grid g2" style="align-items:start"><div class="grid" style="align-content:start">${team}
- <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div>${assCard()}</div>
+ <div class="card"><h2>Sua conta</h2><p>${esc(ME?.displayName||'')} <span class="mut">${esc(ME?.email||'')}</span></p><div class="row"><button class="btn" data-act="avisos">Avisos no celular</button><button class="btn" data-upd="1">Atualizar o aplicativo</button><button class="btn" data-act="sair">Sair</button></div><p class="note">Versão ${esc(APPV.startsWith('__')?'local':APPV)}. Atualizar baixa a versão mais nova do site (útil no app instalado no celular).</p></div>${assCard()}</div>
  <div class="grid" style="align-content:start"><div class="card"><h2>Fazendas</h2><ul class="list">${S.farms.map(x=>`<li class="clk" data-act="pickFarm" data-id="${esc(x.id)}"><span>${esc(x.nome)} <span class="mut">${esc(x.municipio||'')}</span></span><span>${ROLES[x.id]?.papel==='admin'?'':ROLES[x.id]?.papel==='suporte'?'<span class="tag plan">suporte até '+dth(ROLES[x.id].ate)+'</span> ':'<span class="tag">funcionário</span> '}${x.id===S.fid?'<span class="tag">aberta</span>':''}</span></li>`).join('')}</ul>
  <p class="note">Os dados ficam salvos na nuvem e aparecem no PC e no celular. Sem sinal, o app continua funcionando e envia quando a internet voltar.</p></div>
  ${adm?abasCard():''}${supCard()}${adm?`<div class="card"><h2>Cópia de segurança</h2><p class="mut">Copie todos os dados da fazenda aberta em texto, para guardar ou restaurar depois.</p><div class="row"><button class="btn" data-act="backup">Copiar dados</button><button class="btn" data-act="restore">Restaurar</button></div></div>`:''}${isDono()?`<div class="card"><h2>Excluir esta fazenda</h2><p class="mut">Apaga a fazenda aberta com todos os talhões, safras, operações, custos, diesel, chuvas, visitas (com fotos e áudios), romaneios e extratos. Não dá para desfazer.</p><div class="row"><button class="btn sm" data-act="backup">Copiar dados antes</button><button class="btn sm del" data-act="delFarm">Excluir fazenda</button></div></div>`:''}</div></div>`;
@@ -1729,6 +1732,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  try{await sgCall({acao:'salvar',id,status:t.value});if(s)s.status=t.value;toast('Situação: '+SG_ST[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
 /* ---------- Avisos no celular do dono (funções avisos-*; quem mostra a notificação é o sw.js) ----------
    A conta da empresa liga os avisos em Marketing > Avisos no celular: conta nova, fazenda nova, pedido de teste no site e app instalado.
+   Qualquer conta liga em Fazenda > Avisos no celular: aplicação marcada como Realizada nas suas fazendas (avisos-aplicacao).
    Qualquer conta: ao abrir o app instalado pela primeira vez neste aparelho, avisa (avisos-instalou). */
 const AVK='agrosafra-aviso-token',AVI='agrosafra-instalou',AVR='agrosafra-aviso-renovado';
 const avPlat=()=>{const u=navigator.userAgent;return /iPhone|iPod/.test(u)?'iphone':/iPad/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ipad':/Android/.test(u)?'android':/Macintosh/.test(u)?'mac':'pc'};
@@ -1745,21 +1749,21 @@ async function avEntrou(){
  if(!ME||!FBX||!FBX.FN)return;
  // App instalado aberto pela primeira vez neste aparelho
  if(avStand()&&!mem.get(AVI)&&!isMkt()){try{await avCall('instalou',{plataforma:avPlat()});mem.set(AVI,String(Date.now()))}catch(e){console.warn('instalou',e.code||e)}}
- // Conta da empresa: renova o token uma vez por dia (o navegador pode trocar)
+ // Avisos ligados neste aparelho: renova o token uma vez por dia (o navegador pode trocar)
  const ant=mem.get(AVK);
- if(isMkt()&&ant&&avSup()&&Notification.permission==='granted'&&Date.now()-num(mem.get(AVR))>864e5){
+ if(ant&&avSup()&&Notification.permission==='granted'&&Date.now()-num(mem.get(AVR))>864e5){
   try{const t=await avToken();if(t){await avCall('ligar',{token:t,antigo:t!==ant?ant:'',aparelho:avNome()});mem.set(AVK,t);mem.set(AVR,String(Date.now()))}}catch(e){console.warn('aviso renovar',e.code||e)}}
 }
 function fAvisos(){
- const ios=['iphone','ipad'].includes(avPlat()),lig=avSup()&&Notification.permission==='granted'&&!!mem.get(AVK);
- const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Um cliente manda uma <b>sugestão</b> pelo app</li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
+ const ios=['iphone','ipad'].includes(avPlat()),lig=avSup()&&Notification.permission==='granted'&&!!mem.get(AVK),emp=isMkt(),onde=emp?'Marketing &gt; Avisos no celular':'Fazenda &gt; Avisos no celular';
+ const lista=!emp?`<ul style="margin:8px 0 0 18px"><li>Uma <b>aplicação é marcada como Realizada</b> (pulverização, dessecação ou tratamento de sementes) numa fazenda sua, com talhão, produtos, data e quem marcou</li></ul>`:`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Um cliente manda uma <b>sugestão</b> pelo app</li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
  let corpo,bts='';
- if(!avSup()&&ios&&!avStand())corpo=`<p>No iPhone, os avisos só funcionam com o AgroSafra <b>instalado na tela inicial</b> (iOS 16.4 ou mais novo).</p><ol style="margin:8px 0 0 18px"><li>Toque em <b>Instalar</b> no menu e siga os passos do Safari.</li><li>Abra o AgroSafra <b>pelo ícone</b> da tela inicial e entre com ${esc(SUPORTE)}.</li><li>Volte aqui em Marketing &gt; Avisos no celular e toque em Ligar.</li></ol>`,bts=`<button type="button" class="btn pri" data-inst>Instalar</button>`;
+ if(!avSup()&&ios&&!avStand())corpo=`<p>No iPhone, os avisos só funcionam com o AgroSafra <b>instalado na tela inicial</b> (iOS 16.4 ou mais novo).</p><ol style="margin:8px 0 0 18px"><li>Toque em <b>Instalar</b> no menu e siga os passos do Safari.</li><li>Abra o AgroSafra <b>pelo ícone</b> da tela inicial e entre com ${esc(emp?SUPORTE:ME?.email||'a sua conta')}.</li><li>Volte aqui em ${onde} e toque em Ligar.</li></ol>`,bts=`<button type="button" class="btn pri" data-inst>Instalar</button>`;
  else if(!avSup())corpo=`<p>Este navegador não recebe avisos. No Android e no computador use o <b>Chrome</b> ou o <b>Edge</b>; no iPhone, o app instalado na tela inicial.</p>`;
  else if(Notification.permission==='denied')corpo=`<p>Os avisos estão <b>bloqueados</b> neste aparelho. Libere nas configurações: ${ios?'Ajustes &gt; Notificações &gt; AgroSafra':avPlat()==='android'?'toque no cadeado ao lado do endereço (ou segure o ícone do app &gt; Informações do app) &gt; Notificações &gt; Permitir':'clique no cadeado ao lado do endereço &gt; Notificações &gt; Permitir'}. Depois volte aqui.</p>`;
  else if(lig)corpo=`<p class="ok" style="background:#e6f2ea;color:#14532d;border-radius:12px;padding:12px;margin:0">Avisos <b>ligados</b> neste aparelho (${esc(avNome())}).</p>`,bts=`<button type="button" class="btn" data-av="off">Desligar neste aparelho</button><button type="button" class="btn pri" data-av="teste">Mandar um teste</button>`;
  else corpo=`<p>Toque em <b>Ligar</b> e depois em <b>Permitir</b> quando o aparelho perguntar.</p>`,bts=`<button type="button" class="btn pri" data-av="on">Ligar avisos neste aparelho</button>`;
- open(`<h2>Avisos no celular</h2>${corpo}<p class="note">Você recebe uma notificação quando:</p>${lista}<p class="note">Ligue em cada aparelho onde quer receber (celular, computador). Só a conta ${esc(SUPORTE)} recebe.</p><p class="note" id="avMsg" role="status"></p><div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn" data-close>Fechar</button>${bts}</div>`,sh=>{
+ open(`<h2>Avisos no celular</h2>${corpo}<p class="note">Você recebe uma notificação quando:</p>${lista}<p class="note">Ligue em cada aparelho onde quer receber (celular, computador). ${emp?`Só a conta ${esc(SUPORTE)} recebe.`:'Vale para você, o dono, os administradores e os funcionários com a aba Aplicações ou Manejo, cada um no próprio aparelho. Quem marcou a aplicação não recebe o aviso dela.'}</p><p class="note" id="avMsg" role="status"></p><div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn" data-close>Fechar</button>${bts}</div>`,sh=>{
   sh.querySelector('[data-close]').onclick=close;
   const msg=t=>{const e=sh.querySelector('#avMsg');if(e)e.textContent=t};
   sh.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const k=b.dataset.av;b.disabled=true;
@@ -2138,6 +2142,7 @@ document.addEventListener('click',async e=>{
  else if(a==='bkAuto'){el.disabled=true;const lk=linkedIds();const used=new Set();let n=0;for(const t of S.data.extrato.filter(t=>(t.status||'pendente')==='pendente')){const c=cands(t,lk);if(c.length===1&&!used.has(c[0].col+c[0].id)){used.add(c[0].col+c[0].id);await linkTx(t,c[0]);n++}}toast(n+' conciliados automaticamente')}
  else if(a==='visita')fVisita(id);else if(a==='foto'){open(`<img src="${blobUrl(id)}" alt="Foto" style="width:100%;border-radius:10px;display:block"><div class="foot"><div></div><button class="btn" data-close>Fechar</button></div>`);M.querySelector('[data-close]').onclick=close}else if(a==='chuva')fChuva(id);else if(a==='chuvaDia')fChuva(null,id);else if(a==='chuvaMes'){vChuva.m=id;render()}else if(a==='diesel')fDiesel(id);else if(a==='dieselC')fDiesel(null,'compra');else if(a==='dieselA')fDiesel(null,'abastecimento');else if(a==='farm')fFarm(id);
  else if(a==='pickFarm')switchFarm(id);
+ else if(a==='avisos')fAvisos();
  else if(a==='goSafra'){S.sid=id;mem.set('lavoura-sid',id);location.hash='inicio';render()}
  else if(a==='import')$('#fileIn').click();
  else if(a==='sample'){el.disabled=true;try{await sample()}catch(err){el.disabled=false}}

@@ -1,7 +1,7 @@
 // Cobrança da assinatura do AgroSafraPro pelo Asaas (codebase "cobranca", publicado com --only functions:cobranca).
 // Funções: cobranca-minha, cobranca-assinar, cobranca-alterarExtras, cobranca-fatura, cobranca-cancelar,
 // cobranca-fazendaNova, cobranca-webhook, cobranca-verConta. Detalhes em cobranca.js.
-// Avisos no celular do dono: avisos-ligar, avisos-desligar, avisos-testar, avisos-instalou. Detalhes em avisos.js.
+// Avisos no celular do dono: avisos-ligar, avisos-desligar, avisos-testar, avisos-instalou, avisos-aplicacao (aplicação realizada). Detalhes em avisos.js.
 // Sugestões dos clientes: sugestoes (uma função só, com data.acao). Detalhes em sugestoes.js.
 // Marketing: marketing-contato, marketing-vagas, marketing-painel, marketing-salvar, marketing-visita. Detalhes em marketing.js.
 import { initializeApp } from "firebase-admin/app";
@@ -15,4 +15,4 @@ export const cobranca = {
   cancelar: cob.cancelar, fazendaNova: cob.fazendaNova, webhook: cob.webhook, verConta: cob.verConta,
 };
 export const marketing = { contato: mkt.contato, vagas: mkt.vagas, painel: mkt.painel, salvar: mkt.salvar, visita: mkt.visita };
-export const avisos = { ligar: avi.ligar, desligar: avi.desligar, testar: avi.testar, instalou: avi.instalou };
+export const avisos = { ligar: avi.ligar, desligar: avi.desligar, testar: avi.testar, instalou: avi.instalou, aplicacao: avi.aplicacao };
