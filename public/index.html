@@ -1627,7 +1627,7 @@ const mkFone=f=>{const d=String(f||'').replace(/\D/g,'').replace(/^55(?=\d{10,11
 const mkPrim=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function mkWa(c){const n=mkNum(c.fone);if(!n)return '';
  const t=c.etapa==='teste'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Como está indo o teste grátis? Se quiser, te ajudo a cadastrar os talhões e lançar os primeiros custos.`
-  :c.etapa==='perdido'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Ainda temos vagas com o preço de fundador (R$ 39,90 por mês, travado por 12 meses). Quer testar de novo?`
+  :c.etapa==='perdido'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. O AgroSafraPro tem todas as funções por R$ 59,90 por mês, com fazendas e hectares ilimitados. Quer testar de novo?`
   :`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Recebi o seu pedido de teste grátis. Você pode criar a conta em https://app.agrosafrapro.com.br (7 dias grátis, sem cartão). Quer que eu te ajude a cadastrar a fazenda?`;
  return `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}">WhatsApp</a>`}
 function vMkt(){
@@ -1642,7 +1642,7 @@ function vMkt(){
  const kpis=`<div class="kpis"><div class="kpi"><span>Contatos novos</span><b>${contatos.filter(c=>c.criado>sem).length}</b><small>nos últimos 7 dias · ${contatos.filter(c=>c.etapa==='novo').length} sem resposta</small></div>
  <div class="kpi"><span>Em teste grátis</span><b>${teste.length}</b><small>${parados.length?parados.length+' sem talhão há mais de 2 dias':'todos começaram a usar'}</small></div>
  <div class="kpi"><span>Assinantes</span><b>${ass.length}</b><small>${brl(mrr)} por mês</small></div>
- <div class="kpi"><span>Vagas de fundador</span><b>${fundador.restantes}</b><small>de ${fundador.vagas}</small></div></div>`;
+ ${fundador&&fundador.aberto!==false?`<div class="kpi"><span>Vagas de fundador</span><b>${fundador.restantes}</b><small>de ${fundador.vagas}</small></div>`:''}</div>`;
  const tabs=`<div class="row" style="margin-bottom:12px"><button class="btn${MK.aba==='contatos'?' pri':''}" data-mk="aba" data-id="contatos">Contatos (${contatos.length})</button><button class="btn${MK.aba==='contas'?' pri':''}" data-mk="aba" data-id="contas">Contas no app (${contas.length})</button><button class="btn${MK.aba==='visitas'?' pri':''}" data-mk="aba" data-id="visitas">Visitas do site</button></div>`;
  let corpo;
  if(MK.aba==='visitas')corpo=mkVisitas(MK.d,contatos);
