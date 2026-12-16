@@ -35,12 +35,12 @@ Abas: inicio, mapa, safras, manejo, custos, financeiro (receitas e contas bancá
    - Enquanto não houver chave, dá para publicar sem a função: variable `DEPLOY_ONLY` = `hosting,firestore,storage`.
 
 ## Cobrança da assinatura (Asaas)
-Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
+Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras). A oferta de fundador foi fechada em 16/12/2026 (`fundadorAberto: false`); quem já era fundador mantém o preço até o fim do prazo. O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
 
 ```
 assinaturas/{uid}                 (só abre pelo código da conta; listar todas é bloqueado) status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
 assinaturas/{uid}/privado/asaas   customer, subscription  (só as funções)
-config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
+config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorAberto, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
 ```
 
 Para ligar (uma vez):
@@ -55,7 +55,7 @@ Para testar sem cobrar de verdade: conta em sandbox.asaas.com, chave do sandbox 
 ## Marketing (captação de clientes)
 Funções `marketing-*` em `functions-cobranca/marketing.js` (publicadas junto com a cobrança).
 - O formulário do site (`site/index.html`) manda o pedido para `marketing-contato`, que grava em `contatos/{id}` com a origem da visita (`?origem=`, `?utm_source=`, `?ref=` ou o site de onde a pessoa veio). Se a função falhar, o site abre o e-mail como antes.
-- O site mostra quantas vagas de fundador restam (`marketing-vagas`).
+- `marketing-vagas` diz quantas vagas de fundador restam (0 com a oferta fechada); o site não mostra mais.
 - No app, a conta da empresa (`COBRANCA_ISENTOS`, hoje agrosafrax@gmail.com) vê o menu **Marketing**: contatos com etapa (Novo, Conversando, Em teste, Assinante, Perdido), anotações e botão de WhatsApp com mensagem pronta; e as contas do app com situação do teste, fazendas e talhões cadastrados (parado = em teste há mais de 2 dias sem talhão).
 - `contatos` não tem regra no Firestore: só as funções leem e gravam.
 - Links para divulgar com origem: `https://www.agrosafrapro.com.br/?origem=instagram`, `?origem=whatsapp`, `?origem=google`, `?origem=evento&cupom=nome-do-evento`.

@@ -139,7 +139,8 @@ async function visitasSite() {
 async function vagasFundador() {
   const P = await precos();
   const usadas = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
-  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas - (Number(P.fundadorReservadas) || 0)) };
+  if (!P.fundadorAberto) return { vagas: P.fundadorVagas, restantes: 0, aberto: false, usadas };
+  return { vagas: P.fundadorVagas, restantes: Math.max(0, P.fundadorVagas - usadas - (Number(P.fundadorReservadas) || 0)), aberto: true, usadas };
 }
 
 export const vagas = onRequest({ region: REGIAO, maxInstances: 3, cors: true }, async (req, res) => {

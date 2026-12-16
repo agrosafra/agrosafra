@@ -189,7 +189,6 @@ header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border
 .fund{background:var(--gold);color:#1b1503;border-radius:14px;padding:16px 18px}
 .fund b{font-size:18px}
 .fund p{font-size:15px;margin-top:4px}
-.fund .vagas{display:inline-block;margin-top:8px;background:#1b1503;color:var(--gold);border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 form{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(20px,3vw,32px);display:grid;gap:14px}
 form h3{font-size:24px}
@@ -337,7 +336,7 @@ footer a{color:#d7dbea}
       <div class="extras">
         <div><b>R$ 12,90</b><span>por mês para cada acesso a mais</span></div>
       </div>
-      <div class="fund"><b>Preço de fundador: R$ 39,90 por mês</b><p>Para as 100 primeiras fazendas, travado por 12 meses. E todo mundo começa com 7 dias grátis, sem cartão.</p><span class="vagas" id="vagas" hidden></span></div>
+      <div class="fund"><b>7 dias grátis, sem cartão</b><p>Todo mundo começa testando tudo. Só assina se gostar.</p></div>
     </div>
     <div class="gratis" id="gratis">
       <h3>Download grátis e teste por 7 dias</h3>
@@ -464,7 +463,7 @@ if(q1||!org.origem){let ref='';try{ref=document.referrer?new URL(document.referr
  if(ult!==hoje&&!eu&&!navigator.webdriver){try{localStorage.setItem('as-visita',hoje)}catch(e){}
   const dv=JSON.stringify({origem:q1||ref||'direto',celular:ios||and,novo:!ult});
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(MKT+'visita',new Blob([dv],{type:'text/plain'}))))fetch(MKT+'visita',{method:'POST',body:dv,keepalive:true}).catch(()=>{})}catch(e){}}}
-fetch(MKT+'vagas').then(r=>r.json()).then(d=>{if(d&&d.restantes>0){const e=document.getElementById('vagas');e.textContent=d.restantes===1?'Resta 1 vaga':'Restam '+d.restantes+' de '+d.vagas+' vagas';e.hidden=false}}).catch(()=>{});
+
 }
 </script>
 </body>
