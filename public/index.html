@@ -924,7 +924,7 @@ const NSTAT={autorizada:['Autorizada',''],processando:['Processando','plan'],rej
 const nTag=n=>{const s=NSTAT[n.status]||[n.status||'—',''];return `<span class="tag ${s[1]}">${esc(s[0])}</span>${n.teste?' <span class="tag plan">simulação</span>':n.ambiente==='homologacao'?' <span class="tag plan">teste</span>':''}`};
 async function nfLoad(force){if(!S.fid||(!force&&NF.fid===S.fid)||NF.carregando)return;NF.carregando=true;NF.fid=S.fid;
  try{const d=await FBX.F.getDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'fiscal','emitente'));NF.em=d.exists()?d.data():null}catch(e){NF.em=null}
- NF.teste=false;try{NF.st=await fisc('status',{},30000)}catch(e){NF.st={erro:fiscErr(e)}}
+ NF.teste=false;try{NF.st=await fisc('status',{},12000)}catch(e){NF.st={erro:fiscErr(e)}}
  if(NF.st.erro||!NF.st.ligado){const t=nfTEm();NF.teste=true;NF.em=t;NF.st={ligado:true,teste:true,emitente:!!t,cert:t&&t.cert||null}}
  NF.carregando=false;if(view()==='notas')render()}
 const nfLancada=n=>S.data.custos.some(c=>c.notaId===n.id)||S.data.estoque.some(c=>c.notaId===n.id)||n.lancada;
@@ -1054,7 +1054,12 @@ function fEmitente(){if(!isAdmin()){toast('Só o administrador da fazenda.');ret
   try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(fl)});
    const r=await fisc('certificado',{arquivo:b64,senha:fc.senha.value});fc.senha.value='';toast('Certificado aceito, válido até '+dt((r.validade||'').slice(0,10)));close();nfLoad(true)}
   catch(err){toast(fiscErr(err))}finally{b.disabled=false;b.textContent='Enviar certificado'}}})}
-function fEmitir(contratoId,pre,notaId){
+// Garante que a situação do serviço fiscal já foi lida (o botão Nota da Comercialização chega aqui sem passar pela aba Notas)
+async function nfPronto(){if(NF.fid!==S.fid||!NF.st)await nfLoad(true);for(let i=0;i<60&&NF.carregando;i++)await new Promise(r=>setTimeout(r,250));return NF.st}
+async function fEmitir(contratoId,pre,notaId){
+ if(NF.fid!==S.fid||!NF.st||NF.carregando){toast('Abrindo…');await nfPronto()}
+ if(NF.st&&NF.st.teste&&(!NF.st.emitente||!NF.st.cert)){if(!isAdmin()){toast('Peça ao administrador da fazenda para cadastrar o emitente.');return}
+  open(`<h2>Primeiro, os dados do emitente</h2><p class="mut">Para emitir (mesmo no modo teste), cadastre quem emite as notas e envie o certificado. No modo teste, qualquer arquivo serve como certificado e nada sai do aparelho.</p><div class="foot"><div></div><div class="row"><button class="btn" data-close>Voltar</button><button class="btn pri" data-go>Preencher agora</button></div></div>`,sh=>{sh.querySelector('[data-close]').onclick=close;sh.querySelector('[data-go]').onclick=()=>{close();fEmitente()}});return}
  if(!NF.st||!NF.st.ligado||!NF.st.emitente||!NF.st.cert){toast(NF.st&&NF.st.ligado?'Cadastre o emitente e o certificado primeiro.':'O serviço de notas fiscais ainda não foi ligado.');if(isAdmin()&&NF.st&&NF.st.ligado)fEmitente();return}
  const em=NF.em||{},ufE=(em.end&&em.end.UF)||'MT';const p=pre||{};const d=p.dest||{},it=p.item||{},fr=p.frete||{},pg=p.pagamento||{};
  const cs=[...S.data.contratos].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
