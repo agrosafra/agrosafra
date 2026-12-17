@@ -45,5 +45,10 @@ jobs:
             ONLY=$(echo "$ONLY" | tr ',' '\n' | grep -v '^functions' | paste -sd, -)
             echo "Funções sem mudança: publicando só $ONLY"
           fi
-          npx -y firebase-tools@14 deploy --project "$PROJECT_ID" --only "$ONLY" --non-interactive --force
+          # Primeiro app, site e regras; as funções vão depois, separadas: se a cota de CPU travar alguma função,
+          # o site e o app já estão no ar (antes, um erro nas funções impedia o site de ser publicado)
+          RESTO=$(echo "$ONLY" | tr ',' '\n' | grep -v '^functions' | paste -sd, -)
+          FUNCS=$(echo "$ONLY" | tr ',' '\n' | grep '^functions' | paste -sd, -)
+          [ -n "$RESTO" ] && npx -y firebase-tools@14 deploy --project "$PROJECT_ID" --only "$RESTO" --non-interactive --force
+          [ -z "$FUNCS" ] || npx -y firebase-tools@14 deploy --project "$PROJECT_ID" --only "$FUNCS" --non-interactive --force
           rm -f "$RUNNER_TEMP/sa.json"

@@ -91,9 +91,11 @@ service cloud.firestore {
       }
     }
 
-    // Assinatura: qualquer pessoa logada vê a situação (para o app mostrar o aviso de somente leitura); só as funções gravam
+    // Assinatura: abrir uma pelo código da conta (o app abre a do dono da fazenda para o aviso de somente leitura).
+    // Listar ou buscar assinaturas NÃO: senão qualquer conta veria todos os clientes e quanto pagam. Só as funções gravam.
     match /assinaturas/{uid} {
-      allow read: if signed();
+      allow get: if signed();
+      allow list: if false;
     }
 
     // Consultas de "minhas fazendas" e "meus convites"

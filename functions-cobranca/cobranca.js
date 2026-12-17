@@ -32,6 +32,9 @@ export const PRECOS_PADRAO = {
   mensal: 59.9, anual: 599, extraMensal: 12.9, extraAnual: 129,
   // fundadorReservadas: vagas de fundador já ocupadas fora do app (pedido do Danilo em 11/12/2026: site mostra 74 restantes)
   fundador: 39.9, fundadorVagas: 100, fundadorReservadas: 26, fundadorMeses: 12,
+  // fundadorAberto: oferta de fundador para contas novas. Fechada em 16/12/2026 (pedido do Danilo).
+  // Quem já é fundador continua com o preço até o fim do prazo.
+  fundadorAberto: false,
   acessosInclusos: 2, testeDias: 7, carenciaDias: 5,
 };
 
@@ -150,7 +153,7 @@ export const minha = onCall(opts, async (req) => {
     ...a,
     agora: Date.now(),
     precos: P,
-    fundadorDisponivel: fund + (Number(P.fundadorReservadas) || 0) < P.fundadorVagas,
+    fundadorDisponivel: !!P.fundadorAberto && fund + (Number(P.fundadorReservadas) || 0) < P.fundadorVagas,
     acessosUsados: await acessosUsados(uid),
     acessosLimite: (P.acessosInclusos - 1) + (Number(a.extras) || 0),
   };
@@ -174,9 +177,9 @@ export const assinar = onCall(optsAsaas, async (req) => {
   const privRef = db().doc(`assinaturas/${uid}/privado/asaas`);
   const priv = (await privRef.get()).data() || {};
 
-  // Fundador: vaga garantida para quem já é, senão só se ainda houver vagas (só plano mensal)
+  // Fundador: vaga garantida para quem já é, senão só se a oferta estiver aberta e houver vagas (só plano mensal)
   let fundador = !!a.fundador;
-  if (!fundador && ciclo === "MONTHLY") {
+  if (!fundador && ciclo === "MONTHLY" && P.fundadorAberto) {
     const n = (await db().collection("assinaturas").where("fundador", "==", true).count().get()).data().count;
     fundador = n + (Number(P.fundadorReservadas) || 0) < P.fundadorVagas;
   }

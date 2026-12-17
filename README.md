@@ -31,16 +31,16 @@ Abas: inicio, mapa, safras, manejo, custos, financeiro (receitas e contas bancá
    - Secret `ARCGIS_KEY` (opcional): chave da ArcGIS Location Platform com acesso a Basemaps. Sem ela o satélite usa o servidor público da Esri.
    - Variable `FIREBASE_PROJECT_ID`: o ID do projeto.
    - A conta de serviço precisa dos papéis: Firebase Admin, Cloud Functions Admin, Service Account User, Secret Manager Viewer (ou rodar o primeiro deploy pelo computador com `firebase deploy`).
-3. **Leitura de romaneio e nota fiscal por IA**: criar uma chave em console.anthropic.com e guardar no projeto com `firebase functions:secrets:set ANTHROPIC_API_KEY` (ou pelo Secret Manager do Google Cloud, nome `ANTHROPIC_API_KEY`). Até lá, o app avisa que a leitura não está ativa e os romaneios são lançados à mão.
+3. **Leitura de romaneio por IA** (a única IA do app desde 13/12/2026; nota fiscal e IA Agro foram retiradas): criar uma chave em console.anthropic.com e guardar no projeto com `firebase functions:secrets:set ANTHROPIC_API_KEY` (ou pelo Secret Manager do Google Cloud, nome `ANTHROPIC_API_KEY`). Até lá, o app avisa que a leitura não está ativa e os romaneios são lançados à mão.
    - Enquanto não houver chave, dá para publicar sem a função: variable `DEPLOY_ONLY` = `hosting,firestore,storage`.
 
 ## Cobrança da assinatura (Asaas)
-Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras; preço de fundador para as primeiras 100 contas). O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
+Funções `cobranca-*` em `functions-cobranca/cobranca.js`. Toda conta nova ganha 7 dias de teste grátis sem cartão. O dono assina em **Fazenda > Assinatura** (mensal, anual, acessos extras). A oferta de fundador foi fechada em 16/12/2026 (`fundadorAberto: false`); quem já era fundador mantém o preço até o fim do prazo. O Asaas cobra por Pix, boleto ou cartão e avisa o app pelo webhook. Pago = fazendas liberadas até o próximo vencimento + 5 dias. Vencido = todas as fazendas desse dono ficam **somente leitura** (nada é apagado; excluir e liberar suporte continuam possíveis). A conta `agrosafrax@gmail.com` é cortesia (parâmetro `COBRANCA_ISENTOS`).
 
 ```
-assinaturas/{uid}                 status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
+assinaturas/{uid}                 (só abre pelo código da conta; listar todas é bloqueado) status (teste|aguardando|ativa|atrasada|cancelada|estornada|cortesia), ate (ms), ciclo, extras, valor, fundador
 assinaturas/{uid}/privado/asaas   customer, subscription  (só as funções)
-config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
+config/cobranca                   (opcional) muda preços sem deploy: mensal, anual, extraMensal, extraAnual, fundador, fundadorAberto, fundadorVagas, fundadorMeses, acessosInclusos, testeDias, carenciaDias
 ```
 
 Para ligar (uma vez):
@@ -75,7 +75,7 @@ Testes sem rede da montagem e leitura da NF-e: `node testes/fiscal.test.mjs`.
 ## Marketing (captação de clientes)
 Funções `marketing-*` em `functions-cobranca/marketing.js` (publicadas junto com a cobrança).
 - O formulário do site (`site/index.html`) manda o pedido para `marketing-contato`, que grava em `contatos/{id}` com a origem da visita (`?origem=`, `?utm_source=`, `?ref=` ou o site de onde a pessoa veio). Se a função falhar, o site abre o e-mail como antes.
-- O site mostra quantas vagas de fundador restam (`marketing-vagas`).
+- `marketing-vagas` diz quantas vagas de fundador restam (0 com a oferta fechada); o site não mostra mais.
 - No app, a conta da empresa (`COBRANCA_ISENTOS`, hoje agrosafrax@gmail.com) vê o menu **Marketing**: contatos com etapa (Novo, Conversando, Em teste, Assinante, Perdido), anotações e botão de WhatsApp com mensagem pronta; e as contas do app com situação do teste, fazendas e talhões cadastrados (parado = em teste há mais de 2 dias sem talhão).
 - `contatos` não tem regra no Firestore: só as funções leem e gravam.
 - Links para divulgar com origem: `https://www.agrosafrapro.com.br/?origem=instagram`, `?origem=whatsapp`, `?origem=google`, `?origem=evento&cupom=nome-do-evento`.
@@ -93,6 +93,8 @@ Abrir o endereço `https://<projeto>.web.app`, criar a conta, confirmar o e-mail
 ## Testes
 Com o emulador do Firebase (precisa de Java): `npm i firebase-tools @firebase/rules-unit-testing firebase` e depois
 `firebase emulators:exec --project demo-lavoura --only firestore,storage "node testes/regras.test.mjs"` (casos de permissão).
+`firebase emulators:exec --project demo-vazamento --only firestore,storage "node testes/vazamento.test.mjs"` (uma conta ou fazenda tentando ver ou mexer nos dados de outra, listar assinaturas, ler marketing e arquivos).
+`testes/ia.test.cjs`: limite mensal da leitura de romaneio por dono (somando todas as fazendas; padrão 80 leituras, muda em planos/{uid do dono}.leituraCota) e bloqueio com acesso vencido. Como rodar está no topo do arquivo.
 `testes/telas.test.cjs` percorre o app num navegador contra os emuladores (cadastro, convite, funcionário com abas limitadas, fotos).
 Para apontar o app para os emuladores, coloque `emulador: true` no config.js.
 

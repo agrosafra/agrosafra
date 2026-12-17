@@ -12,7 +12,10 @@ service firebase.storage {
           && (mem().papel != 'suporte' || mem().ate > request.time.toMillis());
       }
       function writer() { return member() && (mem().papel != 'suporte' || mem().edita == true); }
-      allow read: if member();
+      // Abrir um arquivo: quem é da fazenda. Listar a pasta inteira: só administrador (senão um funcionário com poucas abas
+      // baixaria fotos e notas das abas que ele não tem).
+      allow get: if member();
+      allow list: if member() && mem().papel == 'admin';
       allow delete: if writer();
       allow create, update: if writer() && request.resource.size < 50 * 1024 * 1024;
     }

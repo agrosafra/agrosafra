@@ -177,8 +177,8 @@ td.xc,th.xc{width:1%;white-space:nowrap;text-align:end}.xc input{width:20px;heig
  #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
  .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:10;padding:6px max(6px,env(safe-area-inset-left)) max(14px,calc(8px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));flex-direction:row;overscroll-behavior:contain;touch-action:pan-x}
  .brand,.status{display:none}
- .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.nav .nfaz{display:none}
- .nav a{flex-direction:column;justify-content:center;gap:4px;font-size:12px;min-height:60px;padding:8px 2px;text-align:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}.nav svg{width:23px;height:23px}
+ .nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:2px;width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.nav .nfaz{display:none}
+ .nav a{flex-direction:column;justify-content:center;gap:4px;font-size:12px;min-height:60px;min-width:72px;padding:8px 6px;text-align:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}.nav svg{width:23px;height:23px}
  .g2{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:600px){
@@ -224,6 +224,24 @@ body.locked .app{display:none}
 .mkg{display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(0,1fr);align-items:start}
 @media (max-width:900px){.mkg{grid-template-columns:minmax(0,1fr)}}
 .mkg select[data-mket]{min-width:140px}.mkg td:nth-child(3){white-space:nowrap}.mkw a.btn{text-decoration:none;color:inherit}
+.aplLeg{gap:14px;margin-bottom:12px;font-size:14px}.aplLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.aplGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.apc{display:grid;gap:10px;cursor:pointer;align-content:start}.apc:hover{border-color:var(--g)}
+.aplSeq{display:flex;gap:4px}.aplSeq span{flex:1;height:8px;border-radius:4px}
+.aplLn{font-size:14px;color:var(--mut)}.aplLn b{color:var(--ink)}.aplLn b.neg{color:var(--hot)}
+.aplFt{justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-size:14px}.aplFt .lk{padding:0;text-decoration:none}
+.aplB{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}
+.aplL .list li.on{background:var(--soft);box-shadow:inset 4px 0 var(--g);padding-left:12px}
+.aplIt{display:grid;grid-template-columns:74px 20px minmax(0,1fr);gap:10px}
+.aplDt{display:flex;flex-direction:column;font-size:15px;line-height:1.3;padding-top:12px}.aplDt .mut{font-size:13px}
+.aplMk{display:flex;flex-direction:column;align-items:center;padding-top:16px}.aplMk i{width:14px;height:14px;border-radius:50%;flex:none}.aplMk::after{content:'';flex:1;width:2px;background:var(--line);margin-top:4px}
+.aplIt>.card{margin-bottom:12px;padding:12px 14px}.aplIt.pl>.card{border-style:dashed}.aplIt>.card:hover{border-color:var(--g)}
+@media (max-width:900px){.aplB{grid-template-columns:minmax(0,1fr)}.aplB>.aplL{display:none}.aplIt{grid-template-columns:46px 14px minmax(0,1fr);gap:8px}.aplDt{font-size:14px}}
+.aplCd{display:grid;gap:10px}.aplCh{display:flex;justify-content:space-between;align-items:center;gap:8px;border-left:4px solid;padding-left:10px}
+.aplCg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}.aplKv{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0;border-bottom:1px solid var(--line)}.aplKv span{color:var(--mut);white-space:nowrap}.aplKv b{text-align:right;font-weight:600}
+.aplPd{background:var(--soft);border-radius:10px;padding:8px 10px}.aplPh{font-weight:600;font-size:14px;margin-bottom:2px}.aplPd .aplKv span{color:var(--ink)}
+.aplAc{justify-content:flex-end;gap:8px}.aplAc .ib{min-height:36px;grid-auto-flow:column;gap:6px;padding:0 10px;color:var(--hot)}.aplAc .ib:not(.conf)::after{content:'Excluir';font:600 14px Inter,sans-serif}
+@media (max-width:600px){.aplCg{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -248,9 +266,9 @@ body.locked .app{display:none}
    <a href="#indicadores" data-v="indicadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Indicadores</a>
    <a href="#contratos" data-v="contratos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg>Comercialização</a>
    <a href="#notas" data-v="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Notas fiscais</a>
-   <a href="#ia" data-v="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9zM5 15l.7 1.5L7 17l-1.3.6L5 19l-.7-1.4L3 17l1.3-.5z"/></svg>IA Agro</a>
    <a href="#banco" data-v="banco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>Banco</a>
    <a href="#marketing" data-v="marketing" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Marketing</a>
+   <a href="#sugestoes" data-v="sugestoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>Sugestões</a>
    <a href="#fazenda" data-v="fazenda" class="nfaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V10l6-4 6 4v11M15 21h6v-8l-6-3M7 21v-5h4v5"/></svg>Fazenda</a>
    <a href="#" data-v="instalar" data-inst="1" id="navInst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg>Instalar o app</a>
    <a href="#" data-v="atualizar" data-upd="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Atualizar</a>
@@ -289,7 +307,7 @@ dispatchEvent(new Event('fb-ready'));
 </script>
 <script>
 {
-const CULT={Soja:'#7cb342',Milho:'#e8b730','Milho 2ª safra':'#f1c95a',Algodão:'#d7c7ea',Feijão:'#b5733f',Sorgo:'#c9643b',Trigo:'#d8b36a',Arroz:'#9fc7a0',Pastagem:'#4f9a7a',Outra:'#8fa3a8'};
+const CULT={Soja:'#7cb342',Milho:'#e8b730','Milho 2ª safra':'#f1c95a',Algodão:'#d7c7ea',Feijão:'#b5733f',Gergelim:'#a8905a',Sorgo:'#c9643b',Trigo:'#d8b36a',Arroz:'#9fc7a0',Pastagem:'#4f9a7a',Outra:'#8fa3a8'};
 const TIPOS=['Dessecação','Preparo de solo','Plantio','Adubação','Pulverização','Colheita','Outro'];
 const CATS=['Sementes','Fertilizantes','Defensivos','Combustível','Máquinas e serviços','Mão de obra','Arrendamento','Frete e armazenagem','Administrativo','Outros'];
 const TIPO_CAT={'Dessecação':'Defensivos','Tratamento de sementes':'Defensivos','Preparo de solo':'Máquinas e serviços','Plantio':'Sementes','Adubação':'Fertilizantes','Pulverização':'Defensivos','Colheita':'Máquinas e serviços','Outro':'Outros'};
@@ -340,7 +358,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 /* ---------- armazenamento (Firebase) ---------- */
 let MP=null,db=null,assets=null,sampler=null,unsF=[],unsC=[],FBX=null,ME=null,ROLES={},TEAM={membros:[],convites:[],acessos:[]},farmSubs={},farmDocs={},farmSeen={},roleSig='',readyTm=null;
 const COLS=['talhoes','safras','manejos','custos','diesel','chuvas','visitas','extrato','romaneios','receitas','contas','maquinas','insumos','estoque','ia','contratos','notas'];
-const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',ia:'IA Agro',banco:'Banco'};
+const TABS={inicio:'Início',mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',banco:'Banco'};
 const COLTAB={talhoes:'mapa',safras:'safras',manejos:'manejo',custos:'custos',diesel:'diesel',chuvas:'chuva',visitas:'visitas',extrato:'banco',romaneios:'romaneios',receitas:'financeiro',contas:'financeiro',maquinas:'maquinas',insumos:'estoque',estoque:'estoque',ia:'ia',contratos:'contratos',notas:'notas'};
 const role=()=>ROLES[S.fid]||null;
 const isAdmin=()=>role()?.papel==='admin';
@@ -662,100 +680,24 @@ function parseGeo(text,name){
 }
 
 /* ---------- telas ---------- */
-const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,notas:vNotas,ia:vIA,banco:vBanco,fazenda:vFazenda,marketing:vMkt};
-function view(){const h=location.hash.slice(1);if(h==='marketing')return isMkt()?h:'inicio';const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
+const VIEWS={inicio:vInicio,mapa:vMapa,safras:vSafras,manejo:vManejo,custos:vCustos,financeiro:vFin,diesel:vDiesel,maquinas:vMaq,aplicacoes:vApl,estoque:vEst,chuva:vChuva,visitas:vVisitas,romaneios:vRom,indicadores:vInd,contratos:vCom,notas:vNotas,banco:vBanco,fazenda:vFazenda,marketing:vMkt,sugestoes:vSug};
+function view(){const h=location.hash.slice(1);if(h==='marketing')return isMkt()?h:'inicio';if(h==='sugestoes')return h;const v=VIEWS[h]?h:'inicio';if(v==='fazenda'||!S.fid||(can(v)&&!tabOff(v)))return v;return Object.keys(TABS).find(t=>can(t)&&!tabOff(t))||'fazenda'}
 function render(){
  if(!S.ready)return;
- const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=a.dataset.v==='marketing'?!isMkt():!(a.dataset.v==='fazenda'||a.dataset.v==='atualizar'||a.dataset.v==='instalar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
+ const v=view();document.querySelectorAll('#nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.hidden=a.dataset.v==='marketing'?!isMkt():!(a.dataset.v==='fazenda'||a.dataset.v==='sugestoes'||a.dataset.v==='atualizar'||a.dataset.v==='instalar'||!S.fid||(can(a.dataset.v)&&!tabOff(a.dataset.v)))});
  document.body.className=(document.body.classList.contains('locked')?'locked ':'')+(S.fid?Object.keys(TABS).filter(t=>!can(t)).map(t=>'no-'+t).concat(Object.keys(MENU_TABS).filter(tabOff).map(t=>'off-'+t)).join(' '):'');
  const sf=$('#selFarm'),ss=$('#selSafra');
  sf.innerHTML=S.farms.map(f=>`<option value="${esc(f.id)}"${f.id===S.fid?' selected':''}>${esc(f.nome)}</option>`).join('')||'<option>—</option>';
  ss.innerHTML=sortedSafras().map(s=>`<option value="${esc(s.id)}"${s.id===S.sid?' selected':''}>${esc(s.nome)}</option>`).join('')+`<option value=""${!S.sid?' selected':''}>Todas as safras</option>`;
  $('#top').style.display=S.farms.length?'':'none';
  if(S.fid)assWatch();
- main.innerHTML=v==='marketing'?vMkt():S.farms.length?assBanner()+VIEWS[v]():vBoasVindas();
+ main.innerHTML=v==='marketing'?vMkt():v==='sugestoes'?vSug():S.farms.length?assBanner()+VIEWS[v]():vBoasVindas();
  mountMap();
 }
 function vBoasVindas(){return `<div class="card" style="max-width:620px;margin:4vh auto"><h1>Vamos começar pela sua fazenda</h1><p class="mut">Cadastre a fazenda e depois os talhões, a safra e as operações. Tudo fica salvo e abre no PC e no celular.</p>
  <div class="banner">Foi convidado para trabalhar numa fazenda? Peça para o administrador convidar o e-mail <b>${esc(ME?.email||'')}</b> e toque em <button class="lk" data-act="reconv">procurar convite</button>.</div>
  <form class="form" id="fFarm0"><label>Nome da fazenda<input name="nome" required placeholder="Ex.: Fazenda Santa Luzia"></label><div class="f2"><label>Município / UF<input name="municipio" placeholder="Ex.: Sorriso - MT"></label><label>Área total (ha)<input name="area" inputmode="decimal"></label></div>
  <div class="row"><button class="btn pri">Cadastrar fazenda</button><button type="button" class="btn" data-act="sample">Ver com dados de exemplo</button></div></form></div>`}
-/* ---------- IA Agro ---------- */
-const IA={cid:null,pend:[],busy:false,uso:null,txt:'',ctx:true,ask:null};
-function mdLite(t){const L=esc(String(t||'')).split('\n');let h='',lst=null,tb=null;
- const inl=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,'$1<i>$2</i>');
- const end=()=>{if(lst){h+=`</${lst}>`;lst=null}if(tb){h+='</table>';tb=null}};
- for(const raw of L){const l=raw.trimEnd();let m;
-  if(/^\s*\|.*\|\s*$/.test(l)){if(/^\s*\|[\s:|-]+\|\s*$/.test(l))continue;if(lst){h+=`</${lst}>`;lst=null}if(!tb){h+='<table>';tb=1}h+='<tr>'+l.trim().slice(1,-1).split('|').map(c=>`<td>${inl(c.trim())}</td>`).join('')+'</tr>';continue}
-  if(tb){h+='</table>';tb=null}
-  if(m=l.match(/^#{1,4}\s+(.*)/)){end();h+=`<h4>${inl(m[1])}</h4>`}
-  else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(lst!=='ul'){end();h+='<ul>';lst='ul'}h+=`<li>${inl(m[1])}</li>`}
-  else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(lst!=='ol'){end();h+='<ol>';lst='ol'}h+=`<li>${inl(m[1])}</li>`}
-  else if(!l.trim()){end()}
-  else{end();h+=`<p>${inl(l)}</p>`}}
- end();return h}
-function iaCtx(){const f=farm();const out=[`Fazenda: ${f.nome||''}${f.municipio?' · '+f.municipio:''}${f.area?' · '+fn(num(f.area))+' ha':''}`];
- const sf=S.sid?safra(S.sid):null;
- if(sf){out.push(`Safra aberta: ${sf.nome} · cultura ${sf.cultura||'?'}${sf.meta?' · meta '+fn(num(sf.meta))+' sc/ha':''}`);
-  S.data.talhoes.filter(t=>(sf.talhoes||[]).includes(t.id)).forEach(t=>out.push(`- ${t.nome}: ${fn(num(t.area))} ha${cvOf(sf,t.id)?' · cultivar '+cvOf(sf,t.id):''}`))}
- else out.push('Talhões: '+S.data.talhoes.map(t=>t.nome+' '+fn(num(t.area))+' ha').join('; '));
- const ap=S.data.manejos.filter(m=>(!sf||m.safraId===sf.id)&&m.status!=='planejado'&&(m.produtos||[]).length).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,5);
- if(ap.length)out.push('Últimas aplicações: '+ap.map(m=>`${dt(m.data)} ${m.tipo} (${(m.produtos||[]).map(p=>p.nome).join(', ')})`).join('; '));
- const ch=S.data.chuvas.filter(c=>c.data>=addD(today(),-30));if(ch.length)out.push(`Chuva nos últimos 30 dias: ${fn(sum(ch.map(c=>num(c.mm))),0)} mm`);
- return out.join('\n')}
-async function iaUso(){if(!sampler||IA.usoLoading||!S.fid)return;IA.usoLoading=1;try{const r=await FBX.FN.httpsCallable(FBX.fns,'usoIA')({fid:S.fid});IA.uso={...r.data,fid:S.fid};if(view()==='ia')render()}catch(e){console.warn('usoIA',e.code)}finally{IA.usoLoading=0}}
-function vIA(){
- const cs=[...(S.data.ia||[])].sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));const c=cs.find(x=>x.id===IA.cid)||null;
- if(sampler&&(!IA.uso||IA.uso.fid!==S.fid))iaUso();
- const u=IA.uso&&IA.uso.fid===S.fid?IA.uso:null;const acabou=u&&u.usadas>=u.cota;
- const msgs=(c?.msgs||[]).concat(IA.busy&&IA.busy.cid===(c?.id||null)?[IA.busy.msg]:[]);
- const bub=m=>`<div class="bub ${m.role==='assistant'?'a':'u'}">${(m.fotos||[]).length||m.pdf?`<div class="att">${(m.fotos||[]).map(f=>`<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto enviada"></a>`).join('')}${m.pdf?`<span class="tag">📄 ${esc(m.pdf)}</span>`:''}</div>`:''}${m.role==='assistant'?mdLite(m.texto):`<p>${esc(m.texto||'').replace(/\n/g,'<br>')}</p>`}${m.prev?`<div class="att">${m.prev.map(x=>x.url?`<img src="${x.url}" alt="">`:`<span class="tag">📄 ${esc(x.nome)}</span>`).join('')}</div>`:''}</div>`;
- const quick=[['doenca','Doença ou praga pela foto','Mande fotos da folha, planta ou inseto, de perto e com luz boa.'],['solo','Análise de solo','Mande a foto ou o PDF do laudo e diga a cultura.'],['duvida','Dúvida de manejo','Adubação, aplicação, plantio, colheita, clima…']];
- const comp=`<div class="iaBox">${IA.pend.length?`<div class="iaPrev">${IA.pend.map((x,i)=>`<span>${x.url?`<img src="${x.url}" alt="">`:'📄 '+esc(x.nome)}<button class="btn sm" data-ia="rm" data-i="${i}" aria-label="Tirar">×</button></span>`).join('')}</div>`:''}
-  <textarea id="iaTxt" placeholder="${esc(IA.ask||'Pergunte sobre a lavoura, ou mande fotos e diga o que está vendo…')}" aria-label="Pergunta">${esc(IA.txt)}</textarea>
-  <div class="row" style="justify-content:space-between;margin-top:8px"><div class="row"><label class="btn sm">📷 Fotos<input type="file" id="iaFoto" accept="image/*" multiple hidden></label><label class="btn sm">📄 Laudo (PDF)<input type="file" id="iaPdf" accept="application/pdf,image/*" hidden></label>
-  <label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iaCtx"${IA.ctx?' checked':''}> Usar dados da fazenda</label></div>
-  <button class="btn pri" data-ia="send"${IA.busy||!sampler||acabou?' disabled':''}>${IA.busy?'Pensando…':'Enviar'}</button></div></div>`;
- return `<div class="head"><div><h1>IA Agro</h1><p>Assistente agronômico: doenças e pragas por foto, análise de solo e dúvidas do campo</p></div>${u?`<span class="tag${acabou?' plan':''}">${u.usadas} de ${u.cota} perguntas neste mês</span>`:''}</div>
- ${sampler?'':'<div class="banner">A IA ainda não foi ligada neste app. Assim que a chave for configurada, esta aba passa a responder.</div>'}${acabou?'<div class="banner">A cota de perguntas deste mês acabou. Ela renova no dia 1º.</div>':''}
- <div class="grid iag"><div class="card iaList"><div class="row" style="justify-content:space-between"><h2>Conversas</h2><button class="btn sm" data-ia="nova">+ Nova</button></div>
- <ul class="list">${cs.map(x=>`<li class="clk" data-ia="conv" data-id="${esc(x.id)}" style="${x.id===IA.cid?'background:var(--soft)':''}"><span>${esc(x.titulo||'Conversa')}<small class="mut" style="display:block">${dt(new Date(x.atualizado||x.criado||0).toISOString().slice(0,10))}${x.porNome?' · '+esc(x.porNome):''}</small></span></li>`).join('')||'<li class="mut">Nenhuma conversa ainda.</li>'}</ul></div>
- <div class="card">${c?`<div class="row" style="justify-content:space-between"><h2>${esc(c.titulo||'Conversa')}</h2><button class="btn sm del" data-ia="del" data-id="${esc(c.id)}">Excluir conversa</button></div>`:''}
- ${msgs.length?`<div class="chat">${msgs.map(bub).join('')}${IA.busy&&IA.busy.cid===(c?.id||null)?'<div class="bub a"><span class="mut dots">Analisando</span></div>':''}</div>`:`<div class="iaQuick">${quick.map(([k,t,d])=>`<button data-ia="quick" data-id="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`}
- ${comp}<p class="note">Respostas da IA ajudam a decidir, mas não substituem a visita e a receita de um engenheiro agrônomo. Produtos químicos só com registro para a cultura (AGROFIT).</p></div></div>`;
-}
-const b64=blob=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-async function iaAdd(files,pdf){for(const f of files){if(IA.pend.length>=4){toast('Até 4 arquivos por pergunta');break}
-  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>6e6){toast('PDF grande demais (máx. 6 MB)');continue}IA.pend.push({tipo:'application/pdf',blob:f,nome:f.name||'laudo.pdf'})}
-  else{const b=await shrink(f);IA.pend.push({tipo:'image/jpeg',blob:b,url:URL.createObjectURL(b),nome:f.name||'foto.jpg'})}}
- if(pdf&&!IA.txt)IA.txt='Interprete esta análise de solo para '+(safra(S.sid)?.cultura||'soja')+' e recomende calagem e adubação.';render()}
-async function iaSend(){
- if(IA.busy)return;const txt=IA.txt.trim();if(!txt&&!IA.pend.length){toast('Escreva a pergunta ou mande uma foto');return}
- const c=(S.data.ia||[]).find(x=>x.id===IA.cid)||null;const pend=IA.pend.slice();
- IA.busy={cid:c?.id||null,msg:{role:'user',texto:txt||'(foto)',prev:pend.map(x=>({url:x.url,nome:x.nome}))}};render();
- try{const anexos=[];for(const x of pend)anexos.push({tipo:x.tipo,dados:await b64(x.blob)});
-  const hist=(c?.msgs||[]).map(m=>({role:m.role,texto:m.texto}));
-  const r=await FBX.FN.httpsCallable(FBX.fns,'perguntarIA',{timeout:300000})({fid:S.fid,pergunta:txt,anexos,historico:hist,contexto:IA.ctx?iaCtx():''});
-  const fotos=[];let pdf='';for(const x of pend){try{const up=await assets.upload(x.blob,{type:x.tipo});if(x.tipo==='application/pdf')pdf=x.nome;else fotos.push(up.id)}catch(e){console.warn('upload ia',e)}}
-  const now=Date.now();const um={role:'user',texto:txt||'(foto)',fotos,em:now,...(pdf?{pdf}:{})},am={role:'assistant',texto:r.data.resposta||'',em:Date.now()};
-  const doc=c?{...c,msgs:[...(c.msgs||[]),um,am],atualizado:now}:{titulo:(txt||(pdf?'Análise de solo':'Foto analisada')).slice(0,60),por:ME.uid,porNome:ME.displayName||ME.email||'',criado:now,atualizado:now,msgs:[um,am]};
-  IA.pend.forEach(x=>x.url&&URL.revokeObjectURL(x.url));IA.pend=[];IA.txt='';IA.ask=null;
-  if(IA.uso)IA.uso={...IA.uso,usadas:r.data.usadas,cota:r.data.cota};
-  IA.busy=false;IA.cid=await put('ia',doc);
- }catch(e){IA.busy=false;const cd=e.code||'';toast(cd.includes('resource-exhausted')?(e.message||'Cota do mês acabou'):cd.includes('permission')?'Sem acesso à IA nesta fazenda.':cd.includes('not-found')||cd.includes('internal')?'A IA ainda não está publicada no servidor.':cd.includes('deadline')?'A IA demorou demais. Tente de novo.':'A IA não respondeu ('+(e.message||cd)+')')}
- render()}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]');if(!b)return;e.preventDefault();const k=b.dataset.ia,id=b.dataset.id;
- if(k==='send')iaSend();
- else if(k==='nova'){IA.cid=null;IA.ask=null;render()}
- else if(k==='conv'){IA.cid=id;render()}
- else if(k==='rm'){const x=IA.pend.splice(+b.dataset.i,1)[0];if(x?.url)URL.revokeObjectURL(x.url);render()}
- else if(k==='quick'){IA.cid=null;IA.ask={doenca:'Ex.: manchas marrons nas folhas de baixo da soja, apareceu depois da chuva. O que é?',solo:'Ex.: interprete o laudo para soja e recomende calagem e adubação.',duvida:'Ex.: qual a melhor janela de aplicação de fungicida na soja em R1?'}[id];render();
-  if(id==='doenca')document.getElementById('iaFoto')?.click();else if(id==='solo')document.getElementById('iaPdf')?.click();else document.getElementById('iaTxt')?.focus()}
- else if(k==='del'){if(b.dataset.ok){await del('ia',id);IA.cid=null;render()}else{b.dataset.ok=1;b.textContent='Toque de novo para excluir'}}
-});
-document.addEventListener('input',e=>{if(e.target.id==='iaTxt')IA.txt=e.target.value});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='iaFoto'||t.id==='iaPdf'){iaAdd([...t.files],t.id==='iaPdf');t.value=''}else if(t.id==='iaCtx')IA.ctx=t.checked});
-document.addEventListener('keydown',e=>{if(e.target.id==='iaTxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();iaSend()}});
 /* ---------- comercialização: contratos de venda de grãos ---------- */
 const GRAOS=['Soja','Milho','Algodão','Feijão','Gergelim','Sorgo','Trigo','Outro'];
 const scs0=v=>fn(v,0)+' sc';
@@ -888,10 +830,85 @@ function vCustos(){
 }
 
 /* ---------- Notas fiscais (NF-e de venda de grãos e notas recebidas), funções fiscal-* (Notaas) ---------- */
-const NF={fid:null,em:null,st:null,carregando:false,f:'',busy:false};
-const fisc=(n,d,t)=>FBX.FN.httpsCallable(FBX.fns,'fiscal-'+n,{timeout:t||120000})({fid:S.fid,...(d||{})}).then(r=>r.data);
+const NF={fid:null,em:null,st:null,carregando:false,f:'',busy:false,teste:false};
+const fisc=(n,d,t)=>NF.teste?fiscTeste(n,d||{}):FBX.FN.httpsCallable(FBX.fns,'fiscal-'+n,{timeout:t||120000})({fid:S.fid,...(d||{})}).then(r=>r.data);
 const fiscErr=e=>{const c=e&&e.code||'';return c==='functions/not-found'||c==='functions/unavailable'||(c==='functions/internal'&&/not.?found|internal/i.test(e.message||''))?'O serviço de notas fiscais ainda não foi ligado no servidor.':(e&&e.message)||'Não deu certo'};
 const soD=s=>String(s||'').replace(/\D/g,'');
+/* Modo teste (pedido do Danilo, 17/12/2026): enquanto o serviço fiscal não está ligado no servidor, a aba funciona de mentira
+   para ver a aparência e as funções. Nada vai para a SEFAZ; as notas ficam marcadas "teste" e o emitente fica só neste aparelho. */
+const nfTK=()=>'nfTeste:'+S.fid;
+const nfTEm=()=>{try{return JSON.parse(localStorage.getItem(nfTK())||'null')}catch(e){return null}};
+const nfTSave=e=>localStorage.setItem(nfTK(),JSON.stringify(e));
+function chaveTeste(em,serie,numero){const d=new Date();const b='51'+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+soD(em.cpfCnpj).padStart(14,'0')+'55'+String(serie).padStart(3,'0')+String(numero).padStart(9,'0')+'1'+String(Math.floor(Math.random()*1e8)).padStart(8,'0');
+ let s=0,w=2;for(let i=b.length-1;i>=0;i--){s+=+b[i]*w;w=w===9?2:w+1}const r=s%11;return b+(r<2?0:11-r)}
+const xmlEsc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function xmlTeste(n){const it=(n.itens||[]).map((i,k)=>`<det nItem="${k+1}"><prod><cProd>${xmlEsc(i.ncm)}</cProd><xProd>${xmlEsc(i.descricao)}</xProd><NCM>${xmlEsc(i.ncm)}</NCM><CFOP>${xmlEsc(i.cfop)}</CFOP><uCom>${xmlEsc(i.unid)}</uCom><qCom>${num(i.qtd)}</qCom><vUnCom>${num(i.vUnit)}</vUnCom><vProd>${num(i.valor).toFixed(2)}</vProd></prod></det>`).join('');
+ const dc=d=>soD(d).length===14?`<CNPJ>${soD(d)}</CNPJ>`:`<CPF>${soD(d)}</CPF>`;
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<!-- NOTA DE TESTE GERADA PELO AGROSAFRAPRO: SEM VALOR FISCAL -->\n<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe${n.chave}" versao="4.00"><ide><natOp>${xmlEsc(n.natOp)}</natOp><mod>55</mod><serie>${xmlEsc(n.serie)}</serie><nNF>${xmlEsc(n.numero)}</nNF><dhEmi>${xmlEsc(n.data)}</dhEmi><tpNF>${n.tipo==='saida'?1:0}</tpNF><tpAmb>2</tpAmb></ide><emit>${dc(n.emit&&n.emit.doc)}<xNome>${xmlEsc(n.emit&&n.emit.nome)}</xNome></emit><dest>${dc(n.dest&&n.dest.doc)}<xNome>${xmlEsc(n.dest&&n.dest.nome)}</xNome></dest>${it}<total><ICMSTot><vNF>${num(n.valor).toFixed(2)}</vNF></ICMSTot></total>${n.infCpl?`<infAdic><infCpl>${xmlEsc(n.infCpl)}</infCpl></infAdic>`:''}</infNFe></NFe><protNFe versao="4.00"><infProt><chNFe>${n.chave}</chNFe><nProt>${xmlEsc(n.protocolo)}</nProt><cStat>100</cStat></infProt></protNFe></nfeProc>`}
+// DANFE simplificado da nota de teste, numa janela para ver e imprimir
+const brl2=v=>'R$ '+fn(v,2);
+function danfeTeste(n){
+ const em=nfTEm()||{},sai=n.tipo==='saida',e=sai?{nome:em.nome,doc:em.cpfCnpj,ie:em.ie,end:em.end||{}}:{...(n.emit||{}),end:{}},d=n.dest||{},p=n.pedido||{},pd=p.dest||{},fr=p.frete||{};
+ const ch=String(n.chave||'').replace(/(\d{4})/g,'$1 ').trim();
+ const cel=(t,v,st)=>`<td style="${st||''}"><small>${t}</small><div>${v==null||v===''?'&nbsp;':esc(String(v))}</div></td>`;
+ const html=(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>DANFE ${esc(n.numero)} (teste)</title><style>
+ body{font:12px Arial,sans-serif;margin:16px;color:#000;position:relative}table{width:100%;border-collapse:collapse;margin-bottom:6px}td,th{border:1px solid #000;padding:3px 5px;vertical-align:top}small{font-size:9px;text-transform:uppercase;color:#333}td div{font-size:12px;font-weight:600;min-height:14px}
+ h3{font-size:11px;margin:8px 0 2px;text-transform:uppercase}.marca{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:44px;font-weight:700;color:rgba(200,0,0,.18);transform:rotate(-24deg);pointer-events:none}
+ .bt{margin-bottom:10px}@media print{.bt{display:none}}th{font-size:9px;text-transform:uppercase;background:#eee}td.n{text-align:right}</style></head><body>
+ <div class="bt"><button onclick="print()">Imprimir / salvar PDF</button></div>
+ <div class="marca">SEM VALOR FISCAL<br>NOTA DE TESTE</div>
+ <table><tr><td style="width:45%"><div style="font-size:15px">${esc(e.nome||'')}</div><small>${esc([e.end.xLgr,e.end.nro,e.end.xBairro].filter(Boolean).join(', '))}<br>${esc([e.end.xMun,e.end.UF].filter(Boolean).join(' - '))} ${esc(e.end.CEP||'')}</small></td>
+ <td style="width:20%;text-align:center"><div style="font-size:18px">DANFE</div><small>Documento auxiliar da nota fiscal eletrônica</small><div>${sai?'1 - SAÍDA':'0 - ENTRADA'}</div><div>Nº ${esc(n.numero||'')}<br>Série ${esc(n.serie||'')}</div></td>
+ <td><small>Chave de acesso</small><div style="font-family:monospace;font-size:12px">${esc(ch)}</div><small>Consulta em www.nfe.fazenda.gov.br/portal</small><div>Protocolo: ${esc(n.protocolo||'—')}</div></td></tr></table>
+ <table><tr>${cel('Natureza da operação',n.natOp,'width:60%')}${cel('Inscrição estadual',e.ie)}${cel('CPF/CNPJ',docFmt(e.doc))}</tr></table>
+ <h3>Destinatário / remetente</h3><table><tr>${cel('Nome / razão social',d.nome,'width:55%')}${cel('CPF/CNPJ',docFmt(d.doc))}${cel('Data de emissão',dt(n.data))}</tr>
+ <tr>${cel('Endereço',[pd.end&&pd.end.xLgr,pd.end&&pd.end.nro].filter(Boolean).join(', '))}${cel('Município / UF',[pd.end&&pd.end.xMun,d.uf||pd.end&&pd.end.UF].filter(Boolean).join(' - '))}${cel('Inscrição estadual',pd.ie||'')}</tr></table>
+ ${(n.dups||[]).length?`<h3>Fatura / duplicatas</h3><table><tr>${n.dups.map(x=>cel('Nº '+x.n,dt(x.venc)+' · '+brl2(num(x.valor)))).join('')}</tr></table>`:''}
+ <h3>Cálculo do imposto</h3><table><tr>${cel('Base ICMS','0,00')}${cel('Valor ICMS','0,00')}${cel('Valor dos produtos',brl2(num(n.valor)))}${cel('Valor total da nota',brl2(num(n.valor)))}</tr></table>
+ <h3>Transportador / volumes</h3><table><tr>${cel('Frete',{0:'0 - Remetente (CIF)',1:'1 - Destinatário (FOB)',2:'2 - Terceiros',9:'9 - Sem frete'}[fr.mod??9]||'')}${cel('Placa',String(fr.placa||'').toUpperCase())}${cel('Espécie','GRANEL')}${cel('Peso líquido (kg)',fn(num((n.itens||[])[0]&&n.itens[0].qtd),0))}</tr></table>
+ <h3>Dados dos produtos</h3><table><tr><th>Descrição</th><th>NCM</th><th>CST</th><th>CFOP</th><th>Un.</th><th>Qtd.</th><th>V. unit.</th><th>V. total</th></tr>
+ ${(n.itens||[]).map(i=>`<tr><td>${esc(i.descricao)}</td><td>${esc(i.ncm||'')}</td><td>${esc((p.item&&p.item.cst)?'0'+p.item.cst:'')}</td><td>${esc(i.cfop||'')}</td><td>${esc(i.unid||'')}</td><td class="n">${fn(num(i.qtd),num(i.qtd)%1?2:0)}</td><td class="n">${fn(num(i.vUnit),4)}</td><td class="n">${brl2(num(i.valor))}</td></tr>`).join('')}</table>
+ <h3>Dados adicionais</h3><table><tr><td style="height:60px"><small>Informações complementares</small><div style="font-weight:400">${esc(n.infCpl||'')}<br>NOTA EMITIDA EM AMBIENTE DE TESTE (SIMULAÇÃO DO AGROSAFRAPRO) - SEM VALOR FISCAL</div></td></tr></table>
+ </body></html>`);
+ // abre numa aba nova (a função open() do app é a da janelinha, por isso o link)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)}
+const espT=ms=>new Promise(r=>setTimeout(r,ms));
+async function fiscTeste(n,d){const em=nfTEm();const nota=id=>S.data.notas.find(x=>x.id===id);
+ if(n==='configurar'){const e=d.emitente||{},doc=soD(e.cpfCnpj);
+  if(![11,14].includes(doc.length))throw new Error('CPF ou CNPJ do emitente inválido.');if(!soD(e.ie))throw new Error('Informe a inscrição estadual de produtor rural.');
+  if(soD(e.end&&e.end.cMun).length!==7)throw new Error('Preencha o CEP do endereço da fazenda (para achar o município).');
+  let serie=Math.floor(num(e.serie));if(doc.length===11&&!(serie>=920&&serie<=969))serie=920;if(doc.length===14&&!(serie>=1&&serie<=889))serie=1;
+  await espT(500);nfTSave({...(em||{}),...e,cpfCnpj:doc,serie,ambiente:'homologacao',prox:(em&&em.cpfCnpj===doc&&em.prox)||1,atualizado:Date.now()});return {ok:true,serie}}
+ if(!em)throw new Error('Cadastre primeiro os dados do emitente.');
+ if(n==='certificado'){await espT(700);const c={validade:new Date(Date.now()+365*864e5).toISOString(),nome:String(em.nome||'').toUpperCase()+' (TESTE)'};nfTSave({...em,cert:c});return c}
+ if(n==='emitir'){const p=d.pedido||{},it=p.item||{},kg=num(it.kg),pr=num(it.precoSaca);if(!(kg>0)||!(pr>0))throw new Error('Informe o peso e o preço.');
+  const velha=d.notaId?nota(d.notaId):null;await espT(1500);
+  const numero=velha&&velha.numero?num(velha.numero):(em.prox||1),valor=Math.round(kg*pr/60*100)/100,ufE=(em.end&&em.end.UF)||'MT',de=(p.dest&&p.dest.end)||{};
+  const base={id:d.notaId||uid(),teste:true,tipo:'saida',origem:'emitida',ambiente:'homologacao',numero:String(numero),serie:String(em.serie||920),data:today(),natOp:p.natOp||'',valor,
+   dest:{doc:soD(p.dest&&p.dest.doc),nome:(p.dest&&p.dest.nome)||'',uf:de.UF||''},emit:{doc:em.cpfCnpj,nome:em.nome},
+   itens:[{descricao:it.descricao||({Soja:'SOJA EM GRAOS',Milho:'MILHO EM GRAOS'}[it.grao]||String(it.grao||'').toUpperCase()+' EM GRAOS'),ncm:it.ncm||NCM_GRAO[it.grao]||'',cfop:it.cfop,unid:'KG',qtd:kg,vUnit:Math.round(pr/60*1e6)/1e6,valor}],
+   grao:it.grao||'',sacas:Math.round(kg/60*100)/100,precoSaca:pr,contratoId:p.contratoId||'',safraId:p.safraId||'',pedido:p,infCpl:p.infCpl||'',
+   dups:p.pagamento&&p.pagamento.venc>today()&&!/(905|501|949)$/.test(it.cfop||'')?[{n:'001',venc:p.pagamento.venc,valor}]:[],
+   criado:velha?velha.criado:Date.now(),por:ME.email||''};
+  let erro='';
+  if(num(p.dest&&p.dest.indIEDest)===1&&!soD(p.dest&&p.dest.ie))erro='Rejeição 233: IE do destinatário não informada (simulação)';
+  else if((de.UF&&de.UF!==ufE?'6':'5')!==String(it.cfop||'')[0])erro='Rejeição 518: CFOP de entrada para NF-e de saída ou CFOP incompatível com o destino (simulação)';
+  const r=erro?{...base,status:'rejeitada',motivo:erro,nuvemId:'',chave:''}:{...base,status:'autorizada',motivo:'Autorizado o uso da NF-e (simulação)',nuvemId:'teste',chave:chaveTeste(em,em.serie||920,numero),protocolo:'1512600'+String(Math.floor(Math.random()*1e8)).padStart(8,'0')};
+  await put('notas',r);if(!(velha&&velha.numero))nfTSave({...em,prox:numero+1});return {id:r.id,status:r.status,numero}}
+ if(n==='atualizar'){const x=nota(d.id);return {status:x?x.status:'erro'}}
+ if(n==='cancelar'){const x=nota(d.id);await espT(1200);await put('notas',{...x,status:'cancelada',cancelada:{em:Date.now(),motivo:d.justificativa}});return {ok:true}}
+ if(n==='arquivo'){const x=nota(d.id);return {nome:`NFe-${x.numero||x.chave}-teste.xml`,tipo:'application/xml',base64:btoa(unescape(encodeURIComponent(xmlTeste(x))))}}
+ if(n==='manifestar'){const x=nota(d.id);await espT(800);await put('notas',{...x,manifestacao:{tipo:d.tipo,status:'registrado (teste)',em:Date.now()}});return {ok:true}}
+ if(n==='buscar'){await espT(1500);const doc=soD(em.cpfCnpj),hoje=today(),mes=hoje.slice(0,8);let novas=0;
+  const amostras=[
+   {emit:{doc:'11222333000181',nome:'REVENDA AGRICOLA EXEMPLO LTDA (TESTE)',ie:'131234567',uf:'MT',mun:'Sorriso'},numero:'10233',serie:'1',natOp:'Venda de mercadoria',valor:48600,status:'completa',
+    itens:[{codigo:'F1',descricao:'FERTILIZANTE NPK 04-14-08',ncm:'31052000',cfop:'5102',unid:'T',qtd:18,vUnit:2700,valor:48600}],dups:[{n:'001',venc:mes+'28',valor:24300},{n:'002',venc:'2027-03-28',valor:24300}],infCpl:'Pedido 5521'},
+   {emit:{doc:'44555666000177',nome:'POSTO DIESEL EXEMPLO LTDA (TESTE)',ie:'138765432',uf:'MT',mun:'Nova Ubiratã'},numero:'88412',serie:'2',natOp:'Venda de combustível',valor:15900,status:'resumo',itens:[],dups:[]}];
+  for(const a of amostras){const chave=chaveTeste({cpfCnpj:a.emit.doc},a.serie,a.numero);
+   if(S.data.notas.some(x=>x.teste&&x.origem==='sefaz'&&x.numero===a.numero))continue;
+   await put('notas',{id:chave,...a,chave,teste:true,tipo:'entrada',origem:'sefaz',ambiente:'homologacao',data:hoje,dest:{doc,nome:em.nome},nuvemDocId:'teste',protocolo:'1512600000'+a.numero,criado:Date.now()});novas++}
+  nfTSave({...em,buscado:Date.now()});return {novas,completas:0,canceladas:0}}
+ throw new Error('Função não disponível no modo teste.')}
 const docFmt=s=>{const d=soD(s);return d.length===14?d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):String(s||'')};
 const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 const NCM_GRAO={Soja:'12019000',Milho:'10059010','Algodão':'52010020','Feijão':'07133399',Gergelim:'12074090',Sorgo:'10079000',Trigo:'10019900'};
@@ -904,10 +921,11 @@ const OPS=[
  {k:'arm',t:'Remessa para armazém (depósito)',natOp:'Remessa para depósito fechado ou armazém geral',cfop:'5905',cst:'50'},
  {k:'outra',t:'Outra (preencho tudo)',natOp:'',cfop:'',cst:'90'}];
 const NSTAT={autorizada:['Autorizada',''],processando:['Processando','plan'],rejeitada:['Rejeitada','warn'],erro:['Erro','warn'],denegada:['Denegada','warn'],cancelada:['Cancelada','warn'],resumo:['Só o resumo','plan'],completa:['Recebida',''],importada:['Importada','']};
-const nTag=n=>{const s=NSTAT[n.status]||[n.status||'—',''];return `<span class="tag ${s[1]}">${esc(s[0])}</span>${n.ambiente==='homologacao'?' <span class="tag plan">teste</span>':''}`};
+const nTag=n=>{const s=NSTAT[n.status]||[n.status||'—',''];return `<span class="tag ${s[1]}">${esc(s[0])}</span>${n.teste?' <span class="tag plan">simulação</span>':n.ambiente==='homologacao'?' <span class="tag plan">teste</span>':''}`};
 async function nfLoad(force){if(!S.fid||(!force&&NF.fid===S.fid)||NF.carregando)return;NF.carregando=true;NF.fid=S.fid;
  try{const d=await FBX.F.getDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'fiscal','emitente'));NF.em=d.exists()?d.data():null}catch(e){NF.em=null}
- try{NF.st=await fisc('status',{},30000)}catch(e){NF.st={erro:fiscErr(e)}}
+ NF.teste=false;try{NF.st=await fisc('status',{},30000)}catch(e){NF.st={erro:fiscErr(e)}}
+ if(NF.st.erro||!NF.st.ligado){const t=nfTEm();NF.teste=true;NF.em=t;NF.st={ligado:true,teste:true,emitente:!!t,cert:t&&t.cert||null}}
  NF.carregando=false;if(view()==='notas')render()}
 const nfLancada=n=>S.data.custos.some(c=>c.notaId===n.id)||S.data.estoque.some(c=>c.notaId===n.id)||n.lancada;
 function vNotas(){
@@ -924,7 +942,9 @@ function vNotas(){
  else if(st.erro||!st.ligado)aviso=`<div class="banner"><b>Emissão e busca automática ainda desligadas.</b> ${esc(st.erro&&st.ligado!==false?st.erro:'Falta ligar a conta do serviço fiscal no servidor.')} Enquanto isso, dá para <b>importar o XML</b> das notas que chegam por e-mail.</div>`;
  else if(!st.emitente)aviso=`<div class="banner"><b>Falta cadastrar o emitente.</b> ${isAdmin()?'Preencha CPF, inscrição estadual e endereço da fazenda e envie o certificado digital A1.':'Peça ao administrador da fazenda para cadastrar os dados do emitente.'} ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Dados do emitente</button>':''}</div>`;
  else if(!st.cert)aviso=`<div class="banner"><b>Falta o certificado digital A1.</b> ${isAdmin()?'<button class="btn sm pri" data-act="nfEm">Enviar certificado</button>':'Peça ao administrador da fazenda.'}</div>`;
+ else if(st.teste)aviso='';
  else if(em&&em.ambiente!=='producao')aviso=`<div class="banner">Modo de <b>teste</b> (homologação): as notas não têm valor fiscal. Quando estiver tudo certo, mude para produção em ${isAdmin()?'<button class="lk" data-act="nfEm">Dados do emitente</button>':'Dados do emitente'}.</div>`;
+ if(st&&st.teste)aviso=`<div class="banner"><b>Modo teste (simulação).</b> O serviço fiscal ainda não está ligado, então as notas aqui são de mentira, só para ver a aparência e as funções. Nada vai para a SEFAZ. ${S.data.notas.some(n=>n.teste)?'<button class="btn sm" data-act="nfLimpar">Apagar notas de teste</button>':''}</div>`+aviso;
  const venc=st&&st.cert&&st.cert.validade?Math.round((Date.parse(st.cert.validade)-Date.now())/864e5):null;
  if(venc!=null&&venc<30)aviso+=`<div class="banner">${venc<0?'O certificado digital venceu':'O certificado digital vence em '+venc+' dias'}. Renove e envie o novo em Dados do emitente.</div>`;
  return `<div class="head"><div><h1>Notas fiscais</h1><p>Notas de venda de grãos e notas recebidas (compras)</p></div><div class="row"><button class="btn" data-act="nfXml">Importar XML</button>${pronto?'<button class="btn" data-act="nfBuscar">Buscar notas na SEFAZ</button>':''}<button class="btn pri" data-act="nfEmitir">+ Emitir nota de venda</button></div></div>
@@ -968,6 +988,7 @@ function fNota(id){const n=S.data.notas.find(x=>x.id===id);if(!n)return;const sa
  open(`<h2>${sai?'Nota de venda':'Nota recebida'} ${n.numero?'nº '+esc(n.numero):''}</h2><p class="mut">${dt(n.data)} · ${nTag(n)}${n.chave?'<br><span style="font-size:12px;word-break:break-all">Chave '+esc(n.chave)+'</span>':''}</p>
  ${n.motivo&&n.status!=='autorizada'?`<div class="banner" style="margin-top:8px">${esc(n.motivo)}</div>`:''}
  <ul class="list"><li><span>${sai?'Comprador':'Fornecedor'}</span><span><b>${esc(quem&&quem.nome||'')}</b> ${esc(docFmt(quem&&quem.doc))}</span></li>${n.natOp?`<li><span>Natureza</span><span>${esc(n.natOp)}</span></li>`:''}<li><span>Valor</span><span class="num"><b>${brl(num(n.valor))}</b></span></li>${(n.dups||[]).length?`<li><span>Vencimentos</span><span>${n.dups.map(d=>dt(d.venc)+' '+brl(d.valor)).join(' · ')}</span></li>`:''}${n.contratoId?`<li><span>Contrato</span><span>${esc((S.data.contratos.find(c=>c.id===n.contratoId)||{}).comprador||'(excluído)')}</span></li>`:''}</ul>
+ ${n.teste?'<p class="note">Nota de teste (simulação): não existe na SEFAZ.</p>':''}
  ${n.status==='resumo'?'<p class="note">A SEFAZ mandou só o resumo. O app já deu ciência da nota e os produtos chegam na próxima busca (até 4 horas).</p>':''}
  ${it.length?tbl([['Produto'],['NCM'],['Qtd.',1],['Valor',1],['']],it):''}
  ${!sai&&lan?`<p class="note">Lançada: ${cts.length?cts.length+' lançamento'+(cts.length>1?'s':'')+' no Financeiro':''}${cts.length&&ests.length?' e ':''}${ests.length?ests.length+' entrada'+(ests.length>1?'s':'')+' no Estoque':''}${n.lancada&&!cts.length&&!ests.length?'marcada como lançada':''}.</p>`:''}
@@ -981,12 +1002,13 @@ function fNota(id){const n=S.data.notas.find(x=>x.id===id);if(!n)return;const sa
  ${!sai&&n.status!=='resumo'&&n.status!=='cancelada'&&can('financeiro')?'<button class="btn sm pri" data-n2="fin">Lançar no Financeiro</button>':''}
  ${!sai&&!lan&&n.status!=='cancelada'?'<button class="btn sm" data-n2="marcar">Já lancei por fora</button>':''}
  ${!sai&&n.origem==='sefaz'&&n.status!=='cancelada'?'<button class="btn sm" data-n2="conf">Confirmar operação</button><button class="btn sm" data-n2="desc">Não reconheço</button>':''}
- ${n.origem==='xml'||(['rejeitada','erro'].includes(n.status))?'<button class="btn sm del" data-n2="excluir">Excluir</button>':''}</div>
+ ${n.teste||n.origem==='xml'||(['rejeitada','erro'].includes(n.status))?'<button class="btn sm del" data-n2="excluir">Excluir</button>':''}</div>
  ${n.manifestacao?`<p class="note">Manifestação: ${esc({confirmacao:'operação confirmada',desconhecimento:'operação desconhecida',nao_realizada:'operação não realizada',ciencia:'ciência'}[n.manifestacao.tipo]||n.manifestacao.tipo)} (${esc(n.manifestacao.status||'')}).</p>`:''}
  <div class="foot"><div></div><button class="btn" data-close>Fechar</button></div>`,sh=>{sh.querySelector('[data-close]').onclick=close;
  sh.addEventListener('click',async e=>{const b=e.target.closest('[data-n2]');if(!b)return;const k=b.dataset.n2;
   const busy=async(f)=>{b.disabled=true;try{await f()}catch(err){toast(fiscErr(err))}finally{b.disabled=false}};
-  if(k==='pdf'||k==='xml')busy(async()=>{const r=await fisc('arquivo',{id:n.id,tipo:k});baixarB64(r.nome,r.tipo,r.base64);toast('Baixado: '+r.nome)});
+  if(k==='pdf'&&n.teste)danfeTeste(n);
+  else if(k==='pdf'||k==='xml')busy(async()=>{const r=await fisc('arquivo',{id:n.id,tipo:k});baixarB64(r.nome,r.tipo,r.base64);toast('Baixado: '+r.nome)});
   else if(k==='xmlLocal')baixarB64(`NFe-${n.numero||n.chave}.xml`,'application/xml',btoa(unescape(encodeURIComponent(n.xml))));
   else if(k==='atu')busy(async()=>{const r=await fisc('atualizar',{id:n.id});toast(NSTAT[r.status]?.[0]||r.status);close();fNota(n.id)});
   else if(k==='corrigir'){close();fEmitir(null,n.pedido,n.id)}
@@ -1024,9 +1046,9 @@ function fEmitente(){if(!isAdmin()){toast('Só o administrador da fazenda.');ret
  ${foot()}</form>
  <div class="card" style="margin-top:14px"><h2>Certificado digital A1</h2><p class="mut">${st.cert?`Enviado: ${esc(st.cert.nome||'')}, válido até ${esc(dt((st.cert.validade||'').slice(0,10)))}.`:'Ainda não enviado. Precisa ser A1 (arquivo .pfx ou .p12) do mesmo CPF/CNPJ do emitente.'}</p>
  <form id="fCert" class="form"><div class="f2"><label>Arquivo .pfx<input type="file" name="pfx" accept=".pfx,.p12,application/x-pkcs12"></label><label>Senha do certificado<input type="password" name="senha" autocomplete="off"></label></div><button class="btn">Enviar certificado</button>
- <p class="note">O arquivo e a senha vão direto para o serviço fiscal (Notaas), que assina as notas. Eles não ficam guardados no AgroSafra. Salve os dados acima antes de enviar o certificado.</p></form></div>`,sh=>{const f=sh.querySelector('form');endWire(f,'e');
+ <p class="note">${NF.teste?'Modo teste: o arquivo e a senha não saem do aparelho e não são conferidos. Pode escolher qualquer arquivo para ver como funciona.':'O arquivo e a senha vão direto para o serviço fiscal (Notaas), que assina as notas. Eles não ficam guardados no AgroSafra. Salve os dados acima antes de enviar o certificado.'}</p></form></div>`,sh=>{const f=sh.querySelector('form');endWire(f,'e');
  wire(sh,async fd=>{const em={cpfCnpj:soD(fd.get('cpfCnpj')),ie:soD(fd.get('ie')),nome:String(fd.get('nome')).trim(),email:String(fd.get('email')).trim(),fone:soD(fd.get('fone')),end:endGet(fd,'e'),ambiente:fd.get('ambiente'),serie:num(fd.get('serie'))||0};
-  toast('Salvando no serviço fiscal…');try{await fisc('configurar',{emitente:em})}catch(err){toast(fiscErr(err));throw err}await nfLoad(true)});
+  toast(NF.teste?'Salvando (modo teste)…':'Salvando no serviço fiscal…');try{await fisc('configurar',{emitente:em})}catch(err){toast(fiscErr(err));throw err}await nfLoad(true)});
  const fc=sh.querySelector('#fCert');fc.onsubmit=async ev=>{ev.preventDefault();const fl=fc.pfx.files[0];if(!fl){toast('Escolha o arquivo .pfx');return}if(!fc.senha.value){toast('Digite a senha do certificado');return}
   const b=fc.querySelector('button');b.disabled=true;b.textContent='Enviando…';
   try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(fl)});
@@ -1037,7 +1059,7 @@ function fEmitir(contratoId,pre,notaId){
  const em=NF.em||{},ufE=(em.end&&em.end.UF)||'MT';const p=pre||{};const d=p.dest||{},it=p.item||{},fr=p.frete||{},pg=p.pagamento||{};
  const cs=[...S.data.contratos].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
  const c0=S.data.contratos.find(c=>c.id===(contratoId||p.contratoId));
- open(`<h2>${notaId?'Corrigir e reenviar nota':'Emitir nota de venda'}</h2>${em.ambiente!=='producao'?'<div class="banner">Modo de teste: a nota não tem valor fiscal.</div>':''}<form class="form">
+ open(`<h2>${notaId?'Corrigir e reenviar nota':'Emitir nota de venda'}</h2>${NF.teste?'<div class="banner"><b>Modo teste (simulação):</b> nada vai para a SEFAZ e o contrato não é alterado.</div>':em.ambiente!=='producao'?'<div class="banner">Modo de teste: a nota não tem valor fiscal.</div>':''}<form class="form">
  <label>Contrato de venda<select name="contratoId"><option value="">Sem contrato</option>${cs.map(c=>`<option value="${esc(c.id)}"${c===c0?' selected':''}>${esc(c.comprador||'')} · ${scs0(num(c.sacas))} ${esc(c.grao||'')}${c.numero?' · nº '+esc(c.numero):''}</option>`).join('')}</select></label>
  <label>Operação<select name="op">${OPS.map(o=>`<option value="${o.k}"${o.k===(p.op||'vmt')?' selected':''}>${o.t}</option>`).join('')}</select></label>
  <b style="font-size:14px">Comprador / destinatário</b>
@@ -1066,7 +1088,7 @@ function fEmitir(contratoId,pre,notaId){
   const upd=()=>{const g=f.grao.value;if(!f.ncm.value||Object.values(NCM_GRAO).includes(f.ncm.value))f.ncm.value=NCM_GRAO[g]||'';
    if(f.cfop.value&&f.dUF.value){const want=f.dUF.value===ufE?'5':'6';if(f.cfop.value[0]!==want&&/^[56]/.test(f.cfop.value))f.cfop.value=want+f.cfop.value.slice(1)}
    $$('#lie').hidden=f.dind.value!=='1';const cst=f.cst.value;$$('#lpi').hidden=!['00','20'].includes(cst);$$('#lrb').hidden=cst!=='20';
-   const c=S.data.contratos.find(x=>x.id===f.contratoId.value);$$('#lent').hidden=!c;
+   const c=S.data.contratos.find(x=>x.id===f.contratoId.value);$$('#lent').hidden=!c||NF.teste;
    const kg=num(f.kg.value),pr=num(f.preco.value);$$('#etot').textContent=kg&&pr?`${fn(kg/60,2)} sc × ${brl(pr)} = ${brl(Math.round(kg*pr/60*100)/100)}`:''};
   f.contratoId.addEventListener('change',()=>{const c=S.data.contratos.find(x=>x.id===f.contratoId.value);if(!c)return;if(!f.dnome.value)f.dnome.value=c.comprador||'';if(c.numero&&!f.infCpl.value)f.infCpl.value='Contrato nº '+c.numero;if(c.grao&&GRAOS.includes(c.grao))f.grao.value=c.grao;if(c.preco)f.preco.value=fn(num(c.preco),2);if(c.pagamento)f.venc.value=c.pagamento;
    const prev=S.data.notas.filter(n=>n.contratoId===c.id&&n.pedido).sort((a,b)=>(b.criado||0)-(a.criado||0))[0];if(prev&&!f.ddoc.value){close();fEmitir(c.id,{...prev.pedido,item:{...prev.pedido.item,kg:''}});return}upd()});
@@ -1086,12 +1108,12 @@ function fEmitir(contratoId,pre,notaId){
    if(!pedido.natOp||!pedido.item.cfop){toast('Preencha a natureza e o CFOP (em Natureza, CFOP e ICMS).');f.querySelector('details').open=true;return}
    bt.disabled=true;bt.textContent='Enviando para a SEFAZ…';
    try{const r=await fisc('emitir',{notaId:notaId||'',pedido},180000);
-    if(r.status==='autorizada'&&c&&fd.get('ent'))await put('contratos',{...c,entregas:[...(c.entregas||[]),{data:today(),sc:Math.round(kg/60*100)/100,nf:String(r.numero||'')}]});
-    toast(r.status==='autorizada'?'Nota nº '+r.numero+' autorizada':r.status==='processando'?'Nota enviada, aguardando a SEFAZ':'A SEFAZ não autorizou: veja o motivo');close();setTimeout(()=>fNota(r.id),400)}
+    if(r.status==='autorizada'&&c&&fd.get('ent')&&!NF.teste)await put('contratos',{...c,entregas:[...(c.entregas||[]),{data:today(),sc:Math.round(kg/60*100)/100,nf:String(r.numero||'')}]});
+    toast(r.status==='autorizada'?'Nota nº '+r.numero+' autorizada'+(NF.teste?' (teste)':''):r.status==='processando'?'Nota enviada, aguardando a SEFAZ':'A SEFAZ não autorizou: veja o motivo');close();setTimeout(()=>fNota(r.id),400)}
    catch(err){toast(fiscErr(err));bt.disabled=false;bt.textContent='Enviar para a SEFAZ'}}})}
 
 /* ---------- abas escondidas do menu ---------- */
-const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',ia:'IA Agro',banco:'Banco'};
+const MENU_TABS={mapa:'Mapa',safras:'Safras',manejo:'Manejo',custos:'Custos',financeiro:'Financeiro',diesel:'Diesel',maquinas:'Máquinas',aplicacoes:'Aplicações',estoque:'Estoque',chuva:'Chuva',visitas:'Visitas',romaneios:'Romaneios',indicadores:'Indicadores',contratos:'Comercialização',notas:'Notas fiscais',banco:'Banco'};
 // Pedido do Danilo (07/12/2026): Manejo e Custos saem do menu. Os dados continuam salvos; dá para voltar em Fazenda > Abas do menu.
 const tabOff=t=>t!=='inicio'&&t!=='fazenda'&&(farm().ocultas||['manejo','custos']).includes(t);
 function abasCard(){const off=farm().ocultas||['manejo','custos'];
@@ -1275,7 +1297,7 @@ function vMaq(){
   <span class="mtx"><b>${esc(m.nome)}</b><span class="mut">${esc([m.categoria,[m.marca,m.modelo].filter(Boolean).join(' '),m.ano].filter(Boolean).join(' · '))}</span>
   <span class="row" style="gap:6px;margin-top:4px">${m.situacao&&m.situacao!=='Em uso'?`<span class="tag ${m.situacao==='Vendida'?'':'warn'}">${esc(m.situacao)}</span>`:''}${dz&&dz.n?`<span class="tag">${fn(dz.l,0)} L de diesel</span>`:''}${m.ident?`<span class="mut" style="font-size:13px">${esc(m.ident)}</span>`:''}</span></span></button>`}).join('')}</div>`
  :`<div class="card empty"><h2>${all.length?'Nada neste filtro':'Nenhuma máquina cadastrada'}</h2><p>Cadastre tratores, colheitadeiras, pulverizadores e implementos, com foto de cada um.</p><button class="btn pri" data-act="maq" data-id="" data-t="maquina">+ Máquina</button></div>`}
- <p class="note">O diesel de cada máquina vem da aba Diesel: use no abastecimento o mesmo nome cadastrado aqui.</p>`;
+ <p class="note">O diesel de cada máquina vem da aba Diesel: no abastecimento, escolha a máquina na lista.</p>`;
 }
 function fMaq(id,tipo){
  const m=S.data.maquinas.find(x=>x.id===id)||{tipo:tipo||'maquina',situacao:'Em uso',fotos:[]};
@@ -1370,26 +1392,78 @@ function fEntrada(id,insId,pre){
    await put('estoque',{id,tipo:aj?'ajuste':'compra',data:fd.get('data'),insumoId:iid,qtd:q,preco:pr,valor:aj?0:+(q*pr).toFixed(2),fornecedor:aj?'':fd.get('fornecedor').trim(),nf:aj?'':fd.get('nf').trim(),pago,pagoEm:pago?(e.pagoEm||fd.get('data')):'',venc:pago?'':(fd.get('venc')||fd.get('data')),contaId:money&&!aj?fd.get('contaId'):(e.contaId||''),obs:aj?fd.get('obs'):'',descricao:'Compra de '+(i.nome||'insumo')+' · '+fq(q,i.unid),...(e.notaId?{notaId:e.notaId,notaItem:e.notaItem??0}:{}),criado:e.criado||Date.now()})},()=>del('estoque',id))})}
 
 /* ---------- aplicações de defensivos ---------- */
+const APL_CLS={'Herbicida':'#d9a521','Inseticida':'#c4521d','Fungicida':'#2f7fc1','Dessecação':'#8d6e63','Foliar / nutrição':'#3aa36a','Tratamento de sementes':'#7e57c2','Outro':'#8a978e'};
+const aplCls=m=>APL_CLS[m.classe]?m.classe:m.tipo==='Dessecação'?'Dessecação':m.tipo==='Tratamento de sementes'?'Tratamento de sementes':'Outro';
+const aplHa=m=>sum((m.produtos||[]).map(p=>num(p.dose)*num(p.preco)));
+const aplProd=m=>(m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join(' + ');
+const aplCond=m=>[m.maquina,m.operador,num(m.calda)?'calda '+fn(num(m.calda))+' L/ha':'',num(m.vento)?'vento '+fn(num(m.vento))+' km/h':'',num(m.temp)?fn(num(m.temp))+' °C':'',num(m.umid)?'umidade '+fn(num(m.umid),0)+'%':''].filter(Boolean).join(' · ');
+const diasDe=d=>d?Math.round((Date.parse(today())-Date.parse(d))/864e5):null;
+const haDias=n=>n==null?'':n===0?'hoje':n<0?'em '+(-n)+(n===-1?' dia':' dias'):'há '+n+(n===1?' dia':' dias');
+function aplTals(){const s=safra(S.sid);return S.data.talhoes.filter(t=>!s||(s.talhoes||[]).includes(t.id)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}))}
+// Aplicações de um talhão na safra escolhida: realizadas (mais nova primeiro), planejadas e custo no talhão.
+function aplTal(t){
+ const ms=S.data.manejos.filter(m=>APL_TIPOS.includes(m.tipo)&&(!S.sid||m.safraId===S.sid)&&(m.talhoes||[]).includes(t.id)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ const real=ms.filter(m=>m.status!=='planejado'),plan=ms.filter(m=>m.status==='planejado').sort((a,b)=>(a.data||'').localeCompare(b.data||''));
+ const fr=m=>{const a=sum((m.talhoes||[]).map(i=>num(T(i)?.area)));return a?Math.min(1,manArea(m)/a):1};
+ return {ms,real,plan,cha:sum(real.map(aplHa)),tot:sum(real.map(m=>aplHa(m)*num(t.area)*fr(m))),ult:real[0],prox:plan[0]}}
+function aplPlantio(t){const s=safra(S.sid);if(!s)return null;return S.data.manejos.filter(m=>m.safraId===s.id&&m.tipo==='Plantio'&&m.status!=='planejado'&&(m.talhoes||[]).includes(t.id)).map(m=>m.data).filter(Boolean).sort()[0]||null}
 function vApl(){
  const money=showMoney();const ms=S.data.manejos.filter(m=>APL_TIPOS.includes(m.tipo)&&(!S.sid||m.safraId===S.sid)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
- const f=vApl.f||'';const ls=ms.filter(m=>!f||(f==='planejado'?m.status==='planejado':m.status!=='planejado'));const real=ms.filter(m=>m.status!=='planejado');
- const s=safra(S.sid),area=s?stats(s).area:0,cus=sum(real.map(manIns));
- const chip=(k,t)=>`<button class="btn sm ${f===k?'pri':''}" data-act="aplF" data-id="${k}">${t}</button>`;
- return `<div class="head"><div><h1>Aplicações</h1><p>Defensivos aplicados ${S.sid?'na safra '+esc(s?.nome||''):'em todas as safras'}</p></div><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>
- <div class="kpis"><div class="kpi"><span>Realizadas</span><b>${real.length}</b><small>${fn(sum(real.map(manArea)))} ha aplicados</small></div><div class="kpi"><span>Planejadas</span><b>${ms.length-real.length}</b></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${bk(cus)}</b><small>${area?brl(cus/area)+'/ha da safra':''}</small></div>`:''}<div class="kpi"><span>Última</span><b>${real[0]?dt(real[0].data):'—'}</b><small>${real[0]?esc(tl(real[0].talhoes)):''}</small></div></div>
- <div class="row" style="margin-bottom:12px">${chip('','Todas')}${chip('feito','Realizadas')}${chip('planejado','Planejadas')}</div>
- <div class="card scroll">${ls.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Talhões</th><th>Produtos e doses</th><th>Alvo</th><th class="num">Área</th>${money?'<th class="num">Custo</th>':''}<th>Situação</th><th class="xc"></th></tr></thead><tbody>${ls.map(m=>`<tr class="clk" data-act="aplic" data-id="${esc(m.id)}"><td>${dt(m.data)}</td><td><b>${esc(m.tipo)}</b></td><td>${esc(tl(m.talhoes))}</td><td>${esc((m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join('; '))}</td><td>${esc(m.alvo||'')}</td><td class="num">${fn(manArea(m))} ha</td>${money?`<td class="num">${brl(manIns(m))}</td>`:''}<td><span class="tag ${m.status==='planejado'?'plan':''}">${m.status==='planejado'?'Planejada':'Realizada'}</span></td><td class="xc">${delBtn('manejos',m.id)}</td></tr>`).join('')}</tbody></table>`
- :`<div class="empty"><h2>Nenhuma aplicação</h2><p>Registre cada pulverização com os produtos e doses. O estoque baixa sozinho e o custo vai para a safra.</p><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>`}</div>`;
-}
-function fAplic(id){
- const m=S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id||'',produtos:[{}]};
+ const real=ms.filter(m=>m.status!=='planejado');const s=safra(S.sid),area=s?stats(s).area:0,cus=sum(real.map(manIns));
+ const t=vApl.t&&T(vApl.t);if(vApl.m!=='lista'&&t)return vAplTal(t,money);
+ const modo=`<div class="row" style="margin-bottom:12px"><button class="btn sm ${vApl.m!=='lista'?'pri':''}" data-act="aplM" data-id="">Por talhão</button><button class="btn sm ${vApl.m==='lista'?'pri':''}" data-act="aplM" data-id="lista">Lista de todas</button></div>`;
+ const head=`<div class="head"><div><h1>Aplicações</h1><p>${vApl.m==='lista'?'Defensivos aplicados':'Por talhão'} · ${S.sid?'safra '+esc(s?.nome||''):'todas as safras'}</p></div><div class="row">${vApl.m!=='lista'&&ms.length?'<button class="btn" data-act="aplPdf" data-id="">PDF por talhão</button>':''}<button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div></div>
+ <div class="kpis"><div class="kpi"><span>Realizadas</span><b>${real.length}</b><small>${fn(sum(real.map(manArea)))} ha aplicados</small></div><div class="kpi"><span>Planejadas</span><b>${ms.length-real.length}</b></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${bk(cus)}</b><small>${area?brl(cus/area)+'/ha da safra':''}</small></div>`:''}<div class="kpi"><span>Última</span><b>${real[0]?dt(real[0].data):'—'}</b><small>${real[0]?esc(tl(real[0].talhoes)):''}</small></div></div>${modo}`;
+ const vazio=`<div class="empty"><h2>Nenhuma aplicação</h2><p>Registre cada pulverização com os produtos e doses. O estoque baixa sozinho e o custo vai para a safra.</p><button class="btn pri" data-act="aplic" data-id="">+ Aplicação</button></div>`;
+ if(vApl.m==='lista'){
+  const f=vApl.f||'';const ls=ms.filter(m=>!f||(f==='planejado'?m.status==='planejado':m.status!=='planejado'));
+  const chip=(k,tt)=>`<button class="btn sm ${f===k?'pri':''}" data-act="aplF" data-id="${k}">${tt}</button>`;
+  return head+`<div class="row" style="margin-bottom:12px">${chip('','Todas')}${chip('feito','Realizadas')}${chip('planejado','Planejadas')}</div>
+ <div class="card scroll">${ls.length?`<table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Talhões</th><th>Produtos e doses</th><th>Alvo</th><th class="num">Área</th>${money?'<th class="num">Custo</th>':''}<th>Situação</th><th class="xc"></th></tr></thead><tbody>${ls.map(m=>`<tr class="clk" data-act="aplic" data-id="${esc(m.id)}"><td>${dt(m.data)}</td><td><b>${esc(m.tipo)}</b></td><td>${esc(tl(m.talhoes))}</td><td>${esc((m.produtos||[]).map(p=>p.nome+(p.dose?' '+fn(num(p.dose),3)+' '+(p.unid||''):'')).join('; '))}</td><td>${esc(m.alvo||'')}</td><td class="num">${fn(manArea(m))} ha</td>${money?`<td class="num">${brl(manIns(m))}</td>`:''}<td><span class="tag ${m.status==='planejado'?'plan':''}">${m.status==='planejado'?'Planejada':'Realizada'}</span></td><td class="xc">${delBtn('manejos',m.id)}</td></tr>`).join('')}</tbody></table>`:vazio}</div>`}
+ const tals=aplTals();if(!tals.length)return head+`<div class="card"><div class="empty"><h2>Nenhum talhão nesta safra</h2><p>Desenhe os talhões no Mapa e coloque-os na safra para ver as aplicações de cada um.</p></div></div>`;
+ const cls=[...new Set(ms.map(aplCls))];
+ const leg=cls.length?`<div class="row aplLeg mut">${Object.keys(APL_CLS).filter(c=>cls.includes(c)).map(c=>`<span><i style="background:${APL_CLS[c]}"></i>${c==='Outro'?'Sem finalidade':c}</span>`).join('')}</div>`:'';
+ const cards=tals.map(t=>{const a=aplTal(t),d=diasDe(a.ult?.data);const seq=[...a.ms].reverse();
+  return `<div class="card apc clk" data-act="aplT" data-id="${esc(t.id)}"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h3><span class="dot" style="background:${colOf(cultOf(t))}"></span> ${esc(t.nome)}</h3><span class="mut">${[cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha'].filter(Boolean).map(esc).join(' · ')}</span></div>${a.ult?`<span class="tag ${d>=15?'plan':''}">${haDias(d)}</span>`:''}</div>
+  <div class="aplSeq">${seq.length?seq.map(m=>`<span title="${esc(dt(m.data)+' · '+aplCls(m))}" style="background:${APL_CLS[aplCls(m)]};opacity:${m.status==='planejado'?.35:1}"></span>`).join(''):'<span style="background:var(--line)"></span>'}</div>
+  <div class="aplLn">${a.ult?`<b>Última:</b> ${dt(a.ult.data).slice(0,5)} · ${esc(aplCls(a.ult)==='Outro'?a.ult.tipo:aplCls(a.ult))} · ${esc(aplProd(a.ult)||'sem produtos')}`:'Nenhuma aplicação realizada'}</div>
+  <div class="aplLn">${a.prox?`<b class="neg">Próxima:</b> ${dt(a.prox.data).slice(0,5)} · ${esc(aplCls(a.prox)==='Outro'?a.prox.tipo:aplCls(a.prox))} · ${esc(aplProd(a.prox)||'sem produtos')}`:'Nenhuma planejada'}</div>
+  <div class="row aplFt"><span class="mut">${a.real.length} ${a.real.length===1?'aplicação':'aplicações'}${money&&a.real.length?' · '+brl(a.cha)+'/ha':''}</span><span class="lk">Abrir caderno ›</span></div></div>`}).join('');
+ return head+leg+`<div class="aplGrid">${cards}</div>`}
+function vAplTal(t,money){
+ const s=safra(S.sid),a=aplTal(t),pl=aplPlantio(t),dap=diasDe(pl);
+ const lista=aplTals();if(!lista.includes(t))lista.unshift(t);
+ const li=lista.map(x=>{const b=aplTal(x),d=diasDe(b.ult?.data);return `<li class="clk${x===t?' on':''}" data-act="aplT" data-id="${esc(x.id)}"><span><b>${esc(x.nome)}</b><br><span class="mut">${fn(num(x.area))} ha · ${b.real.length} ${b.real.length===1?'aplicação':'aplicações'}</span></span>${b.ult?`<span class="tag ${d>=15?'plan':''}">${d===0?'hoje':d>0?d+' d':'—'}</span>`:''}</li>`}).join('');
+ const tlh=a.ms.map(m=>{const pln=m.status==='planejado',c=APL_CLS[aplCls(m)],d=diasDe(m.data),cond=aplCond(m),ps=m.produtos||[];
+  const ln=(k,v)=>`<div class="aplKv"><span>${k}</span><b>${v}</b></div>`;
+  return `<div class="aplIt${pln?' pl':''}"><div class="aplDt"><b>${dt(m.data).slice(0,5)}</b><span class="mut">${pln?'planejada':haDias(d)}</span></div><div class="aplMk"><i style="background:${c};${pln?'outline:2px dashed '+c+';outline-offset:2px;opacity:.55':''}"></i></div>
+  <div class="card aplCd"><div class="aplCh" style="border-color:${c}"><b>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}${m.alvo?` <span class="mut">· ${esc(m.alvo)}</span>`:''}</b><span class="tag ${pln?'plan':''}">${pln?'Planejada':'Realizada'}</span></div>
+  <div class="aplCg"><div>${ln('Data',dt(m.data))}${ln('Tipo',esc(m.tipo))}${ln('Área',fn(num(t.area)*Math.min(1,(manArea(m)/(sum((m.talhoes||[]).map(i=>num(T(i)?.area)))||1))),1)+' ha')}${(m.talhoes||[]).length>1?ln('Também em',esc(tl((m.talhoes||[]).filter(i=>i!==t.id)))):''}${money?ln('Custo',brl(aplHa(m))+'/ha'):''}</div>
+  <div class="aplPd"><div class="aplPh">Produtos e doses</div>${ps.length?ps.map(p=>`<div class="aplKv"><span>${esc(p.nome)}</span><b>${p.dose?fn(num(p.dose),3)+' '+esc(p.unid||''):'—'}</b></div>`).join(''):'<div class="mut">Sem produtos</div>'}</div></div>
+  ${cond||m.obs?`<div class="mut" style="font-size:13px">${esc([cond,m.obs].filter(Boolean).join(' · '))}</div>`:''}
+  <div class="row aplAc"><button class="btn sm" data-act="aplic" data-id="${esc(m.id)}">Editar</button><button class="btn sm" data-act="aplDup" data-id="${esc(m.id)}">Duplicar</button>${delBtn('manejos',m.id)}</div></div></div>`}).join('');
+ // tabela só para o PDF do talhão (fica fora da tela)
+ return `<div class="head"><div><h1>Aplicações</h1><p>Talhão ${esc(t.nome)} · ${S.sid?'safra '+esc(s?.nome||''):'todas as safras'}</p></div><div class="row"><button class="btn" data-act="aplT" data-id="">‹ Todos os talhões</button></div></div>
+ <div class="aplB"><div class="card aplL"><h3 style="margin-bottom:6px">Talhões</h3><ul class="list">${li}</ul></div>
+ <div><div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h2>${esc(t.nome)}</h2><span class="mut">${[cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha',pl?'plantio '+dt(pl)+(dap>=0?' · '+dap+' dias':''):''].filter(Boolean).map(esc).join(' · ')}</span></div><div class="row">${a.ms.length?`<button class="btn sm" data-act="aplPdf" data-id="${esc(t.id)}">PDF do talhão</button>`:''}<button class="btn sm pri" data-act="aplNT" data-id="${esc(t.id)}">+ Aplicação neste talhão</button></div></div>
+ <div class="kpis" style="margin:12px 0 0"><div class="kpi"><span>Realizadas</span><b>${a.real.length}</b><small>${a.ult?'última '+haDias(diasDe(a.ult.data)):''}</small></div>${money?`<div class="kpi"><span>Custo dos produtos</span><b>${brl(a.cha)}/ha</b><small>${bk(a.tot)} no talhão</small></div>`:''}<div class="kpi"><span>Próxima</span><b class="${a.prox?'neg':''}">${a.prox?dt(a.prox.data).slice(0,5):'—'}</b><small>${a.prox?esc(aplCls(a.prox)==='Outro'?a.prox.tipo:aplCls(a.prox)):'nenhuma planejada'}</small></div></div></div>
+ ${a.ms.length?`<div class="aplTl">${tlh}</div>`:`<div class="card"><div class="empty"><h2>Nenhuma aplicação neste talhão</h2><p>Lance a primeira e ela aparece aqui, com produtos, doses e custo.</p><button class="btn pri" data-act="aplNT" data-id="${esc(t.id)}">+ Aplicação neste talhão</button></div></div>`}</div></div>`}
+// PDF: monta tabelas fora da tela (um talhão ou todos) e usa o mesmo gerador dos relatórios.
+async function aplPdf(btn,tid){
+ const money=showMoney(),s=safra(S.sid),tals=tid?[T(tid)].filter(Boolean):aplTals();
+ const box=document.createElement('div');box.style.cssText='position:absolute;left:-20000px;top:0;width:1100px';
+ box.innerHTML=tals.map(t=>{const a=aplTal(t);if(!a.ms.length)return '';const ms=[...a.ms].reverse();
+  return `<h3>${esc(t.nome)} · ${esc([cultOf(t),s?cvOf(s,t.id):'',fn(num(t.area))+' ha'].filter(Boolean).join(' · '))}${money?' · '+brl(a.cha)+'/ha realizado':''}</h3><table><thead><tr><th>Data</th><th>Situação</th><th>Aplicação</th><th>Produtos e doses por ha</th><th>Alvo</th><th>Condições</th>${money?'<th class="num">R$/ha</th>':''}</tr></thead><tbody>${ms.map(m=>`<tr><td>${dt(m.data)}</td><td>${m.status==='planejado'?'Planejada':'Realizada'}</td><td>${esc(aplCls(m)==='Outro'?m.tipo:aplCls(m))}</td><td>${esc(aplProd(m))}</td><td>${esc(m.alvo||'')}</td><td>${esc(aplCond(m))}</td>${money?`<td class="num">${brl(aplHa(m))}</td>`:''}</tr>`).join('')}</tbody></table>`}).join('');
+ main.appendChild(box);try{await indPdf(btn)}finally{box.remove()}}
+function fAplic(id,preT,dup){
+ const m=dup?{...dup,id:undefined,data:today(),status:'planejado'}:S.data.manejos.find(x=>x.id===id)||{data:today(),status:'realizado',tipo:'Pulverização',safraId:S.sid||sortedSafras()[0]?.id||'',produtos:[{}]};
  const sObj=safra(m.safraId);const money=showMoney();
  const insOpts=sel=>[...S.data.insumos].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt')).map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.nome)}</option>`).join('');
  const row=p=>{const i=prodIns(p);const sel=i?i.id:'';return `<div class="prod ap"><select data-k="insumoId"><option value="">${S.data.insumos.length?'Produto do estoque…':'Cadastre no Estoque'}</option>${insOpts(sel)}${!i&&p.nome?`<option value="_t" selected>${esc(p.nome)} (fora do estoque)</option>`:''}</select><input placeholder="Dose/ha" inputmode="decimal" data-k="dose" value="${esc(p.dose?fn(num(p.dose),3):'')}"><span class="un" data-un>${esc(i?i.unid+'/ha':p.unid||'')}</span><button type="button" class="btn sm" data-rm aria-label="Remover produto">×</button><small class="ps" data-ps></small><input type="hidden" data-k="nome" value="${esc(p.nome||'')}"></div>`};
  const maqs=S.data.maquinas.filter(x=>x.situacao!=='Vendida').map(x=>x.nome);
  open(`<h2>${id?'Editar aplicação':'Nova aplicação'}</h2><form class="form">
  <div class="f2"><label>Tipo<select name="tipo">${APL_TIPOS.map(t=>`<option${t===m.tipo?' selected':''}>${t}</option>`).join('')}</select></label><label>Data<input type="date" name="data" value="${esc(m.data)}"></label><label>Situação<select name="status"><option value="realizado">Realizada</option><option value="planejado"${m.status==='planejado'?' selected':''}>Planejada</option></select></label></div>
- <label>Safra<select name="safraId">${safraOpts(m.safraId)}</select></label>
+ <div class="f2"><label>Finalidade<select name="classe"><option value="">—</option>${Object.keys(APL_CLS).filter(c=>c!=='Outro').map(c=>`<option${c===m.classe?' selected':''}>${c}</option>`).join('')}</select></label><label>Safra<select name="safraId">${safraOpts(m.safraId)}</select></label></div>
  <div><b style="font-size:14px">Talhões</b>${talChecks(m.talhoes||[])}</div>
  <div class="f2"><label>Área aplicada (ha)<input name="area" inputmode="decimal" value="${esc(m.area||'')}"></label><label>Alvo<input name="alvo" value="${esc(m.alvo)}" placeholder="Praga, doença ou planta daninha"></label></div>
  <div><b style="font-size:14px">Produtos e doses por hectare</b><div id="pw" class="grid" style="gap:8px;margin-top:6px">${(m.produtos?.length?m.produtos:[{}]).map(row).join('')}</div><button type="button" class="btn sm" id="addP" style="margin-top:6px">+ Produto</button></div>
@@ -1410,10 +1484,10 @@ function fAplic(id){
   sh.querySelector('#addP').onclick=()=>{pw.insertAdjacentHTML('beforeend',row({}));calc()};
   pw.addEventListener('click',e=>{if(e.target.dataset.rm!==undefined){e.target.closest('.prod').remove();calc()}});
   f.addEventListener('input',calc);f.addEventListener('change',calc);
-  if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
+  if(dup){}else if(!id&&preT)f.querySelectorAll('[name=t]').forEach(i=>i.checked=i.value===preT);else if(!id&&sObj)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(sObj.talhoes||[]).includes(i.value));
   f.safraId.addEventListener('change',()=>{const s=safra(f.safraId.value);if(s)f.querySelectorAll('[name=t]').forEach(i=>i.checked=(s.talhoes||[]).includes(i.value));calc()});
   calc();
-  wire(sh,async fd=>{await put('manejos',{...(id?m:{}),id,tipo:fd.get('tipo'),data:fd.get('data'),status:fd.get('status'),safraId:fd.get('safraId')||'',talhoes:fd.getAll('t'),area:num(fd.get('area')),produtos:rd(),servico:num(m.servico),producao:0,alvo:fd.get('alvo').trim(),maquina:fd.get('maquina').trim(),operador:fd.get('operador').trim(),calda:num(fd.get('calda')),vento:num(fd.get('vento')),temp:num(fd.get('temp')),umid:num(fd.get('umid')),obs:fd.get('obs')})},()=>del('manejos',id));
+  wire(sh,async fd=>{await put('manejos',{...(id?m:{}),id,tipo:fd.get('tipo'),data:fd.get('data'),status:fd.get('status'),classe:fd.get('classe')||'',safraId:fd.get('safraId')||'',talhoes:fd.getAll('t'),area:num(fd.get('area')),produtos:rd(),servico:num(m.servico),producao:0,alvo:fd.get('alvo').trim(),maquina:fd.get('maquina').trim(),operador:fd.get('operador').trim(),calda:num(fd.get('calda')),vento:num(fd.get('vento')),temp:num(fd.get('temp')),umid:num(fd.get('umid')),obs:fd.get('obs')})},()=>del('manejos',id));
  })}
 
 /* ---------- financeiro ---------- */
@@ -1723,6 +1797,8 @@ async function readRomaneio(blob){
 Exemplo: {"numero":"12345","data":"2027-02-14","placa":"QBA1C23","motorista":null,"destino":"Armazém X","produto":"Soja","bruto":48200,"tara":15300,"umidade":15.2,"impureza":1.1,"avariados":null,"descontoKg":620,"liquido":32280,"obs":null}`;
  return await sampler.json(P,{images:[blob],cache:false,doc:'romaneio'});
 }
+// Leitura de nota fiscal por IA desligada (decisão do Danilo em 13/12/2026: IA só para romaneio). A foto da nota continua sendo guardada.
+const IA_NOTA=false;
 async function readNota(blob){
  const P=`Esta é a foto de uma nota fiscal ou comprovante de compra de uma fazenda no Brasil (DANFE de NF-e, NFC-e, cupom fiscal, nota de serviço ou recibo). Leia e responda SOMENTE com um objeto JSON com estas chaves (null quando não aparecer; números sem separador de milhar, ponto como decimal; valores em reais):
 {"fornecedor":string|null (nome de quem vendeu/emitiu),"cnpj":string|null (CNPJ ou CPF do emitente),"numero":string|null (número da nota),"data":"AAAA-MM-DD"|null (data de emissão),"total":number|null (valor total da nota),"itens":string|null (resumo curto do que foi comprado, até 80 caracteres),"categoria":uma destas: ${CATS.map(c=>'"'+c+'"').join(', ')} ou null,"parcelas":[{"vencimento":"AAAA-MM-DD","valor":number}] (duplicatas/fatura/boletos; lista vazia se for à vista)}
@@ -1734,7 +1810,7 @@ $('#nfIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
  const st=t=>{const el=M.querySelector('#rs');if(el)el.textContent=t};
  const sm=await shrink(f);let foto=null,data={};
  const up=assets?assets.upload(sm,{type:'image/jpeg'}).then(r=>foto=r.id).catch(()=>{}):Promise.resolve();
- if(sampler){st('A IA está lendo a nota. Isso leva uns 10 a 40 segundos.');try{const j=await readNota(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?'Seu acesso não permite a leitura por IA. Preencha à mão.':err.code==='functions/resource-exhausted'?'Muitas leituras seguidas. Tente de novo em instantes.':err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
+ if(sampler&&IA_NOTA){st('A IA está lendo a nota. Isso leva uns 10 a 40 segundos.');try{const j=await readNota(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?(/vencido/.test(err.message||'')?err.message:'Seu acesso não permite a leitura por IA. Preencha à mão.'):err.code==='functions/resource-exhausted'?(err.message||'Muitas leituras seguidas. Tente de novo em instantes.'):err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
  await up;if(cancel)return;
  const pre={foto};const nf={};['fornecedor','cnpj','numero'].forEach(k=>{if(data[k]!=null&&String(data[k]).trim())nf[k]=String(data[k]).trim()});if(Object.keys(nf).length)pre.nf=nf;
  const desc=[data.itens,nf.fornecedor].filter(x=>x&&String(x).trim()).map(String).join(' · ');if(desc)pre.descricao=(nf.numero?'NF '+nf.numero+': ':'')+desc;
@@ -1777,7 +1853,7 @@ $('#romIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
  const st=t=>{const el=M.querySelector('#rs');if(el)el.textContent=t};
  const sm=await shrink(f);let foto=null,data={};
  const up=assets?assets.upload(sm,{type:'image/jpeg'}).then(r=>foto=r.id).catch(()=>{}):Promise.resolve();
- if(sampler){st('A IA está lendo os números. Isso leva uns 10 a 40 segundos.');try{const j=await readRomaneio(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?'Seu acesso não permite a leitura por IA. Preencha à mão.':err.code==='functions/resource-exhausted'?'Muitas leituras seguidas. Tente de novo em instantes.':err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
+ if(sampler){st('A IA está lendo os números. Isso leva uns 10 a 40 segundos.');try{const j=await readRomaneio(sm);if(j&&typeof j==='object')data=j}catch(err){if(!cancel)toast(err.code==='functions/permission-denied'?(/vencido/.test(err.message||'')?err.message:'Seu acesso não permite a leitura por IA. Preencha à mão.'):err.code==='functions/resource-exhausted'?(err.message||'Muitas leituras seguidas. Tente de novo em instantes.'):err.code==='functions/not-found'||err.code==='functions/failed-precondition'||err.code==='functions/internal'&&/not.found/i.test(err.message)?'A leitura por IA ainda não foi ativada. Preencha à mão.':'Não consegui ler a foto. Preencha à mão.')}}
  await up;if(cancel)return;
  const pre={foto};['numero','placa','motorista','destino','produto','obs'].forEach(k=>{if(data[k]!=null)pre[k]=String(data[k])});
  ['bruto','tara','umidade','impureza','avariados','descontoKg','liquido'].forEach(k=>{const v=Number(data[k]);if(data[k]!=null&&isFinite(v))pre[k]=v});
@@ -1835,7 +1911,7 @@ const mkFone=f=>{const d=String(f||'').replace(/\D/g,'').replace(/^55(?=\d{10,11
 const mkPrim=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function mkWa(c){const n=mkNum(c.fone);if(!n)return '';
  const t=c.etapa==='teste'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Como está indo o teste grátis? Se quiser, te ajudo a cadastrar os talhões e lançar os primeiros custos.`
-  :c.etapa==='perdido'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Ainda temos vagas com o preço de fundador (R$ 39,90 por mês, travado por 12 meses). Quer testar de novo?`
+  :c.etapa==='perdido'?`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. O AgroSafraPro tem todas as funções por R$ 59,90 por mês, com fazendas e hectares ilimitados. Quer testar de novo?`
   :`Olá, ${mkPrim(c.nome)}! Aqui é do AgroSafraPro. Recebi o seu pedido de teste grátis. Você pode criar a conta em https://app.agrosafrapro.com.br (7 dias grátis, sem cartão). Quer que eu te ajude a cadastrar a fazenda?`;
  return `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}">WhatsApp</a>`}
 function vMkt(){
@@ -1850,10 +1926,11 @@ function vMkt(){
  const kpis=`<div class="kpis"><div class="kpi"><span>Contatos novos</span><b>${contatos.filter(c=>c.criado>sem).length}</b><small>nos últimos 7 dias · ${contatos.filter(c=>c.etapa==='novo').length} sem resposta</small></div>
  <div class="kpi"><span>Em teste grátis</span><b>${teste.length}</b><small>${parados.length?parados.length+' sem talhão há mais de 2 dias':'todos começaram a usar'}</small></div>
  <div class="kpi"><span>Assinantes</span><b>${ass.length}</b><small>${brl(mrr)} por mês</small></div>
- <div class="kpi"><span>Vagas de fundador</span><b>${fundador.restantes}</b><small>de ${fundador.vagas}</small></div></div>`;
- const tabs=`<div class="row" style="margin-bottom:12px"><button class="btn${MK.aba==='contatos'?' pri':''}" data-mk="aba" data-id="contatos">Contatos (${contatos.length})</button><button class="btn${MK.aba==='contas'?' pri':''}" data-mk="aba" data-id="contas">Contas no app (${contas.length})</button></div>`;
+ ${fundador&&fundador.aberto!==false?`<div class="kpi"><span>Vagas de fundador</span><b>${fundador.restantes}</b><small>de ${fundador.vagas}</small></div>`:''}</div>`;
+ const tabs=`<div class="row" style="margin-bottom:12px"><button class="btn${MK.aba==='contatos'?' pri':''}" data-mk="aba" data-id="contatos">Contatos (${contatos.length})</button><button class="btn${MK.aba==='contas'?' pri':''}" data-mk="aba" data-id="contas">Contas no app (${contas.length})</button><button class="btn${MK.aba==='visitas'?' pri':''}" data-mk="aba" data-id="visitas">Visitas do site</button></div>`;
  let corpo;
- if(MK.aba==='contas'){
+ if(MK.aba==='visitas')corpo=mkVisitas(MK.d,contatos);
+ else if(MK.aba==='contas'){
   corpo=`<div class="card scroll">${contas.length?`<table class="stack"><thead><tr><th>Conta</th><th>Criada</th><th>Situação</th><th class="num">Fazendas</th><th class="num">Talhões</th><th>Último acesso</th><th></th></tr></thead><tbody>${contas.map(c=>{const venc=c.status==='teste'&&c.ate<=agora;
    return `<tr><td><b>${esc(c.nome||'—')}</b><small class="mut" style="display:block">${esc(c.email)}</small></td><td>${c.criada?dd(c.criada):'—'}</td><td><span class="tag${c.parado||venc||c.status==='atrasada'?' warn':c.status==='ativa'?' plan':''}">${venc?'teste acabou':esc(MK_ST[c.status]||c.status)}</span>${c.status==='teste'&&!venc?` <small class="mut">até ${dd(c.ate)}</small>`:''}${c.parado?' <small class="mut">parado</small>':''}${c.fundador?' <small class="mut">fundador</small>':''}</td><td class="num">${c.fazendas}</td><td class="num">${c.talhoes}</td><td>${c.ultimoAcesso?dd(c.ultimoAcesso):'—'}</td><td>${c.email?`<a class="btn sm" href="mailto:${esc(c.email)}">E-mail</a>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="mut">Nenhuma conta ainda.</p>'}<p class="note">Parado = em teste há mais de 2 dias e ainda sem nenhum talhão. Vale chamar e ajudar a começar.</p></div>`;
  }else{
@@ -1863,6 +1940,27 @@ function vMkt(){
   <div class="card"><h2>De onde vieram</h2>${ol.length?`<div class="bars">${ol.map(([k,v])=>`<div class="b"><span>${esc(k)}</span><span class="t"><i style="width:${(v/om*100).toFixed(1)}%"></i></span><span class="num">${v}</span></div>`).join('')}</div>`:'<p class="mut">—</p>'}<p class="note">Para saber a origem, use links com ?origem=, por exemplo agrosafrapro.com.br/?origem=instagram</p></div></div>`;
  }
  return `<div class="mkw">${head+kpis+tabs+corpo}</div>`}
+const MK_OR={google:'Google',instagram:'Instagram',facebook:'Facebook',whatsapp:'WhatsApp',youtube:'YouTube',tiktok:'TikTok',bing:'Bing',linkedin:'LinkedIn',app:'App AgroSafraPro',direto:'Direto ou sem origem',outros:'Outros sites'};
+// Visitas do site (contador próprio: 1 por aparelho por dia, sem dado pessoal)
+function mkVisitas(d,contatos){const vs=d.visitas||[],hoje=d.hoje||new Date().toLocaleDateString('en-CA',{timeZone:'America/Cuiaba'});
+ const diaN=k=>Date.parse(k+'T12:00:00Z'),dk=t=>new Date(t).toISOString().slice(0,10),h=diaN(hoje);
+ const por=Object.fromEntries(vs.map(v=>[v.dia,v])),desde=n=>vs.filter(v=>diaN(v.dia)>h-n*864e5);
+ const soma=(l,f)=>l.reduce((s,v)=>s+(num(f(v))||0),0),tot=l=>soma(l,v=>v.total);
+ const l30=desde(30),ped30=contatos.filter(c=>c.criado>Date.now()-30*864e5).length,t30=tot(l30);
+ const kp=`<div class="kpis"><div class="kpi"><span>Hoje</span><b>${num(por[hoje]?.total)||0}</b><small>${num(por[dk(h-864e5)]?.total)||0} ontem</small></div>
+ <div class="kpi"><span>Últimos 7 dias</span><b>${tot(desde(7))}</b><small>${soma(desde(7),v=>v.novos)} pela primeira vez</small></div>
+ <div class="kpi"><span>Últimos 30 dias</span><b>${t30}</b><small>${ped30} pedido${ped30===1?'':'s'} de teste${t30?' · '+(ped30/t30*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% das visitas':''}</small></div>
+ <div class="kpi"><span>Desde o começo</span><b>${tot(vs)}</b><small>${vs[0]?'contando desde '+dd(diaN(vs[0].dia)):'contando a partir de agora'}</small></div></div>`;
+ const dias=[];for(let i=29;i>=0;i--){const k=dk(h-i*864e5);dias.push([k,num(por[k]?.total)||0])}
+ const mx=Math.max(1,...dias.map(x=>x[1]));
+ const graf=`<div style="display:flex;align-items:flex-end;gap:2px;height:140px;margin:8px 0 4px">${dias.map(([k,n])=>`<div title="${dd(diaN(k))}: ${n} visita${n===1?'':'s'}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="display:block;background:var(--g);border-radius:3px 3px 0 0;height:${n?Math.max(3,n/mx*100):0}%"></i></div>`).join('')}</div><div class="row" style="justify-content:space-between"><small class="mut">${dd(diaN(dias[0][0]))}</small><small class="mut">hoje</small></div>`;
+ const or={},ap={};l30.forEach(v=>{for(const[k,n]of Object.entries(v.origens||{}))or[k]=(or[k]||0)+num(n);for(const[k,n]of Object.entries(v.aparelhos||{}))ap[k]=(ap[k]||0)+num(n)});
+ const bars=(o,lb)=>{const l=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),m=l[0]?.[1]||1;return l.length?`<div class="bars">${l.map(([k,v])=>`<div class="b"><span>${esc(lb[k]||k)}</span><span class="t"><i style="width:${(v/m*100).toFixed(1)}%"></i></span><span class="num">${v}</span></div>`).join('')}</div>`:'<p class="mut">Nenhuma visita ainda.</p>'};
+ return kp+`<div class="mkg"><div class="card"><h2>Visitas por dia (30 dias)</h2>${vs.length?graf:'<p class="mut">Nenhuma visita contada ainda. Os números começam a aparecer depois que o contador for publicado.</p>'}
+ <p class="note">Cada aparelho conta uma vez por dia. Não guardamos nome, IP nem cookie de quem visita. Robôs do Google e prévias de link não contam.</p>
+ <p class="note">Para não contar as suas próprias visitas, abra uma vez em cada aparelho seu: www.agrosafrapro.com.br/?naocontar</p></div>
+ <div class="card"><h2>De onde vieram (30 dias)</h2>${bars(or,MK_OR)}<h2 style="margin-top:14px">Aparelho</h2>${bars(ap,{celular:'Celular',computador:'Computador'})}
+ <p class="note">Link aberto pelo WhatsApp costuma chegar sem origem e entra como Direto. Para separar, divulgue com ?origem=whatsapp no fim do link.</p></div></div>`}
 function fMkt(id){const c=(MK.d?.contatos||[]).find(x=>x.id===id)||{etapa:'novo',origem:'whatsapp'};
  open(`<h2>${id?'Contato':'Novo contato'}</h2><form class="form"><label>Nome<input name="nome" required value="${esc(c.nome)}"></label><div class="f2"><label>WhatsApp<input name="fone" type="tel" inputmode="tel" value="${esc(mkFone(c.fone))}"></label><label>E-mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Município / UF<input name="cidade" value="${esc(c.cidade)}"></label><label>Área (ha)<input name="area" inputmode="decimal" value="${esc(c.area)}"></label><label>Origem<input name="origem" value="${esc(c.origem)}" placeholder="instagram, indicação, evento…"></label><label>Etapa<select name="etapa">${Object.entries(MK_ET).map(([k,l])=>`<option value="${k}"${k===c.etapa?' selected':''}>${l}</option>`).join('')}</select></label></div>${c.msg?`<p class="note">Mensagem: ${esc(c.msg)}</p>`:''}<label>Anotações<textarea name="nota" rows="4" placeholder="O que conversaram, próximo passo…">${esc(c.nota)}</textarea></label>${foot(id)}</form>`,
  sh=>wire(sh,async fd=>{try{await mkCall('salvar',{id:id||'',etapa:fd.get('etapa'),nota:fd.get('nota'),dados:{nome:fd.get('nome'),fone:fd.get('fone'),email:fd.get('email'),cidade:fd.get('cidade'),area:fd.get('area'),origem:fd.get('origem')}});mkLoad()}catch(e){toast(e.message||'Não foi possível salvar');throw e}},
@@ -1873,6 +1971,46 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.matches('[data-mkf]')){MK.etapa=t.value;render();return}
  if(!t.matches('[data-mket]'))return;const id=t.dataset.mket,c=(MK.d?.contatos||[]).find(x=>x.id===id);
  try{await mkCall('salvar',{id,etapa:t.value});if(c)c.etapa=t.value;toast('Etapa: '+MK_ET[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
+/* ---------- Sugestões: clientes mandam ideias; a conta da empresa vê todas e responde (função sugestoes) ---------- */
+const SG={d:null,loading:0,err:null,st:'',quem:'',rasc:{}};
+const SG_TIPO={ideia:'Ideia nova',melhoria:'Melhoria',problema:'Problema',elogio:'Elogio',outro:'Outro'};
+const SG_ST={nova:'Nova',analise:'Em análise',planejada:'Vamos fazer',feita:'Feita',recusada:'Não vamos fazer'};
+const sgCall=d=>FBX.FN.httpsCallable(FBX.fns,'sugestoes',{timeout:60000})(d).then(r=>r.data);
+async function sgLoad(){if(SG.loading)return;SG.loading=1;SG.err=null;SG.quem=ME?.uid||'';if(view()==='sugestoes')render();
+ try{SG.d=(await sgCall({acao:isMkt()?'painel':'minhas'})).sugestoes||[]}catch(e){SG.err=e.code==='functions/not-found'?'a aba de sugestões ainda não foi publicada':(e.message||e.code||'erro')}finally{SG.loading=0}if(view()==='sugestoes')render()}
+const sgTag=s=>`<span class="tag${s==='feita'||s==='planejada'?' plan':s==='nova'?' warn':''}">${esc(SG_ST[s]||s)}</span>`;
+function vSug(){
+ if(SG.quem!==(ME?.uid||'')){SG.d=null;SG.err=null}
+ if(!SG.d&&!SG.loading&&!SG.err)setTimeout(sgLoad);
+ const emp=isMkt(),l=SG.d||[];
+ const head=`<div class="head"><div><h1>Sugestões</h1><p>${emp?'Ideias e pedidos que os clientes mandaram pelo app':'Conte o que podemos melhorar no AgroSafraPro. Lemos todas e respondemos aqui.'}</p></div><div class="row">${emp?'':'<button class="btn pri" data-sg="nova">Nova sugestão</button>'}<button class="btn" data-sg="load"${SG.loading?' disabled':''}>${SG.loading?'Atualizando…':'Atualizar'}</button></div></div>`;
+ if(SG.err)return head+`<div class="card"><p>Não consegui carregar: ${esc(SG.err)}.</p></div>`;
+ if(!SG.d)return head+`<div class="card"><p class="mut">Carregando…</p></div>`;
+ if(!emp){
+  const form=`<div class="card"><h2>Mandar uma sugestão</h2><form class="form" id="fSug"><div class="f2"><label>Tipo<select name="tipo">${Object.entries(SG_TIPO).map(([k,v])=>`<option value="${k}"${SG.rasc.tipo===k?' selected':''}>${v}</option>`).join('')}</select></label><label>Sobre qual parte do app<select name="aba"><option value="">Geral / várias</option>${Object.values(TABS).concat(['Fazenda','Celular / instalação']).map(v=>`<option${SG.rasc.aba===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label></div><label>Sua sugestão<textarea name="texto" rows="4" required maxlength="2000" placeholder="Ex.: queria poder lançar a colheita por talhão direto do celular…">${esc(SG.rasc.texto)}</textarea></label><div class="row"><button class="btn pri">Enviar sugestão</button></div></form></div>`;
+  const lista=`<div class="card" style="margin-top:14px"><h2>Minhas sugestões</h2>${l.length?l.map((s,i)=>`<div style="${i?'border-top:1px solid var(--line);':''}padding:10px 0"><div class="row" style="justify-content:space-between"><small class="mut">${dd(s.criado)} · ${esc(SG_TIPO[s.tipo]||'Sugestão')}${s.aba?' · '+esc(s.aba):''}</small>${sgTag(s.status)}</div><p style="margin:6px 0;white-space:pre-wrap">${esc(s.texto)}</p>${s.resposta?`<div class="banner" style="margin:6px 0 0"><b>Resposta do AgroSafraPro${s.respondido?' ('+dd(s.respondido)+')':''}:</b> <span style="white-space:pre-wrap">${esc(s.resposta)}</span></div>`:''}</div>`).join(''):'<p class="mut">Você ainda não mandou nenhuma sugestão.</p>'}</div>`;
+  return head+form+lista}
+ const novas=l.filter(s=>s.status==='nova').length,sem=Date.now()-7*864e5;
+ const kpis=`<div class="kpis"><div class="kpi"><span>Sem resposta</span><b>${novas}</b><small>situação Nova</small></div><div class="kpi"><span>Últimos 7 dias</span><b>${l.filter(s=>s.criado>sem).length}</b><small>sugestões recebidas</small></div><div class="kpi"><span>Vamos fazer</span><b>${l.filter(s=>s.status==='planejada').length}</b><small>${l.filter(s=>s.status==='feita').length} já feitas</small></div><div class="kpi"><span>Total</span><b>${l.length}</b><small>de ${new Set(l.map(s=>s.uid)).size} cliente(s)</small></div></div>`;
+ const ls=l.filter(s=>!SG.st||s.status===SG.st);
+ const filtro=`<div class="row" style="margin-bottom:10px"><label>Situação <select data-sgf>${['',...Object.keys(SG_ST)].map(k=>`<option value="${k}"${k===SG.st?' selected':''}>${k?SG_ST[k]+' ('+l.filter(s=>s.status===k).length+')':'Todas'}</option>`).join('')}</select></label></div>`;
+ const tab=ls.length?`<table class="stack"><thead><tr><th>Chegou</th><th>Cliente</th><th>Sugestão</th><th>Situação</th><th></th></tr></thead><tbody>${ls.map(s=>`<tr><td>${dd(s.criado)}</td><td><b>${esc(s.nome||'—')}</b><small class="mut" style="display:block">${esc(s.email)}</small>${s.fazenda?`<small class="mut" style="display:block">${esc(s.fazenda)}</small>`:''}</td><td><small class="mut">${esc(SG_TIPO[s.tipo]||'')}${s.aba?' · '+esc(s.aba):''}</small><div style="white-space:pre-wrap">${esc(s.texto)}</div>${s.resposta?`<small class="mut" style="display:block">Resposta: ${esc(s.resposta.slice(0,160))}</small>`:''}${s.nota?`<small class="mut" style="display:block">Nota: ${esc(s.nota.slice(0,160))}</small>`:''}</td><td><select data-sgst="${esc(s.id)}" aria-label="Situação">${Object.entries(SG_ST).map(([k,v])=>`<option value="${k}"${k===s.status?' selected':''}>${v}</option>`).join('')}</select></td><td><div class="row"><button class="btn sm" data-sg="resp" data-id="${esc(s.id)}">Responder</button>${s.email?`<a class="btn sm" href="mailto:${esc(s.email)}?subject=${encodeURIComponent('Sua sugestão no AgroSafraPro')}">E-mail</a>`:''}</div></td></tr>`).join('')}</tbody></table>`:`<p class="mut">${l.length?'Nenhuma sugestão nesta situação.':'Nenhuma sugestão ainda. Quando um cliente mandar, aparece aqui e chega um aviso no seu celular (se os avisos estiverem ligados em Marketing).'}</p>`;
+ return head+kpis+`<div class="card scroll">${filtro}${tab}<p class="note">A resposta e a situação aparecem para o cliente na aba Sugestões dele. A nota é só sua.</p></div>`}
+function fSugResp(id){const s=(SG.d||[]).find(x=>x.id===id);if(!s)return;
+ open(`<h2>Responder sugestão</h2><p class="mut">${esc(s.nome||s.email)} · ${dd(s.criado)} · ${esc(SG_TIPO[s.tipo]||'')}${s.aba?' · '+esc(s.aba):''}</p><p style="white-space:pre-wrap">${esc(s.texto)}</p><form class="form"><label>Situação<select name="status">${Object.entries(SG_ST).map(([k,v])=>`<option value="${k}"${k===s.status?' selected':''}>${v}</option>`).join('')}</select></label><label>Resposta para o cliente<textarea name="resposta" rows="4" maxlength="2000" placeholder="O cliente vê esta resposta na aba Sugestões dele">${esc(s.resposta)}</textarea></label><label>Nota interna (só você vê)<textarea name="nota" rows="2" maxlength="2000">${esc(s.nota)}</textarea></label>${foot(id)}</form>`,
+ sh=>wire(sh,async fd=>{try{await sgCall({acao:'salvar',id,status:fd.get('status'),resposta:fd.get('resposta'),nota:fd.get('nota')});Object.assign(s,{status:fd.get('status'),resposta:String(fd.get('resposta')||'').trim(),nota:String(fd.get('nota')||'').trim()});render()}catch(e){toast(e.message||'Não foi possível salvar');throw e}},
+  async()=>{await sgCall({acao:'salvar',id,excluir:true});SG.d=SG.d.filter(x=>x.id!==id);render()}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;e.preventDefault();const k=b.dataset.sg;
+ if(k==='load')sgLoad();else if(k==='resp')fSugResp(b.dataset.id);else if(k==='nova'){const t=document.querySelector('#fSug textarea');if(t){t.scrollIntoView({block:'center'});t.focus()}}});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='fSug')return;e.preventDefault();const fd=new FormData(f),bt=f.querySelector('button');bt.disabled=true;
+ try{await sgCall({acao:'enviar',tipo:fd.get('tipo'),aba:fd.get('aba'),texto:fd.get('texto'),fazenda:S.fid?(farm().nome||''):''});toast('Sugestão enviada. Obrigado!');SG.rasc={};SG.d=null;sgLoad()}
+ catch(err){toast(err.message||'Não foi possível enviar');bt.disabled=false}});
+document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.id==='fSug')SG.rasc[e.target.name]=e.target.value});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.form&&t.form.id==='fSug')SG.rasc[t.name]=t.value;
+ if(t.matches('[data-sgf]')){SG.st=t.value;render();return}
+ if(!t.matches('[data-sgst]'))return;const id=t.dataset.sgst,s=(SG.d||[]).find(x=>x.id===id);
+ try{await sgCall({acao:'salvar',id,status:t.value});if(s)s.status=t.value;toast('Situação: '+SG_ST[t.value])}catch(err){toast('Não foi possível mudar ('+(err.message||err.code)+')');render()}});
 /* ---------- Avisos no celular do dono (funções avisos-*; quem mostra a notificação é o sw.js) ----------
    A conta da empresa liga os avisos em Marketing > Avisos no celular: conta nova, fazenda nova, pedido de teste no site e app instalado.
    Qualquer conta: ao abrir o app instalado pela primeira vez neste aparelho, avisa (avisos-instalou). */
@@ -1898,7 +2036,7 @@ async function avEntrou(){
 }
 function fAvisos(){
  const ios=['iphone','ipad'].includes(avPlat()),lig=avSup()&&Notification.permission==='granted'&&!!mem.get(AVK);
- const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
+ const lista=`<ul style="margin:8px 0 0 18px"><li>Alguém <b>cria uma conta</b> no app (começa o teste grátis)</li><li>Alguém <b>cadastra uma fazenda</b></li><li>Chega um <b>pedido de teste pelo site</b></li><li>Um cliente manda uma <b>sugestão</b> pelo app</li><li>Alguém <b>instala o app</b> e abre pelo ícone (no iPhone só dá para saber quando a pessoa abre pelo ícone)</li></ul>`;
  let corpo,bts='';
  if(!avSup()&&ios&&!avStand())corpo=`<p>No iPhone, os avisos só funcionam com o AgroSafra <b>instalado na tela inicial</b> (iOS 16.4 ou mais novo).</p><ol style="margin:8px 0 0 18px"><li>Toque em <b>Instalar</b> no menu e siga os passos do Safari.</li><li>Abra o AgroSafra <b>pelo ícone</b> da tela inicial e entre com ${esc(SUPORTE)}.</li><li>Volte aqui em Marketing &gt; Avisos no celular e toque em Ligar.</li></ol>`,bts=`<button type="button" class="btn pri" data-inst>Instalar</button>`;
  else if(!avSup())corpo=`<p>Este navegador não recebe avisos. No Android e no computador use o <b>Chrome</b> ou o <b>Edge</b>; no iPhone, o app instalado na tela inicial.</p>`;
@@ -2089,7 +2227,7 @@ function fCusto(id,pre){const c=S.data.custos.find(x=>x.id===id)||{data:today(),
  open(`<h2>${tabOff('custos')?(id?'Editar despesa':'Nova despesa'):(id?'Editar custo':'Novo custo')}</h2>${c.foto?`<img src="${blobUrl(c.foto)}" alt="Foto da nota fiscal" data-zoom style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:var(--soft);margin-top:10px;cursor:zoom-in">`:''}${c.ia&&!id?'<div class="banner" style="margin-top:10px">Lido pela IA. Confira valor, data e categoria com a nota antes de salvar.</div>':''}${c.nf&&(c.nf.fornecedor||c.nf.numero)?`<p class="mut" style="margin:8px 0 0">${esc([c.nf.fornecedor,c.nf.cnpj?'CNPJ '+c.nf.cnpj:'',c.nf.numero?'NF '+c.nf.numero:''].filter(Boolean).join(' · '))}</p>`:''}<form class="form"><div class="f2"><label>Data${id?'':' (1º lançamento)'}<input type="date" name="data" value="${esc(c.data)}"></label><label>Categoria<select name="categoria">${CATS.map(k=>`<option${k===c.categoria?' selected':''}>${k}</option>`).join('')}</select></label></div>
  <label>Descrição<input name="descricao" required value="${esc(c.descricao)}" placeholder="Ex.: Salário do tratorista, Parcela do trator"></label>
  <label>Forma de pagamento<select name="pagto"><option value="dinheiro">Dinheiro (à vista, a prazo ou parcelado)</option><option value="barter"${c.pagamento==='barter'?' selected':''}>Barter: pago com grãos na colheita</option></select></label>
- <div id="bart" hidden><div class="f2"><label>Sacas a entregar<input name="bsc" inputmode="decimal" value="${esc(c.barter?.sc?fn(num(c.barter.sc),2):'')}" placeholder="Ex.: 1.200"></label><label>Grão<select name="bgrao">${['Soja','Milho','Algodão','Feijão','Sorgo','Trigo','Outro'].map(g=>`<option${g===(c.barter?.grao||'Soja')?' selected':''}>${g}</option>`).join('')}</select></label><label>Preço da saca na troca (R$/sc)<input name="bpreco" inputmode="decimal" value="${esc(c.barter?.preco?fn(num(c.barter.preco),2):'')}" placeholder="Ex.: 115,00"></label></div>
+ <div id="bart" hidden><div class="f2"><label>Sacas a entregar<input name="bsc" inputmode="decimal" value="${esc(c.barter?.sc?fn(num(c.barter.sc),2):'')}" placeholder="Ex.: 1.200"></label><label>Grão<select name="bgrao">${['Soja','Milho','Algodão','Feijão','Gergelim','Sorgo','Trigo','Outro'].map(g=>`<option${g===(c.barter?.grao||'Soja')?' selected':''}>${g}</option>`).join('')}</select></label><label>Preço da saca na troca (R$/sc)<input name="bpreco" inputmode="decimal" value="${esc(c.barter?.preco?fn(num(c.barter.preco),2):'')}" placeholder="Ex.: 115,00"></label></div>
  <div class="f2"><label>Entregar até<input type="date" name="bent" value="${esc(c.barter?.entrega||'')}"></label><label>Situação<select name="bok"><option value="">A entregar</option><option value="1"${c.barter?.entregue?' selected':''}>Entregue</option></select></label><label>Para quem / armazém<input name="bquem" value="${esc(c.barter?.quem||'')}" placeholder="Ex.: Revenda X, trading"></label></div>
  <div class="total" id="btot"></div></div>
  ${id?'':`<label>Como lançar<select name="rep"><option value="unico">Uma vez só</option><option value="mensal">Repetir nos meses que eu marcar (salário, aluguel…)</option><option value="parc"${c.rep==='parc'?' selected':''}>Parcelado (financiamento, compra a prazo)</option></select></label>`}
@@ -2126,19 +2264,23 @@ function fCusto(id,pre){const c=S.data.custos.find(x=>x.id===id)||{data:today(),
    toast(ds.length+' lançamentos criados')},()=>del('custos',id))})}
 function fDiesel(id,tipo){
  const d=S.data.diesel.find(x=>x.id===id)||{tipo,data:today(),safraId:S.sid||sortedSafras()[0]?.id||'',maquina:mem.get('lavoura-maq')||''};const c=d.tipo==='compra';
- const maqs=[...new Set([...S.data.maquinas.filter(m=>m.tipo==='maquina'&&m.situacao!=='Vendida').map(m=>m.nome),...dAbast().map(x=>x.maquina)].filter(Boolean))];
+ const maqCad=[...new Set(S.data.maquinas.filter(m=>m.tipo==='maquina'&&m.situacao!=='Vendida').map(m=>m.nome).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ const maqOut=[...new Set(dAbast().map(x=>x.maquina).filter(x=>x&&!maqCad.includes(x)))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));
+ const maqTem=maqCad.length+maqOut.length>0,maqLivre=!!d.maquina&&!maqCad.includes(d.maquina)&&!maqOut.includes(d.maquina);
+ const maqO=v=>`<option value="${esc(v)}"${v===d.maquina?' selected':''}>${esc(v)}</option>`;
  const pm=c?0:(num(d.preco)||dPreco());
  open(`<h2>${id?'Editar':'Novo'} ${c?'compra de diesel':'abastecimento'}</h2><form class="form">
  <div class="f2"><label>Data<input type="date" name="data" value="${esc(d.data)}"></label><label>Litros<input name="litros" inputmode="decimal" required value="${esc(d.litros?fn(num(d.litros),2):'')}"></label></div>
  ${c?`<div class="f2"><label>Preço (R$/L)<input name="preco" inputmode="decimal" required value="${esc(d.preco?fn(num(d.preco),3):'')}"></label><label>Fornecedor / nota<input name="fornecedor" value="${esc(d.fornecedor)}" placeholder="Ex.: Posto X, NF 1234"></label></div><p class="note">Para o diesel que já está no tanque, lance como compra com o preço que você pagou.</p>`
- :`<div class="f2"><label>Máquina<input name="maquina" list="maqs" required value="${esc(d.maquina)}" placeholder="Ex.: Trator 6155J"><datalist id="maqs">${maqs.map(m=>`<option value="${esc(m)}">`).join('')}</datalist></label></div>
+ :`<div class="f2">${maqTem?`<label>Máquina<select name="maqSel" required><option value=""${d.maquina?'':' selected'} disabled>Escolha a máquina</option>${maqCad.length?`<optgroup label="Cadastradas na fazenda">${maqCad.map(maqO).join('')}</optgroup>`:''}${maqOut.length?`<optgroup label="Outros nomes já usados">${maqOut.map(maqO).join('')}</optgroup>`:''}<option value="__outra"${maqLivre?' selected':''}>Outra (digitar o nome)</option></select></label>`:''}<label id="maqOutra"${maqTem&&!maqLivre?' hidden':''}>${maqTem?'Nome da máquina':'Máquina'}<input name="maquina" ${!maqTem||maqLivre?'required':''} value="${esc(maqLivre||!maqTem?d.maquina:'')}" placeholder="Ex.: Trator 6155J"></label></div>${maqCad.length?'':'<p class="note">Cadastre as máquinas na aba Máquinas para escolher da lista.</p>'}
  <div class="f2"><label>Safra<select name="safraId"><option value="">Sem safra</option>${safraOpts(d.safraId)}</select></label><label>Talhão<select name="talhaoId"><option value="">Geral (rateia pela área)</option>${S.data.talhoes.map(t=>`<option value="${esc(t.id)}"${t.id===d.talhaoId?' selected':''}>${esc(t.nome)}</option>`).join('')}</select></label></div>
  <label>Operador / serviço<input name="operador" value="${esc(d.operador)}" placeholder="Quem abasteceu, qual operação"></label>
  <div class="total" id="tot"></div>`}${foot(id)}</form>`,sh=>{
   const f=sh.querySelector('form');
+  if(!c&&f.maqSel){const lb=sh.querySelector('#maqOutra');f.maqSel.addEventListener('change',()=>{const o=f.maqSel.value==='__outra';lb.hidden=!o;f.maquina.required=o;if(o)f.maquina.focus()})}
   if(!c){const calc=()=>{sh.querySelector('#tot').innerHTML=pm?`Custo: ${brl(num(f.litros.value)*pm)} <span class="mut" style="font:400 14px Inter">a ${brl(pm)}/L (preço médio)</span>`:'Lance uma compra para calcular o custo.';};f.addEventListener('input',calc);calc()}
   wire(sh,async fd=>{const o=c?{id,tipo:'compra',data:fd.get('data'),litros:num(fd.get('litros')),preco:num(fd.get('preco')),fornecedor:fd.get('fornecedor')}
-   :{id,tipo:'abastecimento',data:fd.get('data'),litros:num(fd.get('litros')),preco:pm,maquina:fd.get('maquina').trim(),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),operador:fd.get('operador')};
+   :{id,tipo:'abastecimento',data:fd.get('data'),litros:num(fd.get('litros')),preco:pm,maquina:(fd.get('maqSel')&&fd.get('maqSel')!=='__outra'?fd.get('maqSel'):fd.get('maquina')||'').trim(),safraId:fd.get('safraId'),talhaoId:fd.get('talhaoId'),operador:fd.get('operador')};
    if(!c)mem.set('lavoura-maq',o.maquina);await put('diesel',o)},()=>del('diesel',id))})}
 function fChuva(id,date){
  const ex=!id&&date?S.data.chuvas.find(c=>c.data===date&&(c.pluv||'Sede')===(vChuva.p||mem.get('lavoura-pluv')||'Sede')):null;if(ex)id=ex.id;
@@ -2266,7 +2408,7 @@ document.addEventListener('click',async e=>{
  else if(a==='sair'){await FBX.A.signOut(FBX.auth)}
  else if(a==='reconv'){el.disabled=true;const n=await claimInvites();if(!n)toast('Nenhum convite para '+ME.email+' ainda.');el.disabled=false}
  else if(a==='assinar')fAssinar();else if(a==='assPagar')assPagar();else if(a==='assExtras')fExtras();else if(a==='assCanc')assCanc(el);else if(a==='assRe'){ASS.err=null;assMe(true)}
- else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='nfF'){NF.f=id;render()}else if(a==='nfEm')fEmitente();else if(a==='nfXml')nfImportar();else if(a==='nfBuscar')nfBuscar(el);else if(a==='nfEmitir')fEmitir(id);else if(a==='nota')fNota(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
+ else if(a==='convidar')fConvite();else if(a==='contrato')fContrato(id);else if(a==='nfF'){NF.f=id;render()}else if(a==='nfEm')fEmitente();else if(a==='nfXml')nfImportar();else if(a==='nfBuscar')nfBuscar(el);else if(a==='nfLimpar'){const ts=S.data.notas.filter(n=>n.teste);if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo para apagar '+ts.length;return}(async()=>{for(const n of ts)await del('notas',n.id);toast(ts.length+' nota'+(ts.length>1?'s':'')+' de teste apagada'+(ts.length>1?'s':''))})()}else if(a==='nfEmitir')fEmitir(id);else if(a==='nota')fNota(id);else if(a==='contEnt')fEntrega(id);else if(a==='supLib')fSuporte();else if(a==='supFim')supFim();else if(a==='membro')fMembro(id);
  else if(a==='cancConv'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Toque de novo';return}await FBX.F.deleteDoc(FBX.F.doc(FBX.fs,'fazendas',S.fid,'convites',id));toast('Convite cancelado')}
  else if(a==='copyConv'){const t=convText(id);try{await navigator.clipboard.writeText(t);toast('Copiado. Cole no WhatsApp ou no e-mail.')}catch(err){toast(t)}}
  else if(a==='talhao')fTalhao(id);else if(a==='safra')fSafra(id);else if(a==='manejo')fManejo(id);else if(a==='custo')fCusto(id);
@@ -2303,6 +2445,7 @@ document.addEventListener('click',async e=>{
  else if(a==='maqF'){vMaq.f=id;render()}
  else if(a==='insumo')fInsumo(id||undefined);else if(a==='entrada')fEntrada(id||null);else if(a==='estF'){vEst.f=id;render()}
  else if(a==='aplic')fAplic(id||undefined);else if(a==='aplF'){vApl.f=id;render()}
+ else if(a==='aplT'){vApl.t=id||null;render();window.scrollTo(0,0)}else if(a==='aplM'){vApl.m=id;render()}else if(a==='aplNT')fAplic(undefined,id);else if(a==='aplDup'){const m=S.data.manejos.find(x=>x.id===id);if(m)fAplic(undefined,null,m)}else if(a==='aplPdf')aplPdf(el,id);
  else if(a==='ind'){vInd.k=id;render();window.scrollTo(0,0)}
  else if(a==='goInd'){S.sid=id;mem.set('lavoura-sid',id);render()}
  else if(a==='indPm'){vInd.pm=id;render()}
