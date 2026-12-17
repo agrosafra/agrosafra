@@ -75,6 +75,11 @@
       "source": "functions-cobranca",
       "codebase": "cobranca",
       "runtime": "nodejs22"
+    },
+    {
+      "source": "functions-fiscal",
+      "codebase": "fiscal",
+      "runtime": "nodejs22"
     }
   ],
   "emulators": {
