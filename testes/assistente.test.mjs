@@ -1,11 +1,12 @@
-// Testes do assistente do WhatsApp sem rede (Firestore e IA simulados): node testes/whatsapp.test.mjs
-// Precisa de `npm ci` em functions-whatsapp.
+// Testes do assistente (Telegram/WhatsApp) sem rede (Firestore e IA simulados): node testes/assistente.test.mjs
+// Precisa de `npm ci` em functions-assistente.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import * as R from "../functions-whatsapp/relatorios.js";
-import { prepararPedido, clientes } from "../functions-whatsapp/nota.js";
-import { assinaturaOk, lerMensagens, partes } from "../functions-whatsapp/wa.js";
-import { tratar, gerarCodigo, SIM, NAO, CODIGO } from "../functions-whatsapp/agente.js";
+import * as R from "../functions-assistente/relatorios.js";
+import { prepararPedido, clientes } from "../functions-assistente/nota.js";
+import { assinaturaOk, lerMensagens, partes } from "../functions-assistente/wa.js";
+import { segredoOk, lerAtualizacao, cliente as tgCliente } from "../functions-assistente/telegram.js";
+import { tratar, gerarCodigo, SIM, NAO, CODIGO } from "../functions-assistente/agente.js";
 
 let ok = 0;
 const t = async (nome, f) => { await f(); ok++; console.log("ok -", nome); };
@@ -47,7 +48,7 @@ function fakeDb(dados = {}) {
 }
 
 // ---------- dados de uma fazenda ----------
-const FID = "faz1", UID = "u1", FONE = "5566999990000";
+const FID = "faz1", UID = "u1", FONE = "tg:777", WAFONE = "5566999990000";
 const AGORA = Date.UTC(2026, 11, 18, 15, 0, 0);
 const pedidoCargill = {
   op: "vmt", natOp: "Venda de produção do estabelecimento", contratoId: "c1", safraId: "s1",
@@ -162,64 +163,82 @@ await t("nota: troca de grão ajusta o NCM; cliente desconhecido e preço absurd
 
 // ---------- WhatsApp ----------
 await t("assinatura do webhook e leitura das mensagens", () => {
-  const corpo = JSON.stringify({ entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "99" }, contacts: [{ wa_id: FONE, profile: { name: "Danilo" } }], messages: [{ id: "wamid.1", from: FONE, timestamp: "1766070000", type: "text", text: { body: "oi" } }], statuses: [] } }] }] });
+  const corpo = JSON.stringify({ entry: [{ changes: [{ field: "messages", value: { metadata: { phone_number_id: "99" }, contacts: [{ wa_id: WAFONE, profile: { name: "Danilo" } }], messages: [{ id: "wamid.1", from: WAFONE, timestamp: "1766070000", type: "text", text: { body: "oi" } }], statuses: [] } }] }] });
   const sig = "sha256=" + crypto.createHmac("sha256", "seg").update(corpo).digest("hex");
   assert.equal(assinaturaOk(Buffer.from(corpo), sig, "seg"), true);
   assert.equal(assinaturaOk(Buffer.from(corpo), sig, "outro"), false);
   assert.equal(assinaturaOk(Buffer.from(corpo), undefined, "seg"), false);
   const [m] = lerMensagens(JSON.parse(corpo));
-  assert.deepEqual([m.id, m.fone, m.nome, m.texto, m.telefoneId], ["wamid.1", FONE, "Danilo", "oi", "99"]);
+  assert.deepEqual([m.id, m.de, m.nome, m.texto, m.telefoneId], ["wamid.1", "wa:" + WAFONE, "Danilo", "oi", "99"]);
   assert.equal(partes("a".repeat(9000)).length, 3);
 });
 await t("só SIM claro confirma; código AGRO", () => {
   for (const s of ["sim", "Sim!", "SIM", "s", "confirmo", "pode emitir", "sim 👍"]) assert.ok(SIM.test(s), s);
   for (const s of ["sim, mas muda o preço", "simone", "pode", "emite pra bunge", "não"]) assert.ok(!SIM.test(s), s);
   assert.ok(NAO.test("não")); assert.ok(NAO.test("cancela essa")); assert.ok(!NAO.test("nota"));
-  assert.equal("AGRO 123456".match(CODIGO)[1], "123456"); assert.ok(!CODIGO.test("agro 12345"));
+  assert.equal("AGRO 123456".match(CODIGO)[1], "123456"); assert.equal("/start 123456".match(CODIGO)[1], "123456");
+  assert.ok(!CODIGO.test("agro 12345")); assert.ok(!CODIGO.test("370000")); assert.ok(!CODIGO.test("/start"));
+});
+
+await t("Telegram: segredo do webhook, leitura da mensagem e envio com reserva sem formatação", async () => {
+  assert.equal(segredoOk("abc", "abc"), true); assert.equal(segredoOk("abd", "abc"), false); assert.equal(segredoOk(undefined, "abc"), false);
+  const m = lerAtualizacao({ update_id: 5, message: { message_id: 9, date: 1766070000, chat: { id: 777, type: "private" }, from: { first_name: "Danilo", last_name: "C" }, text: "oi" } });
+  assert.deepEqual([m.id, m.de, m.nome, m.texto, m.tipo], ["tg5", "tg:777", "Danilo C", "oi", "text"]);
+  assert.equal(lerAtualizacao({ update_id: 6, message: { chat: { id: -1, type: "group" }, text: "oi" } }), null);
+  assert.equal(lerAtualizacao({ update_id: 7, message: { chat: { id: 1, type: "private" }, voice: {} } }).tipo, "audio");
+  const chamadas = [];
+  const fetchFn = async (url, o) => { const b = JSON.parse(o.body); chamadas.push({ url, b }); const ruim = b.parse_mode && b.text.includes("*solto"); return { ok: !ruim, status: ruim ? 400 : 200, json: async () => (ruim ? { ok: false, description: "can't parse entities" } : { ok: true, result: {} }) }; };
+  const c = tgCliente({ token: "T", fetchFn });
+  await c.texto("tg:777", "*ok*");
+  await c.texto("tg:777", "um *solto");
+  assert.equal(chamadas[0].url, "https://api.telegram.org/botT/sendMessage"); assert.equal(chamadas[0].b.chat_id, "777"); assert.equal(chamadas[0].b.parse_mode, "Markdown");
+  assert.equal(chamadas.length, 3); assert.equal(chamadas[2].b.parse_mode, undefined);
 });
 
 // ---------- conversa completa ----------
 await t("número não ligado recebe instruções; código liga o número", async () => {
   const db = fakeDb(base), wa = fakeWA();
-  await tratar({ id: "a", fone: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("não devia chamar a IA"); }, agora: AGORA });
-  assert.match(wa.enviadas[0].texto, /Fazenda > Sua conta > WhatsApp/);
+  await tratar({ id: "a", de: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("não devia chamar a IA"); }, agora: AGORA });
+  assert.match(wa.enviadas[0].texto, /Assistente no Telegram/);
   const cod = await gerarCodigo(db, { uid: UID, email: "dono@x.com", nome: "Danilo Colombo", fid: FID }, AGORA);
-  await tratar({ id: "b", fone: FONE, texto: `AGRO ${cod}`, tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
+  await tratar({ id: "b", de: FONE, texto: `/start ${cod}`, tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
   assert.match(wa.enviadas[1].texto, /Pronto, Danilo!.*Fazenda Boa Vista/s);
-  assert.equal(db.m.get(`whatsappNumeros/${FONE}`).uid, UID);
-  assert.equal(db.m.has(`whatsappCodigos/${cod}`), false);
-  await tratar({ id: "c", fone: "551100000000", texto: `AGRO ${cod}`, tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
-  assert.match(wa.enviadas[2].texto, /inválido ou vencido/);
-  for (let i = 0; i < 5; i++) await tratar({ id: "d" + i, fone: "551100000000", texto: "AGRO 000000", tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
+  assert.equal(db.m.get(`chatContas/${FONE}`).uid, UID);
+  await tratar({ id: "b2", de: FONE, texto: "/start", tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
+  assert.match(wa.enviadas.at(-1).texto, /Pode perguntar/);
+  assert.equal(db.m.has(`chatCodigos/${cod}`), false);
+  await tratar({ id: "c", de: "551100000000", texto: `AGRO ${cod}`, tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
+  assert.match(wa.enviadas[3].texto, /inválido ou vencido/);
+  for (let i = 0; i < 5; i++) await tratar({ id: "d" + i, de: "551100000000", texto: "AGRO 000000", tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 60000 });
   assert.match(wa.enviadas.at(-1).texto, /Muitos códigos errados/);
 });
 
-const ligado = () => ({ ...base, [`whatsappNumeros/${FONE}`]: { uid: UID, email: "dono@x.com", nome: "Danilo", fid: FID } });
+const ligado = () => ({ ...base, [`chatContas/${FONE}`]: { uid: UID, email: "dono@x.com", nome: "Danilo", fid: FID } });
 
 await t("conta não liberada não chega na IA", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
-  await tratar({ id: "a", fone: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["outra@x.com"], anthropic: () => { throw new Error("x"); }, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["outra@x.com"], anthropic: () => { throw new Error("x"); }, agora: AGORA });
   assert.match(wa.enviadas[0].texto, /não está liberado/);
 });
 
 await t("pergunta de relatório: a IA chama a ferramenta e responde; histórico guardado", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
   const ia = fakeIA([usa("chuvas", { desde: "2026-12-01", ate: "2026-12-18" }), (p) => { const r = ultimoResultado(p); return fala(`Choveu ${String(r.total_mm).replace(".", ",")} mm em dezembro.`); }]);
-  await tratar({ id: "a", fone: FONE, texto: "quanto choveu em dezembro?", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "quanto choveu em dezembro?", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
   assert.equal(wa.enviadas[0].texto, "Choveu 42,5 mm em dezembro.");
   const p0 = ia.chamadas[0];
   assert.equal(p0.model, "claude-opus-5-5"); assert.equal(p0.fallbacks, "default");
   assert.match(p0.messages[0].content, /Fazenda Boa Vista.*Hoje: 18\/12\/2026/s);
-  assert.equal(db.m.get(`whatsappConversas/${FONE}`).hist.length, 2);
-  assert.equal(db.m.get(`whatsappUso/${UID}_2026-12`).n, 1);
+  assert.equal(db.m.get(`chatConversas/${FONE}`).hist.length, 2);
+  assert.equal(db.m.get(`chatUso/${UID}_2026-12`).n, 1);
 });
 
 await t("funcionário sem a aba não vê custos", async () => {
-  const d = ligado(); d[`whatsappNumeros/${FONE}`] = { uid: "u2", email: "func@x.com", nome: "Zé", fid: FID };
+  const d = ligado(); d[`chatContas/${FONE}`] = { uid: "u2", email: "func@x.com", nome: "Zé", fid: FID };
   const db = fakeDb(d), wa = fakeWA();
   let visto;
   const ia = fakeIA([usa("custos_safra", { agrupar: "categoria" }), (p) => { visto = p.messages[p.messages.length - 1].content[0]; return fala("Você não tem acesso aos custos."); }]);
-  await tratar({ id: "a", fone: FONE, texto: "quanto gastei?", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "quanto gastei?", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
   assert.equal(visto.is_error, true); assert.match(visto.content, /não inclui a aba Custos/);
   assert.match(ia.chamadas[0].messages[0].content, /NÃO vê valores/);
 });
@@ -227,54 +246,54 @@ await t("funcionário sem a aba não vê custos", async () => {
 await t("nota: IA prepara, SIM manda para a fila da função fiscal, sem SIM nada sai", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
   const ia = fakeIA([usa("preparar_nota", { cliente: "Cargill", kg: 37000, preco_saca: 118 }), (p) => fala("Confira:\n" + ultimoResultado(p).resumo + "\nResponda SIM para enviar.")]);
-  await tratar({ id: "a", fone: FONE, texto: "emite nota pra cargill 37 mil kg soja a 118", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "emite nota pra cargill 37 mil kg soja a 118", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
   assert.match(wa.enviadas[0].texto, /Total: R\$ 72\.766,67/);
-  assert.ok(db.m.get(`whatsappConversas/${FONE}`).pendente);
+  assert.ok(db.m.get(`chatConversas/${FONE}`).pendente);
   assert.equal([...db.m.keys()].some((k) => k.startsWith("fiscalPedidos/")), false);
   // "sim, mas..." vai para a IA, não emite
   const ia2 = fakeIA([fala("O que quer mudar?")]);
-  await tratar({ id: "b", fone: FONE, texto: "sim, mas muda o preço", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia2.f, agora: AGORA + 60000 });
+  await tratar({ id: "b", de: FONE, texto: "sim, mas muda o preço", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia2.f, agora: AGORA + 60000 });
   assert.equal([...db.m.keys()].some((k) => k.startsWith("fiscalPedidos/")), false);
   assert.match(ia2.chamadas[0].messages.at(-1).content, /nota preparada esperando SIM/);
   // SIM
-  await tratar({ id: "c", fone: FONE, texto: "Sim", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("SIM não passa pela IA"); }, agora: AGORA + 120000 });
+  await tratar({ id: "c", de: FONE, texto: "Sim", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("SIM não passa pela IA"); }, agora: AGORA + 120000 });
   const fp = [...db.m.entries()].find(([k]) => k.startsWith("fiscalPedidos/"))[1];
-  assert.equal(fp.situacao, "na fila"); assert.equal(fp.fid, FID); assert.equal(fp.pedido.item.kg, 37000); assert.equal(fp.fone, FONE);
+  assert.equal(fp.situacao, "na fila"); assert.equal(fp.fid, FID); assert.equal(fp.pedido.item.kg, 37000); assert.equal(fp.de, FONE); assert.equal(fp.origem, "telegram");
   assert.match(wa.enviadas.at(-1).texto, /Enviando a nota de Cargill/);
-  assert.equal(db.m.get(`whatsappConversas/${FONE}`).pendente, null);
+  assert.equal(db.m.get(`chatConversas/${FONE}`).pendente, null);
 });
 
 await t("nota vencida (mais de 15 min) não é emitida com SIM", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
   const ia = fakeIA([usa("preparar_nota", { cliente: "Cargill", kg: 1000, preco_saca: 118 }), fala("ok"), fala("A nota expirou, quer preparar de novo?")]);
-  await tratar({ id: "a", fone: FONE, texto: "nota cargill 1000 kg", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
-  await tratar({ id: "b", fone: FONE, texto: "sim", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA + 16 * 60000 });
+  await tratar({ id: "a", de: FONE, texto: "nota cargill 1000 kg", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
+  await tratar({ id: "b", de: FONE, texto: "sim", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA + 16 * 60000 });
   assert.equal([...db.m.keys()].some((k) => k.startsWith("fiscalPedidos/")), false);
 });
 
 await t("NÃO descarta a nota; emissão desligada avisa", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
   const ia = fakeIA([usa("preparar_nota", { cliente: "Cargill", kg: 1000, preco_saca: 118 }), fala("ok")]);
-  await tratar({ id: "a", fone: FONE, texto: "nota", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
-  await tratar({ id: "b", fone: FONE, texto: "não", tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 1000 });
+  await tratar({ id: "a", de: FONE, texto: "nota", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia.f, agora: AGORA });
+  await tratar({ id: "b", de: FONE, texto: "não", tipo: "text" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA + 1000 });
   assert.match(wa.enviadas.at(-1).texto, /descartada/);
   db.m.delete(`fiscalChaves/${FID}`);
   let visto;
   const ia2 = fakeIA([usa("preparar_nota", { cliente: "Cargill", kg: 1000, preco_saca: 118 }), (p) => { visto = ultimoResultado(p); return fala("não ligado"); }]);
-  await tratar({ id: "c", fone: FONE, texto: "nota", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia2.f, agora: AGORA + 2000 });
+  await tratar({ id: "c", de: FONE, texto: "nota", tipo: "text" }, { db, wa, emails: ["*"], anthropic: ia2.f, agora: AGORA + 2000 });
   assert.match(visto.erro, /ainda não está ligada/);
 });
 
 await t("limite de mensagens do mês", async () => {
-  const d = ligado(); d[`planos/${UID}`] = { waCota: 1 }; d[`whatsappUso/${UID}_2026-12`] = { n: 1 };
+  const d = ligado(); d[`planos/${UID}`] = { waCota: 1 }; d[`chatUso/${UID}_2026-12`] = { n: 1 };
   const db = fakeDb(d), wa = fakeWA();
-  await tratar({ id: "a", fone: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("x"); }, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "oi", tipo: "text" }, { db, wa, emails: ["*"], anthropic: () => { throw new Error("x"); }, agora: AGORA });
   assert.match(wa.enviadas[0].texto, /limite de 1 mensagens/);
 });
 
 await t("áudio pede texto", async () => {
   const db = fakeDb(ligado()), wa = fakeWA();
-  await tratar({ id: "a", fone: FONE, texto: "", tipo: "audio" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA });
+  await tratar({ id: "a", de: FONE, texto: "", tipo: "audio" }, { db, wa, emails: ["*"], anthropic: null, agora: AGORA });
   assert.match(wa.enviadas[0].texto, /áudio/);
 });
 

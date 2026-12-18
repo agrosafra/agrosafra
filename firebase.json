@@ -82,8 +82,8 @@
       "runtime": "nodejs22"
     },
     {
-      "source": "functions-whatsapp",
-      "codebase": "whatsapp",
+      "source": "functions-assistente",
+      "codebase": "assistente",
       "runtime": "nodejs22"
     }
   ],

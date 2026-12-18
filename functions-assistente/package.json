@@ -1,5 +1,5 @@
 {
-  "name": "agrosafra-whatsapp",
+  "name": "agrosafra-assistente",
   "type": "module",
   "main": "index.js",
   "engines": {

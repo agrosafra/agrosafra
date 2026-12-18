@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
         working-directory: functions-fiscal
       - run: npm ci
-        working-directory: functions-whatsapp
+        working-directory: functions-assistente
       - name: Gerar config.js com os dados do projeto
         env:
           FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG || vars.FIREBASE_WEB_CONFIG }}

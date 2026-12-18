@@ -72,29 +72,27 @@ Para ligar (uma vez):
 Parâmetro opcional (`functions-fiscal/.env`): `FISCAL_API`.
 Testes sem rede da montagem e leitura da NF-e: `node testes/fiscal.test.mjs`.
 
-## Assistente no WhatsApp (relatórios e notas fiscais)
-Funções `whatsapp-*` em `functions-whatsapp/` (codebase "whatsapp", fora do deploy padrão), pela **API oficial do WhatsApp (Meta Cloud API)** e a IA da Anthropic (Claude Opus 5.5, esforço baixo).
-- A pessoa liga o próprio número em **Fazenda > Sua conta > WhatsApp** (`whatsapp-vincular` gera o código; ela manda `AGRO 123456` para o número do AgroSafraPro). Um número por conta; responde sobre a fazenda aberta na hora de ligar (dá para trocar pela conversa).
+## Assistente no Telegram (relatórios e notas fiscais)
+Funções `assistente-*` em `functions-assistente/` (codebase "assistente", fora do deploy padrão), com um robô do Telegram e a IA da Anthropic (Claude Opus 5.5, esforço baixo). O canal do WhatsApp (API oficial da Meta) está pronto em `wa.js`, mas não publicado.
+- A pessoa liga a conversa na aba **Fazenda > Assistente no Telegram** (`assistente-vincular` gera o link `t.me/<robô>?start=<código>`; o Telegram manda `/start 123456`). Uma conversa por conta; responde sobre a fazenda aberta na hora de ligar (dá para trocar pela conversa).
 - Perguntas: resumo das safras, custos por categoria/talhão/mês, contas a pagar e receber e saldo, estoque, comercialização, colheita (romaneios), chuva, operações e notas. As contas são as mesmas do app (`relatorios.js`) e respeitam o acesso: funcionário só vê as abas dele, e sem Custos/Financeiro não vê R$.
-- Nota fiscal: a IA só **prepara** (`nota.js` repete endereço, IE, CFOP, impostos e frete da última nota daquele cliente; cliente novo é pelo app). O resumo vai para a pessoa e **só a resposta "SIM" (a mensagem inteira) em até 15 minutos** grava `fiscalPedidos/{id}`; quem emite é `fiscal-pedidoWhatsapp` (codebase fiscal), que registra a entrega no contrato e manda o DANFE em PDF no WhatsApp.
+- Nota fiscal: a IA só **prepara** (`nota.js` repete endereço, IE, CFOP, impostos e frete da última nota daquele cliente; cliente novo é pelo app). O resumo vai para a pessoa e **só a resposta "SIM" (a mensagem inteira) em até 15 minutos** grava `fiscalPedidos/{id}`; quem emite é `fiscal-pedidoChat` (codebase fiscal), que registra a entrega no contrato e manda o DANFE em PDF na conversa.
 - Limite: 300 mensagens por mês por dono de fazenda (`planos/{uid do dono}.waCota` muda). Assinatura vencida: só consulta. Áudio e foto ainda não.
-- Liberado só para as contas de `WA_EMAILS` (hoje agrosafrax@gmail.com); `*` libera para todos os clientes.
+- Liberado só para as contas de `ASSIST_EMAILS` (padrão agrosafrax@gmail.com; `functions-assistente/.env`); `*` libera para todos os clientes.
 
 ```
-whatsappNumeros/{fone}   uid, email, fid        whatsappConversas/{fone}   hist[], pendente{pedido,resumo,ate}
-whatsappCodigos/{cod}    uid, fid, ate          whatsappUso/{dono}_{AAAA-MM}   n          whatsappTentativas/{fone}   n, desde
-whatsappEntrada/{msgId}  mensagem recebida      whatsappSaida/{id}   para, texto, arquivo   fiscalPedidos/{id}   (todas sem regra: só as funções)
+chatContas/{de}        uid, email, fid   (de = "tg:<chat id>")     chatConversas/{de}   hist[], pendente{pedido,resumo,ate}
+chatCodigos/{cod}      uid, fid, ate                             chatUso/{dono}_{AAAA-MM}   n          chatTentativas/{de}   n, desde
+chatEntrada/{id}       mensagem recebida                         chatSaida/{id}   para, texto, arquivo   fiscalPedidos/{id}   (todas sem regra: só as funções)
 ```
 
 Para ligar (uma vez):
-1. Um número de celular **só para o robô** (chip novo ou fixo), que não esteja no WhatsApp comum.
-2. developers.facebook.com > Criar app > tipo **Empresa** > adicionar o produto **WhatsApp**; ligar à conta Meta Business do AgroSafraPro, cadastrar e verificar o número, e pôr um cartão em Meta Business > Cobrança (sem cartão a Meta não entrega).
-3. Meta Business > Usuários do sistema: criar um usuário admin, dar acesso ao app e à conta do WhatsApp e gerar um **token permanente** com `whatsapp_business_messaging` e `whatsapp_business_management`.
-4. Secret Manager: `WA_TOKEN` (o token), `WA_APP_SECRET` (Configurações do app > Básico > Chave secreta), `WA_VERIFY_TOKEN` (uma senha inventada) e `ANTHROPIC_API_KEY` (a mesma da leitura de romaneio).
-5. `functions-whatsapp/.env`: `WA_PHONE_ID` (WhatsApp > Configuração da API > Identificação do número) e `WA_NUMERO` (o número com 55 e DDD, só dígitos).
-6. Publicar `functions:whatsapp` (e `functions:fiscal` para as notas). Na Meta, WhatsApp > Configuração > Webhook: URL `https://southamerica-east1-agrosafra-9125a.cloudfunctions.net/whatsapp-webhook`, token = `WA_VERIFY_TOKEN`, assinar o campo **messages**.
-Custo: a Meta cobra cada mensagem enviada (no Brasil, perto de US$ 0,007 cada, desde out/2026) e a IA uns centavos por pergunta.
-Testes sem rede (Firestore e IA simulados): `node testes/whatsapp.test.mjs`.
+1. No Telegram, falar com **@BotFather** > `/newbot`, escolher nome e usuário (terminando em `bot`) e copiar o **token**.
+2. Secret Manager: `TG_TOKEN` (o token) e `ANTHROPIC_API_KEY` (a mesma da leitura de romaneio). Nunca no chat nem no código.
+3. Publicar `functions:assistente` (e `functions:fiscal` para as notas).
+4. No app, com a conta da empresa, aba Fazenda > Assistente no Telegram > **Ativar o robô** (`assistente-ativar` liga o webhook; o segredo do webhook sai do próprio token). Depois **Ligar no Telegram**.
+Custo: o Telegram é grátis; a IA custa uns centavos por pergunta.
+Testes sem rede (Firestore e IA simulados): `node testes/assistente.test.mjs`.
 
 ## Marketing (captação de clientes)
 Funções `marketing-*` em `functions-cobranca/marketing.js` (publicadas junto com a cobrança).

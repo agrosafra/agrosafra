@@ -14,8 +14,8 @@
 //                                      serie, certValidade, buscado, atualizado } (só as funções gravam; lê quem tem a aba Notas)
 //   fazendas/{fid}/notas/{id}        notas emitidas (id do app) e recebidas (id = chave de acesso)
 //   fiscalChaves/{fid}               { projeto, chave, cursor } (só as funções)
-//   fiscalPedidos/{id}               nota confirmada com SIM no WhatsApp (functions-whatsapp grava; pedidoWhatsapp emite)
-//   whatsappSaida/{id}               aviso do resultado para o WhatsApp (functions-whatsapp envia)
+//   fiscalPedidos/{id}               nota confirmada com SIM no assistente (functions-assistente grava; pedidoChat emite)
+//   chatSaida/{id}               aviso do resultado para a conversa (functions-assistente envia)
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { getFirestore } from "firebase-admin/firestore";
@@ -46,7 +46,7 @@ async function acesso(req, fid, admin) {
   if (a.exists && !(a.data().ate > Date.now())) throw new HttpsError("failed-precondition", "A fazenda está em modo somente leitura (assinatura vencida).");
   return { fazenda: f.data(), papel: r.papel };
 }
-// Mesmo acesso de cima, para pedidos que chegam pelo WhatsApp (já sem req.auth)
+// Mesmo acesso de cima, para pedidos que chegam pelo assistente (já sem req.auth)
 async function acessoUid(uid, fid) {
   const [m, f] = await Promise.all([db().doc(`fazendas/${fid}/membros/${uid}`).get(), db().doc(`fazendas/${fid}`).get()]);
   if (!m.exists || !f.exists) throw new HttpsError("permission-denied", "Você não participa desta fazenda.");
@@ -187,7 +187,7 @@ async function consultar(e, id, vezes = 1) {
   }
   return s;
 }
-// Emite a nota (usado pelo app e pelo WhatsApp). Devolve { id, status, numero, ... }.
+// Emite a nota (usado pelo app e pelo assistente). Devolve { id, status, numero, ... }.
 async function emitirNota({ fid, notaId, pedido, por }) {
   const em = await emitente(fid);
   const ref = notaId ? db().doc(`fazendas/${fid}/notas/${notaId}`) : db().collection(`fazendas/${fid}/notas`).doc();
@@ -229,18 +229,18 @@ export const emitir = onCall({ ...OPC, timeoutSeconds: 180 }, async (req) => {
   return r;
 });
 
-// ---------- nota confirmada pelo WhatsApp (functions-whatsapp grava fiscalPedidos/{id} depois do SIM) ----------
-// Emite, registra a entrega no contrato (como o app faz) e avisa no WhatsApp com o DANFE em PDF.
+// ---------- nota confirmada no assistente (functions-assistente grava fiscalPedidos/{id} depois do SIM) ----------
+// Emite, registra a entrega no contrato (como o app faz) e avisa na conversa (Telegram) com o DANFE em PDF.
 const brl = (n) => "R$ " + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const pedidoWhatsapp = onDocumentCreated({ document: "fiscalPedidos/{id}", region: REGIAO, secrets: [ORG_KEY], timeoutSeconds: 240, memory: "512MiB", maxInstances: 3 }, async (ev) => {
+export const pedidoChat = onDocumentCreated({ document: "fiscalPedidos/{id}", region: REGIAO, secrets: [ORG_KEY], timeoutSeconds: 240, memory: "512MiB", maxInstances: 3 }, async (ev) => {
   const snap = ev.data;
   const q = snap && snap.data();
   if (!q || q.situacao !== "na fila") return;
-  const avisar = (texto, extra = {}) => db().collection("whatsappSaida").add({ para: q.fone, texto, criado: Date.now(), ...extra });
+  const avisar = (texto, extra = {}) => db().collection("chatSaida").add({ para: q.de, texto, criado: Date.now(), ...extra });
   await snap.ref.set({ situacao: "emitindo", inicio: Date.now() }, { merge: true });
   try {
     await acessoUid(q.uid, q.fid);
-    const r = await emitirNota({ fid: q.fid, pedido: q.pedido, por: `${q.email || ""} (WhatsApp)` });
+    const r = await emitirNota({ fid: q.fid, pedido: q.pedido, por: `${q.email || ""} (assistente)` });
     await snap.ref.set({ situacao: r.status, notaId: r.id, fim: Date.now() }, { merge: true });
     const teste = r.em.ambiente !== "producao" ? " (ambiente de teste, sem valor fiscal)" : "";
     if (r.status === "autorizada") {
@@ -256,7 +256,7 @@ export const pedidoWhatsapp = onDocumentCreated({ document: "fiscalPedidos/{id}"
       let arquivo = "";
       try {
         const pdf = await api("GET", `/nfe/invoices/${r.nuvemId}/danfe`, null, { chave: r.em.chave, bin: true });
-        arquivo = `whatsapp/${q.fid}/${r.id}.pdf`;
+        arquivo = `assistente/${q.fid}/${r.id}.pdf`;
         await getStorage().bucket().file(arquivo).save(pdf, { contentType: "application/pdf" });
       } catch (e) { console.warn("danfe", e.message); arquivo = ""; }
       await avisar(`✅ *Nota nº ${r.numero} autorizada*${teste}
@@ -270,7 +270,7 @@ Motivo: ${r.motivo || r.status}
 Corrija e reenvie pelo app (aba Notas fiscais).`);
     }
   } catch (e) {
-    console.error("pedidoWhatsapp", e);
+    console.error("pedidoChat", e);
     await snap.ref.set({ situacao: "erro", erro: String(e.message).slice(0, 500), fim: Date.now() }, { merge: true });
     await avisar(`❌ Não consegui emitir a nota: ${e.message}`);
   }
