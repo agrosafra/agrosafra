@@ -80,6 +80,11 @@
       "source": "functions-fiscal",
       "codebase": "fiscal",
       "runtime": "nodejs22"
+    },
+    {
+      "source": "functions-whatsapp",
+      "codebase": "whatsapp",
+      "runtime": "nodejs22"
     }
   ],
   "emulators": {
