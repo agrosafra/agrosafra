@@ -80,6 +80,11 @@
       "source": "functions-fiscal",
       "codebase": "fiscal",
       "runtime": "nodejs22"
+    },
+    {
+      "source": "functions-assistente",
+      "codebase": "assistente",
+      "runtime": "nodejs22"
     }
   ],
   "emulators": {
